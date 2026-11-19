@@ -1,0 +1,19 @@
+{
+  "cer_pooled": 0.08836742378599831,
+  "cer_mean": 0.06620954892794091,
+  "wer_pooled": 0.15414252568776932,
+  "wer_mean": 0.13248375329726267,
+  "exact_match": 0.002978850163836759,
+  "records": 3357,
+  "seconds": 121.9,
+  "beam": 1,
+  "alpha": 0.0,
+  "mbr": false,
+  "steps": [
+    70000
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_big/best.pt"
+  ],
+  "weights": null
+}

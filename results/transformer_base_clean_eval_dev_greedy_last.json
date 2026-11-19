@@ -1,0 +1,19 @@
+{
+  "cer_pooled": 0.08906555006627305,
+  "cer_mean": 0.06679478956265522,
+  "wer_pooled": 0.1562496961661695,
+  "wer_mean": 0.13428962528699576,
+  "exact_match": 0.002383080131069407,
+  "records": 3357,
+  "seconds": 121.2,
+  "beam": 1,
+  "alpha": 0.0,
+  "mbr": false,
+  "steps": [
+    25000
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_base_clean/last.pt"
+  ],
+  "weights": null
+}

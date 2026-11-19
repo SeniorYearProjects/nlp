@@ -1,0 +1,17 @@
+{
+  "cer_pooled": 0.11417324376430896,
+  "cer_mean": 0.09111576574384253,
+  "wer_pooled": 0.21890177880897138,
+  "wer_mean": 0.19601485238162863,
+  "exact_match": 0.0002978850163836759,
+  "records": 3357,
+  "seconds": 79.2,
+  "beam": 1,
+  "alpha": 0.0,
+  "steps": [
+    12000
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/features/lstm_onehot/best.pt"
+  ]
+}

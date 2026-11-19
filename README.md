@@ -1,1 +1,138 @@
-# nlp
+# Franco (Arabizi) to Egyptian Arabic
+
+CMP 4019 Natural Language Processing, Fall 2026, Cairo University.
+
+Character-level sequence-to-sequence models, trained from scratch on the course dataset only, that turn Egyptian
+Arabizi (`ana 3ayez a2ol`) into Egyptian Arabic script (`أنا عايز أقول`). The submitted system is an ensemble of three
+Transformers decoded with beam search and minimum-Bayes-risk reranking.
+
+| System                                                  | Dev CER         | Dev WER          | Held-out test CER |
+| ------------------------------------------------------- | --------------- | ---------------- | ----------------- |
+| Rules + word lexicon (baseline)                         | 14.31%          | 29.00%           |                   |
+| BiLSTM + attention, beam 4                              | 9.83%           | 17.97%           |                   |
+| Transformer 8+4, greedy                                 | 9.06%           | 16.05%           |                   |
+| **Final ensemble (3 Transformers, beam 4 + MBR)** | **8.66%** | **15.04%** | **8.31%**   |
+
+CER and WER are pooled over records (total edits / total reference characters or words). The full write-up is in
+[`report.md`](report.md).
+
+## Layout
+
+```
+franco/                 library code
+  text.py               normalization, sentence / clause splitting
+  data.py               CSV reading, deterministic splits, line alignment, segment pairing and filtering
+  vocab.py              shared character vocabulary (Franco and Arabic in one table)
+  corpus.py             encoded corpus, token-bucketed batching, collation
+  metrics.py            CER / WER (pooled and per-record mean) and exact match
+  baselines.py          rule-based and lexicon baselines
+  models/transformer.py pre-LN Transformer encoder-decoder with tied embeddings and KV-cached decoding
+  models/lstm.py        BiLSTM encoder + LSTM decoder with Luong attention; four input-feature variants
+  decoding.py           batched beam search over one model or a weighted ensemble; n-best output
+  inference.py          record-level transliteration: line / sentence splitting, layout preservation, MBR
+scripts/                command-line entry points (see below)
+colab/                  scripts used to run everything on Google Colab GPUs
+tests/                  python -m tests.test_models, python -m tests.test_vocab
+results/                metrics of every experiment (JSON) and the error analyses
+```
+
+## Setup
+
+Python 3.11+, PyTorch 2.x with CUDA (training and fast decoding need a GPU; the demo runs on CPU).
+
+```
+pip install torch -r requirements.txt
+pip install gradio          # only for the demo
+```
+
+## Reproducing the pipeline
+
+All commands run from the repository root. Only `dataset.csv` from the course is used.
+
+```
+# 1. split records into train / dev / test (hash of the ID, 0.6% each for dev and test), align lines,
+#    pair sentences, filter, and write parquet files
+python -m scripts.prepare_data --csv dataset.csv --out prepared
+
+# 2. build the character vocabulary (min count 20) and encode the segments
+python -m scripts.encode_data --prepared prepared --out cache
+
+# 3. baselines on the dev records: identity, rules, rules + learned word lexicon
+python -m scripts.eval_baselines --data prepared --out results/baselines_dev.json
+
+# 4. models (one A100 each; times are wall clock)
+python -m scripts.train --cache cache --out runs/transformer_base --max-tokens 48000 --max-steps 70000 --eval-every 2500
+python -m scripts.train --cache cache --out runs/transformer_e8d4 --enc-layers 8 --dec-layers 4 --seed 2 \
+    --max-tokens 48000 --max-steps 70000 --eval-every 2500
+python -m scripts.train --cache cache --out runs/lstm_base --model lstm --emb 256 --hidden 512 --enc-layers 2 \
+    --dec-layers 2 --dropout 0.2 --lr 1e-3 --warmup 2000 --max-tokens 32000 --max-steps 60000 --eval-every 2500
+
+# 5. feature comparison: the same BiLSTM on 1M segments with four encoder inputs
+for f in onehot embed ngram charword; do
+  python -m scripts.train --cache cache --out runs/features/lstm_$f --model lstm --features $f --emb 256 --hidden 512 \
+      --enc-layers 2 --dec-layers 2 --dropout 0.2 --lr 1e-3 --warmup 1000 --max-tokens 32000 --max-steps 12000 \
+      --eval-every 3000 --train-limit 1000000
+done
+
+# 6. noise filtering: score every training pair with the 8+4 model, drop the 5% with the highest per-character loss,
+#    then fine-tune both Transformers on the kept pairs
+python -m scripts.score_pairs --checkpoint runs/transformer_e8d4/best.pt --cache cache --out runs/filter_e8d4 --drop 0.05
+python -m scripts.train --cache cache --out runs/transformer_e8d4_clean --enc-layers 8 --dec-layers 4 --seed 3 \
+    --max-tokens 48000 --max-steps 25000 --lr 3e-4 --warmup 1000 --eval-every 2500 \
+    --keep runs/filter_e8d4/keep.npy --init runs/transformer_e8d4/best.pt
+python -m scripts.train --cache cache --out runs/transformer_base_clean --seed 4 \
+    --max-tokens 48000 --max-steps 25000 --lr 3e-4 --warmup 1000 --eval-every 2500 \
+    --keep runs/filter_e8d4/keep.npy --init runs/transformer_base/best.pt
+
+# 7. big Transformer (768 wide, 12 encoder + 4 decoder layers, 123M parameters) on the kept pairs, EMA weights
+python -m scripts.train --cache cache --out runs/transformer_big --dim 768 --heads 12 --ff 3072 --enc-layers 12 \
+    --dec-layers 4 --lr 5e-4 --warmup 4000 --max-tokens 48000 --max-steps 95000 --eval-every 2500 --ema 0.9998 \
+    --keep runs/filter_e8d4/keep.npy --seed 5
+
+# 8. score any checkpoint or ensemble on full dev records (the way the test set is scored)
+python -m scripts.evaluate --vocab cache/vocab.json --records prepared/dev_records.parquet \
+    --checkpoint runs/transformer_big/best.pt runs/transformer_e8d4_clean/last.pt runs/transformer_base_clean/last.pt \
+    --beam 4 --alpha 0.6 --mbr --batch-tokens 240000 --out results/final_dev.json --hyps results/final_dev.jsonl
+
+# 9. error analysis of saved hypotheses
+python -m scripts.analyze_errors --records prepared/dev_records.parquet --hyps results/final_dev.jsonl \
+    --out results/final_dev_errors.json
+```
+
+`train.py` resumes from `last.pt` in the run directory, saves `best.pt` by dev CER and writes `metrics.jsonl`.
+
+## Predicting the hidden test set
+
+```
+F=final   # the packaged checkpoints: transformer_big.pt, transformer_e8d4_clean.pt, transformer_base_clean.pt, vocab.json
+python -m scripts.predict --input test.csv --output submission.csv --vocab $F/vocab.json \
+    --checkpoint $F/transformer_big.pt $F/transformer_e8d4_clean.pt $F/transformer_base_clean.pt --beam 4 --alpha 0.6 --mbr
+```
+
+The input needs an ID and a Franco column (names are matched case-insensitively); the output is `ID,Egyptian` in input
+order. If the input also has an Egyptian column, the scores are printed. To split the work over several GPUs, run
+with `--shard 0/2`, `--shard 1/2`, ... and combine with `--merge part0.csv part1.csv --output submission.csv`.
+On one A100 the ensemble decodes about 3 records per second (dev records average 2,300 characters); the big model
+alone with greedy decoding is about 10 times faster and 0.06 CER points worse.
+
+## Demo
+
+```
+python -m scripts.demo --checkpoint $F/transformer_big.pt $F/transformer_e8d4_clean.pt $F/transformer_base_clean.pt \
+    --vocab $F/vocab.json --share
+```
+
+Opens a web page (and with `--share` a public link, needed on Colab) that takes Arabizi text, possibly several lines,
+and shows the Arabic-script output.
+
+## Running on Colab
+
+`colab/` holds what was used to train on Colab with the `colab` CLI: `bootstrap.py` (unpack code, install, fetch the
+dataset), `run_and_wait.py` (start a long job from the kernel), the job chains (`chain_*.sh`), and two helpers meant to
+run on the local machine as systemd user services so they survive editor restarts: `keepalive.sh` (pings the session so
+Colab does not reclaim it) and `autostop.sh` (downloads results and stops the session when its chain finishes).
+
+```
+systemd-run --user --unit=franco-keepalive bash colab/keepalive.sh SESSION
+systemd-run --user --unit=franco-autostop bash colab/autostop.sh SESSION chain.log chain_pattern runs/file.json ...
+```

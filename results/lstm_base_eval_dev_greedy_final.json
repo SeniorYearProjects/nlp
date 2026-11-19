@@ -1,0 +1,17 @@
+{
+  "cer_pooled": 0.10048605253645017,
+  "cer_mean": 0.07755360741720853,
+  "wer_pooled": 0.18377902994144293,
+  "wer_mean": 0.16087677861080812,
+  "exact_match": 0.0005957700327673518,
+  "records": 3357,
+  "seconds": 74.2,
+  "beam": 1,
+  "alpha": 0.0,
+  "steps": [
+    45000
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/lstm_base/best.pt"
+  ]
+}

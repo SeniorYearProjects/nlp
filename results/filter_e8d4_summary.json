@@ -1,0 +1,9 @@
+{
+  "checkpoint": "/content/drive/MyDrive/franco-nlp/runs/transformer_e8d4/best.pt",
+  "pairs": 10124070,
+  "kept": 9617866,
+  "drop": 0.05,
+  "threshold_nll": 0.35271650552749634,
+  "median_nll": 0.10376327484846115,
+  "seconds": 998
+}

@@ -1,0 +1,19 @@
+{
+  "cer_pooled": 0.08852964212555729,
+  "cer_mean": 0.06635913818366984,
+  "wer_pooled": 0.15496099878466468,
+  "wer_mean": 0.13334341298272837,
+  "exact_match": 0.002085195114685731,
+  "records": 3357,
+  "seconds": 83.9,
+  "beam": 1,
+  "alpha": 0.0,
+  "mbr": false,
+  "steps": [
+    20000
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_e8d4_clean/best.pt"
+  ],
+  "weights": null
+}

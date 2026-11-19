@@ -1,0 +1,390 @@
+# Franco (Arabizi) to Egyptian Arabic Script
+
+CMP 4019 Natural Language Processing, Fall 2026, Cairo University
+
+Team: _(names and IDs)_
+
+## 1. Summary
+
+We built a system that converts Egyptian Arabizi (Latin letters and digits, e.g. `ana 3ayez a2ol`) into Egyptian Arabic
+script (`أنا عايز أقول`) while keeping the dialect. Everything is trained from scratch on the provided `dataset.csv`;
+no external data and no pretrained models are used.
+
+The final system is an ensemble of three character-level Transformer encoder-decoders (123M, 44M and 42M parameters),
+decoded with beam search and minimum-Bayes-risk (MBR) reranking.
+
+| Final system | CER | CER (mean per record) | WER | Exact match (aligned lines) |
+|---|---|---|---|---|
+| Dev split (3,357 records, used for all model selection) | 8.66% | 6.43% | 15.04% | 31.9% |
+| Held-out test split (3,213 records, scored once at the end) | **8.31%** | 6.06% | 14.55% | 31.2% |
+
+From the simplest working baseline (rules plus a word lexicon, 14.31% dev CER) to the final system, character errors
+dropped by 40%. Most of what remains is either orthographic variation the references themselves are inconsistent
+about, or text that is present in the Arabic reference but missing from the Arabizi input (Section 8).
+
+## 2. Pipeline
+
+| # | Phase | What happens | Code |
+|---|---|---|---|
+| 1 | Split | records split by hashed ID: train 98.8%, dev 0.6%, test 0.6% | `franco/data.py` |
+| 2 | Preprocessing | NFC, line alignment, sentence and clause pairing, filtering | `scripts/prepare_data.py` |
+| 3 | Encoding | one character vocabulary (550 symbols) for both scripts, id arrays | `scripts/encode_data.py` |
+| 4 | Baselines | identity, rules, rules + word lexicon | `franco/baselines.py` |
+| 5 | Feature study | BiLSTM with four encoder input representations | `franco/models/lstm.py` |
+| 6 | Models | BiLSTM + attention; Transformers 6+6 and 8+4 | `franco/models/`, `scripts/train.py` |
+| 7 | Noise filtering | score every pair with the 8+4 model, fine-tune on the kept 95% | `scripts/score_pairs.py` |
+| 8 | Big model | Transformer 12+4, 768 wide, on the filtered data, EMA weights | `scripts/train.py` |
+| 9 | Decoding | beam search, ensembles, MBR; record-level inference that keeps the layout | `franco/decoding.py`, `franco/inference.py` |
+| 10 | Evaluation | full dev records, error analysis, model selection | `scripts/evaluate.py`, `scripts/analyze_errors.py` |
+| 11 | Submission | test-set prediction CSV | `scripts/predict.py` |
+
+All training ran on single NVIDIA A100 40 GB GPUs on Google Colab.
+
+## 3. Data
+
+### 3.1 Splits
+
+`dataset.csv` has 542,947 records (`ID, Franco, Egyptian`). A record is usually a whole multi-line document: dev
+records average 2,284 Franco characters. We split by an MD5 hash of the ID (seed 13), which is deterministic and
+independent of row order:
+
+| Split | Records | Training segments | Source characters |
+|---|---|---|---|
+| train | 536,377 | 10,124,070 | 991.1 M |
+| dev | 3,357 | 62,982 | 6.1 M |
+| test (held out) | 3,213 | 60,907 | 5.9 M |
+
+Dev was used for every decision (checkpoints, architectures, decoding settings, ensembles). The internal test split was
+scored only once, with the final system, to get an unbiased estimate.
+
+### 3.2 Observations that shaped the design
+
+- **Line structure.** In 69.2% of records the Franco and Arabic texts have the same number of lines, in 19.5% they
+  match after dropping blank lines, and in 11.3% they do not match at all. Inspecting the mismatched records showed
+  the Arabic side often contains whole lines that are absent from the Franco side (Section 8.2), so these records cannot
+  be used as aligned training pairs and also bound the achievable CER.
+- **Arabizi conventions.** Digits stand for Arabic letters (`2` ء/ق, `3` ع, `5` خ, `6` ط, `7` ح, `8` ق/غ, `9` ص);
+  an apostrophe after a digit marks the dotted letter (`3'` غ, `7'` خ, `6'` ظ, `9'` ض). Spelling is free: `3ayez`,
+  `3ayz` and `3aiz` are all `عايز`, and `el`, `il`, `al` are all the article `ال`.
+- **Mixed content.** Inputs contain English words and names, URLs, numbers, bullets and symbols, and occasionally
+  lines already written in Arabic script. The references mostly keep URLs and Latin acronyms, write numbers in either
+  Western or Arabic-Indic digits, and sometimes translate English terms instead of transliterating them.
+- **Some targets drift to Modern Standard Arabic.** A minority of pairs are paraphrases rather than transliterations
+  (examples in Section 3.4). These look like artefacts of how the data was produced.
+
+### 3.3 Preprocessing and normalization
+
+| Step | Choice | Why |
+|---|---|---|
+| Unicode | NFC on the Franco side; outputs are NFC (the Arabic references are already NFC: 0 of 150,000 change) | one code point per character |
+| Case | kept | capitals mark names, acronyms and English words that are passed through or transliterated differently |
+| Digits | kept as characters | they are letters in Arabizi (`3`, `7`, `2`, ...) and also real numbers; the model decides from context |
+| Punctuation and whitespace | kept | the target uses Arabic punctuation (`؟`, `،`) learned from data; line breaks and spacing are part of the output |
+| Spelling variants | not normalized | normalizing `3ayz`/`3ayez` would need a dictionary; a character model learns the mapping from all variants |
+| Line alignment | pair lines when counts match exactly or after removing blank lines; skip mismatched records for training | avoids teaching the model to hallucinate missing text |
+| Segmentation | split paired lines into sentences on `. ! ? ؟` when both sides have the same number of sentences; lines over 400 characters are split on commas the same way | shorter, well aligned training pairs; same splitting is reused at inference |
+| Filtering | drop pairs with an empty side (3,591), over 400 characters (10,609), or target/source length ratio outside 0.45 to 1.5 for sources of 15+ characters (15,432); a check for model chatter (e.g. "Here is the transliteration") found none | removes broken alignments cheaply |
+| Tokenization | characters, one vocabulary for both scripts: the 546 characters seen at least 20 times in a 3M-segment sample, plus 4 special symbols | Arabizi spelling varies too much for words (Section 4.2); a shared table lets the input and output embeddings be tied |
+| Unknown characters | rare symbols become `<unk>`; at inference the source's unknown characters are copied back in order where the model outputs `<unk>` | keeps emoji and rare symbols (138 such characters in the whole dev set) |
+
+### 3.4 Model-based noise filtering
+
+After training the 8+4 Transformer, we scored all 10.1M training pairs with its per-character loss (998 s on one
+A100). The median loss is 0.104 nats per character; the 95th percentile is 0.353 and the 99th 0.704. We dropped the 5%
+with the highest loss and kept 9,617,866 pairs.
+
+| Band | Example source | Example target | Verdict |
+|---|---|---|---|
+| worst 1% (loss 0.96) | doss 3ala logo el Apple fe el rone el awly 3ala el yemeen ... | انقر على شعار Apple في الركن الأيسر العلوي كما هو موضح في الصورة أدناه | MSA paraphrase, and "right" became "left" |
+| worst 1% (loss 0.85) | Part 3azef ll piano - 12 saf7a | جزء مصاحب للبيانو - ١٢ صفحة | translation, not transliteration |
+| just dropped (loss 0.39) | 2roh mara wara eltanya. | اقرأه مرة تلو الأخرى. | MSA rewrite |
+| just dropped (loss 0.43) | - Tayeb, aywa 7a2dar gay. | - طيب، ايوا حاضر جاي. | valid, short |
+
+The worst percent is almost all mismatched pairs, but near the 5% cut about half of the dropped pairs are valid short
+lines: per-character loss is higher for short segments because the model has less context (dropped pairs average 75
+source characters against 99 for kept ones). Fine-tuning both medium Transformers for 25K more steps on the kept pairs
+lowered dev CER (Section 7), but we did not run a control that continues training on all pairs, so that gain mixes
+filtering with extra training. A length-aware threshold would be the next refinement.
+
+## 4. Feature representations
+
+### 4.1 Four encoder inputs on the same BiLSTM
+
+To compare representations under identical conditions we trained the same BiLSTM encoder-decoder (Section 5.2) on the
+first 1M training segments for 12K steps, changing only what the encoder reads for each character:
+
+1. **One-hot** character vectors (550 dimensions, not trained).
+2. **Learned character embeddings** (256 dimensions).
+3. **Character + n-gram embeddings**: the character embedding plus hashed embeddings of the bigram and trigram ending at
+   that character (2^18 buckets each), summed.
+4. **Character + word embeddings**: the character embedding concatenated with a hashed embedding (2^20 buckets, 128
+   dimensions) of the whole space-delimited word the character belongs to, so every character also sees its word.
+
+| Encoder input | Dev CER | CER (mean) | WER |
+|---|---|---|---|
+| One-hot | 11.42% | 9.11% | 21.89% |
+| Learned character embedding | 10.93% | 8.62% | 20.68% |
+| Character + n-gram | **10.86%** | **8.53%** | **20.63%** |
+| Character + word | 10.90% | 8.57% | 20.73% |
+
+Greedy decoding on all dev records. ![Dev curves of the four feature variants](results/figures/feature_curves.png)
+
+Learned embeddings are clearly better than one-hot inputs (0.5 CER points; the one-hot model also converges more
+slowly). Adding n-gram or word identity on top of character embeddings changes the result by less than 0.1 point, which
+is within run-to-run noise: a bidirectional LSTM already builds this local context from the character sequence. The
+Transformers use learned character embeddings (tied between encoder input, decoder input and output layer) plus
+sinusoidal positions, and get their context from self-attention, which is consistent with this result.
+
+### 4.2 Character level versus word level
+
+Word-level representations face two problems here. First, Arabizi has no fixed spelling, so the Franco vocabulary is
+much larger than the Arabic one and many test words never appear in training with that exact spelling. Second, many
+words map to different Arabic forms depending on context (`2ayam` can be `أيام` or `قيم`). Our word-level system, a
+lexicon mapping each Franco word to its most frequent Arabic word (learned from 2M segment pairs with equal word
+counts) with character rules as a fallback, reaches 14.31% CER and 29.0% WER. Character-level sequence-to-sequence
+models handle unseen spellings and use the whole sentence as context: 10.9% for the small BiLSTM above and 8.66% for the
+final system. Feeding word identity into a character model (variant 4) did not help either. We conclude that
+character-level modelling with sentence context is the better fit for this task.
+
+## 5. Models
+
+### 5.1 Baselines
+
+| Baseline | Dev CER | WER |
+|---|---|---|
+| Identity (copy the input) | 95.67% | 105.18% |
+| Rules: digit letters, digraphs (`sh`, `kh`, `3'`), vowels by position, article and conjunction prefixes, Arabic punctuation, pass-through for URLs, acronyms and Arabic text | 28.11% | 72.58% |
+| Rules + word lexicon (Section 4.2) | 14.31% | 29.00% |
+
+### 5.2 BiLSTM encoder-decoder with attention
+
+Two-layer bidirectional LSTM encoder (512 units per direction), two-layer LSTM decoder (512 units) initialized from the
+mean encoder state, Luong dot-product attention, dropout 0.2, 17.0M parameters. Trained on all 10.1M segments for 60K
+steps with batches of 32K characters (learning rate 1e-3).
+
+### 5.3 Transformer encoder-decoder
+
+Pre-layer-norm Transformer, 8 attention heads (12 for the big model), GELU feed-forward layers, sinusoidal positions,
+dropout 0.1, one embedding matrix shared by the encoder input, decoder input and output projection. Three sizes:
+
+| Model | Width | Encoder + decoder layers | Parameters |
+|---|---|---|---|
+| Transformer 6+6 | 512 | 6 + 6 | 44.4 M |
+| Transformer 8+4 | 512 | 8 + 4 | 42.3 M |
+| Big Transformer | 768 | 12 + 4 | 123.3 M |
+
+Moving layers from the decoder to the encoder (8+4) gave a slightly better model than 6+6 at the same cost, and decodes
+faster because decoding is sequential only in the decoder. The big model follows the same shape.
+
+### 5.4 Training
+
+- AdamW (betas 0.9 / 0.98, weight decay 0.01), inverse-square-root learning rate with warmup (peak 7e-4 for the
+  medium Transformers, 5e-4 for the big one, 1e-3 for the BiLSTM), gradient clipping at 1.0, label smoothing 0.1.
+- Batches are bucketed by length to about 48K characters (32K for the BiLSTM) to keep padding low; bf16 mixed
+  precision.
+- Every 2,500 steps: dev loss on 4,000 dev segments and greedy CER/WER on 600 dev segments; the checkpoint with the best
+  dev CER is kept as `best.pt` and a resumable `last.pt` is written every 10 to 20 minutes.
+- The big model keeps an exponential moving average of its weights (decay 0.9998); the average is what is evaluated
+  and saved.
+
+| Run | Steps | Wall clock (A100) | Throughput |
+|---|---|---|---|
+| BiLSTM | 60K | about 1 h | |
+| Transformer 6+6 | 70K | about 3.8 h | |
+| Transformer 8+4 | 70K | 3.4 h | 220K target characters/s |
+| 6+6 and 8+4 fine-tuning on filtered data (lr 3e-4) | +25K each | about 1.3 h each | |
+| Big Transformer, filtered data | 95K | about 10 h | 104K target characters/s |
+
+![Dev loss and dev segment CER during training](results/figures/training_curves.png)
+
+The dev loss (left) separates the models clearly: big < 8+4 < 6+6 < BiLSTM, and both fine-tuned models drop below their
+parents. The big model was still improving when we stopped at 95K steps.
+
+## 6. Decoding
+
+- **Record-level inference.** Each record is split into lines; blank lines, indentation and line breaks are copied
+  through, so the output always has the input's layout. Lines are split into sentences (and, beyond 400 characters, at
+  commas and spaces) exactly as in training, decoded in length-sorted batches, and joined back with their original
+  separators.
+- **Beam search** with GNMT length normalization (alpha 0.6), batched over sentences and beams, with cached keys and
+  values. We made it 1.4 times faster (identical CER) by not reordering the encoder-side caches between beam steps and
+  encoding each sentence once instead of once per beam.
+- **Ensembles** average the members' log-probabilities at every step (optionally weighted).
+- **MBR reranking** picks, among the final beam hypotheses, the one with the lowest expected edit distance to the
+  others, weighted by their probabilities. This targets CER directly.
+
+Decoding choices on the first 600 dev records (8+4 model):
+
+| Decoding | CER | CER (mean) | WER | Time |
+|---|---|---|---|---|
+| Beam 4 | 10.055% | 7.789% | 16.916% | 133 s |
+| Beam 4 + MBR | **10.039%** | **7.780%** | **16.911%** | 137 s |
+| Beam 8 | 10.073% | 7.796% | 16.947% | 245 s |
+| Beam 8 + MBR | 10.121% | 7.847% | 16.991% | 229 s |
+
+Beam 4 is better than beam 8, so all final settings use beam 4; MBR helps slightly and costs almost nothing.
+
+## 7. Results
+
+All numbers are on the 3,357 full dev records, scored the way the test set is: CER and WER pooled over all records
+(total edits / total reference characters or words), the mean of per-record CER, and exact match of whole records.
+Whole records are long documents, so record exact match stays below 0.5% for every system; Section 8 reports exact
+match per line instead.
+
+| System | Decoding | CER | CER (mean) | WER | Record exact match |
+|---|---|---|---|---|---|
+| Identity | | 95.67% | 97.35% | 105.18% | 0.03% |
+| Rules | | 28.11% | 26.49% | 72.58% | 0.03% |
+| Rules + word lexicon | | 14.31% | 11.96% | 29.00% | 0.06% |
+| BiLSTM | greedy | 10.05% | 7.76% | 18.38% | 0.06% |
+| BiLSTM | beam 4 | 9.83% | 7.52% | 17.97% | 0.03% |
+| Transformer 6+6 | greedy | 9.15% | 6.92% | 16.24% | 0.15% |
+| Transformer 8+4 | greedy | 9.06% | 6.84% | 16.05% | 0.21% |
+| Transformer 8+4 | beam 4 | 8.99% | 6.75% | 15.85% | 0.21% |
+| 6+6 + 8+4 ensemble | beam 4 | 8.93% | 6.68% | 15.69% | 0.21% |
+| 6+6 + 8+4 + BiLSTM ensemble | beam 4 | 9.02% | 6.76% | 15.99% | 0.27% |
+| 6+6 fine-tuned on filtered data (final checkpoint) | greedy | 8.91% | 6.68% | 15.63% | 0.24% |
+| 8+4 fine-tuned on filtered data (final checkpoint) | greedy | 8.83% | 6.62% | 15.42% | 0.15% |
+| Both fine-tuned models (dev-selected checkpoints) | beam 4 | 8.76% | 6.52% | 15.26% | 0.24% |
+| Big Transformer, 70K steps | greedy | 8.84% | 6.62% | 15.41% | 0.30% |
+| Big Transformer, 70K steps | beam 4 | 8.79% | 6.56% | 15.31% | 0.33% |
+| Big Transformer, 90K steps (EMA) | greedy | 8.72% | 6.52% | 15.12% | 0.33% |
+| Big (70K) + both fine-tuned (dev-selected checkpoints) | beam 4 | 8.73% | 6.50% | 15.17% | 0.27% |
+| same, weights 2:1:1 | beam 4 | 8.72% | 6.50% | 15.16% | 0.30% |
+| same | beam 4 + MBR | 8.72% | 6.49% | 15.19% | 0.27% |
+| **Final: big (90K) + both fine-tuned (final checkpoints)** | **beam 4 + MBR** | **8.66%** | **6.43%** | **15.04%** | 0.30% |
+| Final system on the held-out test split | beam 4 + MBR | 8.31% | 6.06% | 14.55% | 0.19% |
+
+Findings:
+
+- Every neural model beats the strongest rule-based system by a wide margin, and Transformers beat the BiLSTM by about
+  1 CER point (they also took about 3.5 times longer to train).
+- Ensembling helps only when members are of similar quality: adding the weaker BiLSTM to the two Transformers made the
+  ensemble worse (8.93% to 9.02%).
+- For the fine-tuned models the last checkpoint was better than the one picked by the 600-segment dev check (8.83% vs
+  8.85% and 8.91% vs 8.99%), so the final ensemble uses the last checkpoints; the noisy 600-segment check is a weak
+  selector late in training.
+- Longer training of the big model kept paying off: 8.84% at 70K steps, 8.72% at 90K.
+- Weighting the ensemble 2:1:1 or adding MBR each moved CER by at most 0.01 point.
+- The test split scores lower than dev only because the two random splits differ: in the test split fewer reference
+  characters fall in the mismatched records of Section 8.2 (20.7% against 21.7%), and its aligned records also score a
+  little better.
+
+## 8. Error analysis
+
+The analysis below is for the final system on dev (`results/final_dev_error_analysis.json`; the same analysis on the
+test split is in `results/final_test_error_analysis.json` and gives the same picture).
+
+### 8.1 Where the errors are
+
+| Record type | Records | CER | Share of all edits | Share of reference characters |
+|---|---|---|---|---|
+| Lines match exactly | 2,308 | 4.33% | 29.6% | 59.1% |
+| Lines match after dropping blank lines | 651 | 5.95% | 13.2% | 19.2% |
+| Lines do not match | 398 | 22.89% | **57.2%** | 21.7% |
+
+Over all aligned lines (29,878 lines), 31.9% are exactly right and the line-level CER is 4.94%. For comparison, the
+original 8+4 Transformer had 4.70% CER on the first record type, against 4.33% for the final system.
+
+### 8.2 Missing input text
+
+The 12% of records whose lines do not match produce 57% of all character edits. On the 8+4 model's output we checked
+what happens in them: in 362 of the 398 records the Arabic reference has more non-empty lines than the Franco input,
+and 888 reference lines (136K characters) have no counterpart at all in the output, against 80 extra output lines (13K
+characters). Edits in these records are mostly insertions (260K insertions, 29K deletions, 46K substitutions). The
+Arabizi conversion dropped parts of the text, so the references contain sentences the input never had. No system can
+produce them: these records alone contribute 5.0 of the final system's 8.66 CER points, and most of that is out of
+reach for any submission on data like this.
+
+### 8.3 Orthographic variation
+
+Folding variants that do not change the word (hamza forms of alef `أ إ آ` to `ا`, `ى` to `ي`, `ة` to `ه`, Arabic-Indic to
+Western digits, diacritics and tatweel) lowers CER from 8.66% to 8.23%: 0.43 points of the remaining error are spelling
+conventions on which the references themselves are inconsistent. The most frequent substitutions (output to reference,
+aligned records):
+
+| Output | Reference | Count | Note |
+|---|---|---|---|
+| أ | ا | 2,767 | hamza written, reference omits it |
+| إ | ا | 2,588 | same |
+| ي | ى | 1,493 | final yaa vs alef maqsura (`على`/`علي`) |
+| ي | ا | 1,021 | vowel choice (`ي`/`ا` in Egyptian verb forms) |
+| ا | ي | 984 | same |
+| ا | ة | 878 | final `a`: alef or taa marbuta |
+| 1, 0, 2 | ١, ٠, ٢ | 2,148 | Western vs Arabic-Indic digits |
+| ة | ه | 750 | taa marbuta vs haa |
+| ا | إ | 541 | hamza omitted, reference writes it |
+
+The output also adds tanween fath (`ً`, as in `أهلاً`) 2,144 times where the reference has none. Many of the missing
+and extra spaces (11,718 and 3,714) are particles written attached in one text and separate in another (`وإيه` vs
+`و إيه`).
+
+### 8.4 Examples
+
+Correct outputs:
+
+| Franco | Output |
+|---|---|
+| - Ameen ya rab. Ana bas ba7eb at2amen 3aleeky, enty 3amla eh fe shoghlek? | - آمين يا رب. أنا بس بحب أطمن عليكي، إنتي عاملة إيه في شغلك؟ |
+| ☛ 3ayz tb2a mtaba3 le25barna? eshterk fe nshrtna elyomya. | ☛ عايز تبقى متابع لأخبارنا؟ اشترك في نشرتنا اليومية. |
+| - Tab we eh ra2yek fe tarbeya el3eyal? | - طب وإيه رأيك في تربية العيال؟ |
+| ta7keyat el2mtesas lelghaz elmethan fe el7'am. | تحقيقات الامتصاص للغاز الميثان في الفحم. |
+
+Errors, by type:
+
+| Type | Franco | Output | Reference |
+|---|---|---|---|
+| hamza convention | Ezay te7tfel be-yom el-ensania el-3alami | ازاي تحتفل بيوم الإنسانية العالمي | إزاي تحتفل بيوم الإنسانية العالمي |
+| reference drops hamzas | teqneiat entag elmashatel l-el2anwa3 elratba el2ilzamya | تقنيات إنتاج المشاتل للأنواع الرطبة الإلزامية | تقنيات انتاج المشاتل للانواع الرطبة الالزامية |
+| name spelling | ... 3omala Bisco Masr ... | ... لعمال بيسكو مصر ... | ... لعمال بسكو مصر ... |
+| ambiguous word | [fe gelsa shay ma3 sod2et'ha] | [في جلسة شاي مع صداقتها] | [في جلسة شاي مع صديقاتها] |
+| model drifts to MSA | ... aw raya7a el beit we el 3ayla | ... أو رعاية المنزل والعائلة | ... أو رعاية البيت والعائلة |
+| English term translated in the reference | masdar el sora: library of congress. | مصدر الصورة: ليبراري أوف كونجرس. | مصدر الصورة: مكتبة الكونجرس. |
+| reference does not match the input | El-byanat el-magmaa da mnaseb el-byanat el-mestakhdama | البيانات المجمعة دي مناسبة البيانات المستخدمة | البيانات المجمعة مقابل البيانات المستخدمة |
+
+The `المنزل` case shows the model occasionally reproducing the MSA rewrites present in the training data; the filtering
+in Section 3.4 targets exactly these pairs.
+
+## 9. Final model selection
+
+We submit the ensemble of the big Transformer (EMA weights at 90K steps) and the two Transformers fine-tuned on the
+filtered data (final checkpoints), decoded with beam 4, length normalization 0.6 and MBR reranking. Reasons:
+
+1. It has the lowest dev CER of everything we tried (8.66%), and also the best WER and mean per-record CER, so the gain
+   is not an artefact of one metric.
+2. The improvement held on the held-out test split, which played no part in any decision (8.31%).
+3. Its members differ in size, depth and training data order, which is what makes averaging useful; the weaker BiLSTM
+   is left out because it made ensembles worse.
+4. There is no limit on model size or prediction time (confirmed by the TA). The ensemble decodes about 3 dev records
+   per second on one A100.
+
+If decoding time ever matters, the big Transformer alone with greedy decoding scores 8.72% and runs about 10 times
+faster.
+
+## 10. Deliverables
+
+- **Code:** this repository; `README.md` lists every command, from splitting the data to producing the submission.
+- **Weights:** PyTorch `.pt` files, each holding the architecture config and the `state_dict` (in `runs/final/` on the
+  project Drive): `transformer_big.pt`, `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`, plus `vocab.json`.
+- **Prediction:** `python -m scripts.predict --input test.csv --output submission.csv ...` writes `ID,Egyptian` in
+  input order and can be split across GPUs (`--shard` and `--merge`).
+- **Demo:** `python -m scripts.demo ... --share` serves a web page that takes Arabizi text (one or more lines) and
+  shows the Arabic-script output.
+
+![Demo](results/demo_screenshot.png)
+
+## 11. Workload division
+
+_(to be filled in by the team)_
+
+| Member | Contributions |
+|---|---|
+| | |
+
+## 12. Limitations and future work
+
+- The big model had not converged; more steps, or a second big model with another seed, should lower CER further.
+- The noise filter is biased against short segments; thresholds per length bucket would keep more valid data.
+- English terms are sometimes translated and sometimes transliterated in the references; with no consistent rule in
+  the data, the model cannot learn which to do.
+- A right-to-left decoder used to rerank the beam is a common, cheap gain we did not try.

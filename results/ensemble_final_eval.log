@@ -1,0 +1,92 @@
+{
+  "cer_pooled": 0.09057491866489939,
+  "cer_mean": 0.06835291852623526,
+  "wer_pooled": 0.16049143741023092,
+  "wer_mean": 0.13867034285667026,
+  "exact_match": 0.002085195114685731,
+  "records": 3357,
+  "seconds": 123.2,
+  "beam": 1,
+  "alpha": 0.0,
+  "steps": [
+    67500
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_e8d4/best.pt"
+  ]
+}
+{
+  "cer_pooled": 0.09151448969755392,
+  "cer_mean": 0.0691743108856712,
+  "wer_pooled": 0.16236261186609213,
+  "wer_mean": 0.14030795691561182,
+  "exact_match": 0.0014894250819183796,
+  "records": 3357,
+  "seconds": 167.7,
+  "beam": 1,
+  "alpha": 0.0,
+  "steps": [
+    60000
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_base/best.pt"
+  ]
+}
+{
+  "cer_pooled": 0.0898968249186649,
+  "cer_mean": 0.06747527973965767,
+  "wer_pooled": 0.15851508120649652,
+  "wer_mean": 0.13650412376334145,
+  "exact_match": 0.002085195114685731,
+  "records": 3357,
+  "seconds": 408.2,
+  "beam": 4,
+  "alpha": 0.6,
+  "steps": [
+    67500
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_e8d4/best.pt"
+  ]
+}
+{
+  "cer_pooled": 0.08928861911073624,
+  "cer_mean": 0.06679998331439098,
+  "wer_pooled": 0.15693470334769638,
+  "wer_mean": 0.13468796436334496,
+  "exact_match": 0.002085195114685731,
+  "records": 3357,
+  "seconds": 969.4,
+  "beam": 4,
+  "alpha": 0.6,
+  "steps": [
+    60000,
+    67500
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_base/best.pt",
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_e8d4/best.pt"
+  ]
+}
+{
+  "cer_pooled": 0.09023120255452464,
+  "cer_mean": 0.0675912728016583,
+  "wer_pooled": 0.15993017346149596,
+  "wer_mean": 0.13735174050078292,
+  "exact_match": 0.002680965147453083,
+  "records": 3357,
+  "seconds": 1168.1,
+  "beam": 4,
+  "alpha": 0.6,
+  "steps": [
+    60000,
+    67500,
+    45000
+  ],
+  "checkpoints": [
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_base/best.pt",
+    "/content/drive/MyDrive/franco-nlp/runs/transformer_e8d4/best.pt",
+    "/content/drive/MyDrive/franco-nlp/runs/lstm_base/best.pt"
+  ]
+}
+CHAIN_COMPLETE
