@@ -28,6 +28,8 @@ def test_batches_cover_every_index_once() -> None:
     assert sorted(seen.tolist()) == list(range(len(corpus)))
     src, dec_in, dec_out = collate(corpus, np.array([0, 1, 2]))
     assert dec_in[:, 0].eq(BOS).all() and src.shape[0] == 3
+    part = corpus.take(np.array([5, 2]))
+    assert len(part) == 2 and part.src(0).tolist() == corpus.src(5).tolist() and part.tgt(1).tolist() == corpus.tgt(2).tolist()
 
 
 def tiny(kind: str) -> torch.nn.Module:
@@ -110,6 +112,10 @@ def test_models_learn_to_copy_and_decode() -> None:
     hyps, scores, _ = beam_nbest(list(models.values()), src, beam=4)
     top = [hyps[i * 4 + b] for i, b in enumerate(scores.argmax(1).tolist())]
     assert top == beam_search(list(models.values()), src, beam=4), "n-best top differs from beam search"
+    banned = torch.arange(4, 20, device=DEVICE)
+    constrained = beam_search(list(models.values()), src, beam=4, banned=banned)
+    constrained += beam_nbest(list(models.values()), src, beam=4, banned=banned)[0]
+    assert not {t for h in constrained for t in h} & set(banned.tolist()), "banned token emitted"
 
 
 def test_mbr_prefers_consensus() -> None:

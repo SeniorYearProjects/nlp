@@ -1,2 +1,7 @@
 dataset.csv
 *__pycache__/
+.venv/
+final/
+prepared/
+cache/
+runs/

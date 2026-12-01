@@ -7,7 +7,7 @@ from rapidfuzz.distance import Levenshtein
 
 from franco import text as T
 from franco.decoding import beam_nbest, beam_search
-from franco.vocab import EOS, PAD, CharVocab
+from franco.vocab import EOS, PAD, SPECIALS, CharVocab
 
 _SPACE_BREAK = re.compile(r"(\s+)")
 
@@ -62,16 +62,23 @@ def mbr_choice(candidates: list[str], logprobs: list[float]) -> str:
 
 class Transliterator:
     """Runs one model, or an ensemble sharing a vocabulary, over pieces or whole multi-line records.
-    With mbr=True the beam's final hypotheses are reranked by expected edit distance instead of score."""
+    With mbr=True the beam's final hypotheses are reranked by expected edit distance instead of score.
+    With arabic_only=True Latin letters can never be emitted, so English words get transliterated."""
 
     def __init__(self, models: list[torch.nn.Module], vocab: CharVocab, device: str = "cuda", beam: int = 1,
                  alpha: float = 0.0, max_len: int = 400, batch_tokens: int = 60_000, weights: list[float] | None = None,
-                 mbr: bool = False):
+                 mbr: bool = False, arabic_only: bool = False):
         self.models = [m.eval() for m in models]
         self.vocab, self.device, self.beam, self.alpha, self.weights = vocab, device, beam, alpha, weights
-        self.mbr = mbr
+        self.mbr, self.arabic_only = mbr, arabic_only
         self.max_len = max_len
         self.batch_tokens = batch_tokens // max(1, beam * len(models))
+        latin = [i for i, ch in enumerate(vocab.itos) if i >= len(SPECIALS) and T.has_latin(ch)]
+        self.banned = torch.tensor(latin, device=device) if arabic_only and latin else None
+
+    def _decode(self, ids: list[int], unknown: str) -> str:
+        text = self.vocab.decode(ids, unknown)
+        return T.strip_latin(text) if self.arabic_only else text
 
     @torch.no_grad()
     def pieces(self, texts: list[str]) -> list[str]:
@@ -84,19 +91,21 @@ class Transliterator:
                 src[row, :len(x)] = x
                 src[row, len(x)] = EOS
             src = torch.from_numpy(src).to(self.device)
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device.startswith("cuda")):
                 if self.mbr:
-                    hyps, scores, _ = beam_nbest(self.models, src, beam=self.beam, weights=self.weights)
+                    hyps, scores, _ = beam_nbest(self.models, src, beam=self.beam, weights=self.weights,
+                                                 banned=self.banned)
                     scores = scores.tolist()
                 else:
-                    hyps = beam_search(self.models, src, beam=self.beam, alpha=self.alpha, weights=self.weights)
+                    hyps = beam_search(self.models, src, beam=self.beam, alpha=self.alpha, weights=self.weights,
+                                       banned=self.banned)
             for row, i in enumerate(batch):
                 unknown = self.vocab.unknown_chars(texts[i])
                 if self.mbr:
-                    candidates = [self.vocab.decode(h, unknown) for h in hyps[row * self.beam:(row + 1) * self.beam]]
+                    candidates = [self._decode(h, unknown) for h in hyps[row * self.beam:(row + 1) * self.beam]]
                     outputs[i] = mbr_choice(candidates, scores[row])
                 else:
-                    outputs[i] = self.vocab.decode(hyps[row], unknown)
+                    outputs[i] = self._decode(hyps[row], unknown)
 
         batch: list[int] = []
         for i in np.argsort([len(t) for t in texts], kind="stable"):

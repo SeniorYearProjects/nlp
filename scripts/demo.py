@@ -28,7 +28,8 @@ def main() -> None:
 
     def transliterate(text: str, beam: float) -> tuple[str, str]:
         start = time.time()
-        transliterator = Transliterator(models, vocab, device=device, beam=int(beam), alpha=0.6)
+        transliterator = Transliterator(models, vocab, device=device, beam=int(beam), alpha=0.6, mbr=True,
+                                        arabic_only=True)
         output = transliterator.records([text])[0]
         return output, f"{time.time() - start:.2f} s on {device} | {len(models)} model(s) | beam {int(beam)}"
 

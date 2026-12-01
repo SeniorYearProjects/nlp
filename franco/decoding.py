@@ -50,9 +50,10 @@ def stepper(model: torch.nn.Module):
 
 @torch.no_grad()
 def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, max_ratio: float = 1.6, extra: int = 8,
-               max_len: int = 1024, weights: list[float] | None = None
+               max_len: int = 1024, weights: list[float] | None = None, banned: torch.Tensor | None = None
                ) -> tuple[list[list[int]], torch.Tensor, torch.Tensor]:
     """Beam search over the (weighted) average log-probability of one or more models sharing a vocabulary.
+    `banned` holds token ids that may never be emitted.
     Returns all n * beam final hypotheses (source-major), their summed log-probabilities (n, beam) and their
     lengths counting EOS (n, beam)."""
     n, device = src.shape[0], src.device
@@ -71,6 +72,8 @@ def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, 
     for _ in range(steps):
         logp = (torch.stack([s.step(state, tokens) for s, state in zip(steppers, states)]) * mix).sum(0)
         vocab = logp.shape[-1]
+        if banned is not None:
+            logp[:, banned] = float("-inf")
         logp[finished] = float("-inf")
         logp[finished, PAD] = 0.0
         scores, flat_choice = (scores.view(-1, 1) + logp).view(n, beam * vocab).topk(beam, dim=1)
@@ -93,8 +96,8 @@ def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, 
 
 def beam_search(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, alpha: float = 0.0,
                 max_ratio: float = 1.6, extra: int = 8, max_len: int = 1024,
-                weights: list[float] | None = None) -> list[list[int]]:
+                weights: list[float] | None = None, banned: torch.Tensor | None = None) -> list[list[int]]:
     """Best hypothesis per source, ranked by score / ((5 + length) / 6) ** alpha."""
-    hyps, scores, lengths = beam_nbest(models, src, beam, max_ratio, extra, max_len, weights)
+    hyps, scores, lengths = beam_nbest(models, src, beam, max_ratio, extra, max_len, weights, banned)
     best = (scores / ((5.0 + lengths.float()) / 6.0) ** alpha).argmax(1).tolist()
     return [hyps[i * beam + b] for i, b in enumerate(best)]

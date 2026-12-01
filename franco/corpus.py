@@ -32,6 +32,14 @@ class EncodedCorpus:
         return EncodedCorpus(self.src_ids[:self.src_offsets[n]], self.src_offsets[:n + 1],
                              self.tgt_ids[:self.tgt_offsets[n]], self.tgt_offsets[:n + 1])
 
+    def take(self, indices: np.ndarray) -> "EncodedCorpus":
+        """A copy holding only the given pairs, in that order."""
+        arrays = []
+        for ids, lens, piece in ((self.src_ids, self.src_lens, self.src), (self.tgt_ids, self.tgt_lens, self.tgt)):
+            arrays.append(np.concatenate([ids[:0]] + [piece(i) for i in indices]))
+            arrays.append(np.concatenate([[0], np.cumsum(lens[indices])]))
+        return EncodedCorpus(*arrays)
+
     @classmethod
     def from_parquet(cls, path: str, vocab: CharVocab, limit: int | None = None, batch_rows: int = 200_000) -> "EncodedCorpus":
         parts = {"src": ([], []), "tgt": ([], [])}

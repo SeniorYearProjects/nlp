@@ -88,7 +88,8 @@ def main() -> None:
                         help="BiLSTM encoder input representation")
     parser.add_argument("--word-emb", type=int, default=128)
     parser.add_argument("--train-limit", type=int, help="use only the first N training segments (smoke tests, ablations)")
-    parser.add_argument("--keep", help=".npy of training segment indices to train on (from score_pairs.py)")
+    parser.add_argument("--keep", help=".npy of training segment indices to train on (from score_pairs.py or clean_pairs.py)")
+    parser.add_argument("--dev-keep", help=".npy of dev segment indices to evaluate on (from clean_pairs.py)")
     parser.add_argument("--init", help="start from this checkpoint's weights (fine-tuning) when not resuming")
     parser.add_argument("--ema", type=float, default=0.0,
                         help="decay of an exponential moving average of the weights; when set, the average is what "
@@ -107,6 +108,8 @@ def main() -> None:
     if args.train_limit:
         train = train.head(args.train_limit)
     dev = EncodedCorpus.load(os.path.join(args.cache, "dev"))
+    if args.dev_keep:
+        dev = dev.take(np.load(args.dev_keep))
 
     keep = np.load(args.keep) if args.keep else None
     model = build_model(args.model, **model_config(args, vocab)).to(device)

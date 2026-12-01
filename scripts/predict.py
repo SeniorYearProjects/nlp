@@ -61,6 +61,7 @@ def main() -> None:
     parser.add_argument("--beam", type=int, default=4)
     parser.add_argument("--alpha", type=float, default=0.6)
     parser.add_argument("--mbr", action="store_true", help="rerank the beam by expected edit distance")
+    parser.add_argument("--arabic-only", action="store_true", help="never emit Latin letters")
     parser.add_argument("--max-len", type=int, default=400)
     parser.add_argument("--batch-tokens", type=int, default=240_000)
     parser.add_argument("--id-col", default="id")
@@ -83,7 +84,7 @@ def main() -> None:
     models = [load_model(path)[0] for path in args.checkpoint]
     transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha,
                                     max_len=args.max_len, batch_tokens=args.batch_tokens, weights=args.weights,
-                                    mbr=args.mbr)
+                                    mbr=args.mbr, arabic_only=args.arabic_only)
     start = time.time()
     outputs = [unicodedata.normalize("NFC", h) for h in transliterator.records([texts[r] for r in rows])]
     elapsed = time.time() - start

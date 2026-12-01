@@ -97,7 +97,20 @@ python -m scripts.evaluate --vocab cache/vocab.json --records prepared/dev_recor
 # 9. error analysis of saved hypotheses
 python -m scripts.analyze_errors --records prepared/dev_records.parquet --hyps results/final_dev.jsonl \
     --out results/final_dev_errors.json
+
+# 10. match the hidden test set (Latin-script input, Arabic-script output, transliteration only): keep pairs with
+#     no Arabic in the source and no Latin in the target, drop the 5% highest-loss pairs per source-length bucket,
+#     fine-tune on what is left, and score only test-shaped dev records with Latin output banned
+python -m scripts.clean_pairs --prepared prepared --scores runs/filter_e8d4/scores.npy --drop 0.05 --out runs/clean
+python -m scripts.train --cache cache --out runs/clean/big --dim 768 --heads 12 --ff 3072 --enc-layers 12 \
+    --dec-layers 4 --lr 2e-4 --warmup 1000 --max-tokens 48000 --max-steps 20000 --eval-every 2500 --ema 0.9998 \
+    --keep runs/clean/keep.npy --dev-keep runs/clean/dev_keep.npy --init final/transformer_big.pt --seed 11
+python -m scripts.evaluate --vocab cache/vocab.json --records prepared/dev_records.parquet --testlike --arabic-only \
+    --checkpoint runs/clean/big/best.pt runs/clean/e8d4/last.pt runs/clean/base/last.pt --beam 4 --alpha 0.6 --mbr
 ```
+
+`colab/chain_clean.sh` runs step 10 for all three models; `colab/chain_scratch.sh` trains another big model from
+scratch on the clean pairs.
 
 `train.py` resumes from `last.pt` in the run directory, saves `best.pt` by dev CER and writes `metrics.jsonl`.
 
@@ -106,7 +119,8 @@ python -m scripts.analyze_errors --records prepared/dev_records.parquet --hyps r
 ```
 F=final   # the packaged checkpoints: transformer_big.pt, transformer_e8d4_clean.pt, transformer_base_clean.pt, vocab.json
 python -m scripts.predict --input test.csv --output submission.csv --vocab $F/vocab.json \
-    --checkpoint $F/transformer_big.pt $F/transformer_e8d4_clean.pt $F/transformer_base_clean.pt --beam 4 --alpha 0.6 --mbr
+    --checkpoint $F/transformer_big.pt $F/transformer_e8d4_clean.pt $F/transformer_base_clean.pt --beam 4 --alpha 0.6 --mbr \
+    --arabic-only
 ```
 
 The input needs an ID and a Franco column (names are matched case-insensitively); the output is `ID,Egyptian` in input
