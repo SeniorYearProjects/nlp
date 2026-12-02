@@ -3,7 +3,7 @@
 # when out of capacity), unpacks the code, mounts Drive (raises a desktop notification with the consent link as soon
 # as Colab asks, and retries until it is approved), starts the chain, then hands over to keepalive.sh and
 # autostop.sh, which download the listed result files into results/ and stop the session when the chain ends.
-# Run it with systemd-run --user so it survives editor restarts; it logs to /tmp/franco_launch_SESSION.log.
+# Run it with systemd-run --user so it survives editor restarts (not reboots); it logs to runs/launch_SESSION.log.
 # Usage: GPUS="A100 G4" colab/launch.sh SESSION colab/chain_x.sh [RESULT_FILE ...]   (paths relative to Drive runs/)
 set -u
 export PATH="$HOME/.local/bin:$PATH"
@@ -13,7 +13,8 @@ cd "$(dirname "$0")/.." || exit 1
 repo=$PWD
 name=$(basename "$chain" .sh)
 history="$HOME/.config/colab-cli/history/$session.jsonl"
-exec >> "/tmp/franco_launch_$session.log" 2>&1
+mkdir -p runs
+exec >> "runs/launch_$session.log" 2>&1
 
 say() {
     echo "$(date +%H:%M:%S) $*"
