@@ -63,22 +63,31 @@ say "$session on $got"
 tar czf "/tmp/$session.tgz" --exclude=__pycache__ franco scripts colab tests requirements.txt
 timeout 300 colab upload -s "$session" "/tmp/$session.tgz" /content/code.tgz < /dev/null > /dev/null 2>&1
 setup='mkdir -p /content/work /content/logs && tar xzf /content/code.tgz -C /content/work && pip install -q -r /content/work/requirements.txt && echo SETUP_"DONE"'
-(echo "$setup"; sleep 90) | timeout 150 colab console -s "$session" 2>&1 | grep -aq SETUP_DONE || say "setup not confirmed"
+fail() {  # never leave a paid GPU idle: stop the session on any failure
+    say "$1, stopping $session"
+    timeout 120 colab stop -s "$session" < /dev/null
+    exit 1
+}
+
+say "usage: $(timeout 60 colab usage < /dev/null 2>&1 | tr '\n' ' ')"
+for try in 1 2 3; do
+    (echo "$setup"; sleep 120) | timeout 180 colab console -s "$session" 2>&1 | grep -aq SETUP_DONE && break
+    say "setup not confirmed (try $try)"
+    [ "$try" -eq 3 ] && fail "setup failed"
+done
 
 attempt=1
 until mount_drive; do
-    if [ "$attempt" -ge 12 ]; then
-        say "Drive never approved, stopping $session"
-        timeout 120 colab stop -s "$session" < /dev/null
-        exit 1
-    fi
+    [ "$attempt" -ge 12 ] && fail "Drive never approved"
     attempt=$((attempt + 1))
 done
 say "Drive mounted"
 
 # The console echoes the command, so the marker is split with quotes to only match the real output.
-(echo "cd /content/work && setsid nohup sh $chain > /dev/null 2>&1 < /dev/null & sleep 3; pgrep -f $name > /dev/null && echo CHAIN_\"STARTED\""; sleep 15) \
-    | timeout 60 colab console -s "$session" 2>&1 | grep -aq CHAIN_STARTED || { say "chain did not start"; exit 1; }
+# The chain writes /content/logs/$name.log at once; checking for it after 20 s also catches a chain that died early.
+(echo "cd /content/work && setsid nohup sh $chain > /content/logs/launch_$name.out 2>&1 < /dev/null & sleep 20; test -s /content/logs/$name.log && pgrep -f $name > /dev/null && echo CHAIN_\"STARTED\" || tail -5 /content/logs/launch_$name.out /content/logs/$name.log"; sleep 30) \
+    | timeout 90 colab console -s "$session" 2>&1 | tee -a "runs/launch_$session.console" | grep -aq CHAIN_STARTED \
+    || fail "chain did not start (console output in runs/launch_$session.console)"
 say "started $chain"
 
 systemd-run --user --unit="franco-$session-keepalive" bash "$repo/colab/keepalive.sh" "$session"
