@@ -115,6 +115,8 @@ def main() -> None:
         dev = dev.take(np.load(args.dev_keep))
 
     keep = np.load(args.keep) if args.keep else None
+    if keep is not None and args.train_limit:
+        keep = keep[keep < args.train_limit]
     model = build_model(args.model, **model_config(args, vocab)).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.98), eps=1e-9, weight_decay=0.01)
     step, epoch, best = 0, 0, float("inf")
