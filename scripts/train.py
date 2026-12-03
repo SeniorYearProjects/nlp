@@ -12,6 +12,7 @@ import torch.nn.functional as F
 from franco.corpus import EncodedCorpus, collate, prefetch, token_batches
 from franco.metrics import score
 from franco.models import build_model, save_checkpoint
+from franco.precision import amp_dtype
 from franco.vocab import PAD, CharVocab
 
 
@@ -43,14 +44,14 @@ def evaluate(model, dev: EncodedCorpus, vocab: CharVocab, args, device: str) -> 
     loss_sum, tokens = 0.0, 0
     for idx in sorted_batches(dev, args.max_tokens, args.dev_loss_segments):
         src, dec_in, dec_out = (t.to(device) for t in collate(dev, idx))
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        with torch.autocast("cuda", dtype=amp_dtype()):
             logits = model(src, dec_in)
         loss_sum += F.cross_entropy(logits.float().view(-1, logits.size(-1)), dec_out.view(-1), ignore_index=PAD, reduction="sum").item()
         tokens += int((dec_out != PAD).sum())
     hyps, refs = [], []
     for idx in sorted_batches(dev, args.max_tokens // 2, args.dev_decode_segments):
         src, _, _ = collate(dev, idx)
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        with torch.autocast("cuda", dtype=amp_dtype()):
             out = model.greedy(src.to(device)).cpu().numpy()
         hyps += [vocab.decode(row) for row in out]
         refs += [vocab.decode(dev.tgt(i)) for i in idx]
@@ -75,6 +76,8 @@ def main() -> None:
     parser.add_argument("--dropout", type=float, default=0.1)
     parser.add_argument("--label-smoothing", type=float, default=0.1)
     parser.add_argument("--max-tokens", type=int, default=24_000)
+    parser.add_argument("--accum", type=int, default=1,
+                        help="micro-batches of --max-tokens per optimizer step (keeps the effective batch on small GPUs)")
     parser.add_argument("--lr", type=float, default=7e-4)
     parser.add_argument("--warmup", type=int, default=4000)
     parser.add_argument("--max-steps", type=int, default=120_000)
@@ -145,6 +148,9 @@ def main() -> None:
     def lr_at(s: int) -> float:
         return args.lr * min(s / args.warmup, math.sqrt(args.warmup / s))
 
+    # float16 (GPUs without native bfloat16) needs loss scaling; with bfloat16 the scaler is a no-op.
+    scaler = torch.amp.GradScaler("cuda", enabled=amp_dtype() == torch.float16)
+    micro = 0
     model.train()
     last_save = log_start = time.time()
     loss_sum = torch.zeros((), device=device)
@@ -153,25 +159,30 @@ def main() -> None:
         rng = np.random.default_rng(args.seed * 1000 + epoch)
         batches = prefetch(collate(train, idx, pin=True) for idx in token_batches(train, args.max_tokens, rng, indices=keep))
         for src, dec_in, dec_out in batches:
-            step += 1
+            micro += 1
             src, dec_in, dec_out = (t.to(device, non_blocking=True) for t in (src, dec_in, dec_out))
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with torch.autocast("cuda", dtype=amp_dtype()):
                 logits = model(src, dec_in)
             loss = F.cross_entropy(logits.float().view(-1, logits.size(-1)), dec_out.view(-1),
                                    ignore_index=PAD, label_smoothing=args.label_smoothing)
-            optimizer.zero_grad(set_to_none=True)
-            loss.backward()
+            scaler.scale(loss / args.accum).backward()
+            n_tokens = (dec_out != PAD).sum()
+            loss_sum += loss.detach() * n_tokens
+            token_sum += n_tokens
+            if micro % args.accum:
+                continue
+            step += 1
+            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip)
             for group in optimizer.param_groups:
                 group["lr"] = lr_at(step)
-            optimizer.step()
+            scaler.step(optimizer)
+            scaler.update()
+            optimizer.zero_grad(set_to_none=True)
             if ema is not None:
                 with torch.no_grad():
                     torch._foreach_lerp_(ema, weights, 1.0 - min(args.ema, (1 + step) / (10 + step)))
 
-            n_tokens = (dec_out != PAD).sum()
-            loss_sum += loss.detach() * n_tokens
-            token_sum += n_tokens
             if step % args.log_every == 0:
                 tokens = token_sum.item()
                 print(json.dumps({

@@ -26,11 +26,16 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--vocab-rows", type=int, default=3_000_000)
     parser.add_argument("--min-count", type=int, default=20)
+    parser.add_argument("--vocab", help="reuse this vocab.json (e.g. the trained models') instead of building one")
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
     start = time.time()
-    vocab = CharVocab.build(sample_texts(os.path.join(args.prepared, "train_segments.parquet"), args.vocab_rows), args.min_count)
+    if args.vocab:
+        vocab = CharVocab.load(args.vocab)
+    else:
+        vocab = CharVocab.build(sample_texts(os.path.join(args.prepared, "train_segments.parquet"), args.vocab_rows),
+                                args.min_count)
     vocab.save(os.path.join(args.out, "vocab.json"))
     print(f"vocab: {len(vocab)} symbols ({time.time() - start:.0f}s)", flush=True)
 

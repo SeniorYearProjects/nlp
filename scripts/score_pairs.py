@@ -9,6 +9,7 @@ import torch.nn.functional as F
 
 from franco.corpus import EncodedCorpus, collate
 from franco.models import load_model
+from franco.precision import amp_dtype
 from franco.vocab import PAD
 from scripts.train import sorted_batches
 
@@ -31,7 +32,7 @@ def main() -> None:
     start = time.time()
     for n, idx in enumerate(sorted_batches(train, args.max_tokens, len(train)), 1):
         src, dec_in, dec_out = (t.to("cuda", non_blocking=True) for t in collate(train, idx, pin=True))
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        with torch.autocast("cuda", dtype=amp_dtype()):
             logits = model(src, dec_in)
         loss = F.cross_entropy(logits.float().transpose(1, 2), dec_out, ignore_index=PAD, reduction="none")
         mask = dec_out.ne(PAD)

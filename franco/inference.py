@@ -7,6 +7,7 @@ from rapidfuzz.distance import Levenshtein
 
 from franco import text as T
 from franco.decoding import beam_nbest, beam_search
+from franco.precision import amp_dtype
 from franco.vocab import EOS, PAD, SPECIALS, CharVocab
 
 _SPACE_BREAK = re.compile(r"(\s+)")
@@ -91,7 +92,7 @@ class Transliterator:
                 src[row, :len(x)] = x
                 src[row, len(x)] = EOS
             src = torch.from_numpy(src).to(self.device)
-            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device.startswith("cuda")):
+            with torch.autocast("cuda", dtype=amp_dtype(), enabled=self.device.startswith("cuda")):
                 if self.mbr:
                     hyps, scores, _ = beam_nbest(self.models, src, beam=self.beam, weights=self.weights,
                                                  banned=self.banned)
