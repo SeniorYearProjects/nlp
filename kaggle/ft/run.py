@@ -19,6 +19,7 @@ BUDGET_S = 11.2 * 3600 if MODE == "full" else 40 * 60
 START = time.time()
 
 unpack_code()
+sh("pip install -q rapidfuzz")
 cache = os.path.dirname(find("cache/vocab.json"))
 clean = os.path.dirname(find("clean/keep.npy"))
 final = os.path.dirname(find("transformer_big.pt"))
