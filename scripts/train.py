@@ -43,7 +43,7 @@ def evaluate(model, dev: EncodedCorpus, vocab: CharVocab, args, device: str) -> 
     model.eval()
     loss_sum, tokens = 0.0, 0
     for idx in sorted_batches(dev, args.max_tokens, args.dev_loss_segments):
-        src, dec_in, dec_out = (t.to(device) for t in collate(dev, idx))
+        src, dec_in, dec_out = (t.to(device) for t in collate(dev, idx, reverse=args.reverse_target))
         with torch.autocast("cuda", dtype=amp_dtype()):
             logits = model(src, dec_in)
         loss_sum += F.cross_entropy(logits.float().view(-1, logits.size(-1)), dec_out.view(-1), ignore_index=PAD, reduction="sum").item()
@@ -53,7 +53,7 @@ def evaluate(model, dev: EncodedCorpus, vocab: CharVocab, args, device: str) -> 
         src, _, _ = collate(dev, idx)
         with torch.autocast("cuda", dtype=amp_dtype()):
             out = model.greedy(src.to(device)).cpu().numpy()
-        hyps += [vocab.decode(row) for row in out]
+        hyps += [vocab.decode(row)[::-1] if args.reverse_target else vocab.decode(row) for row in out]
         refs += [vocab.decode(dev.tgt(i)) for i in idx]
     model.train()
     scores = score(hyps, refs)
@@ -97,6 +97,8 @@ def main() -> None:
     parser.add_argument("--ema", type=float, default=0.0,
                         help="decay of an exponential moving average of the weights; when set, the average is what "
                              "gets evaluated and saved as best.pt")
+    parser.add_argument("--reverse-target", action="store_true",
+                        help="train a right-to-left model (targets reversed), used to rerank the main models' beams")
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 
@@ -159,7 +161,7 @@ def main() -> None:
     token_sum = torch.zeros((), device=device, dtype=torch.long)
     while step < args.max_steps:
         rng = np.random.default_rng(args.seed * 1000 + epoch)
-        batches = prefetch(collate(train, idx, pin=True) for idx in token_batches(train, args.max_tokens, rng, indices=keep))
+        batches = prefetch(collate(train, idx, pin=True, reverse=args.reverse_target) for idx in token_batches(train, args.max_tokens, rng, indices=keep))
         for src, dec_in, dec_out in batches:
             micro += 1
             src, dec_in, dec_out = (t.to(device, non_blocking=True) for t in (src, dec_in, dec_out))
@@ -208,7 +210,8 @@ def main() -> None:
                     print(f"  hyp: {hyp[:110]}\n  ref: {ref[:110]}", flush=True)
                 if metrics["dev_cer"] < best:
                     best = metrics["dev_cer"]
-                    save_checkpoint(best_path, model, args.model, step=step, dev_cer=best)
+                    save_checkpoint(best_path, model, args.model, step=step, dev_cer=best,
+                                    reverse_target=args.reverse_target)
                 if ema is not None:
                     swap_ema()
                 log_start = time.time()
@@ -216,7 +219,7 @@ def main() -> None:
             if time.time() - last_save > args.save_every_min * 60 or step == args.max_steps:
                 extra = {} if ema is None else {"ema": ema}
                 save_checkpoint(last_path, model, args.model, optimizer=optimizer.state_dict(), step=step, epoch=epoch,
-                                best=best, **extra)
+                                best=best, reverse_target=args.reverse_target, **extra)
                 last_save = time.time()
             if step >= args.max_steps:
                 break

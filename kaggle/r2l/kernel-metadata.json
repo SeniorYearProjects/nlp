@@ -1,0 +1,5 @@
+{"id": "karimzakzouk/franco-r2l", "title": "franco-r2l", "code_file": "run.py", "language": "python",
+ "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_tpu": false, "enable_internet": true,
+ "machine_shape": "NvidiaTeslaT4",
+ "dataset_sources": ["karimzakzouk/franco-nlp-data", "karimzakzouk/franco-nlp-code"],
+ "competition_sources": [], "kernel_sources": ["karimzakzouk/franco-prep"], "model_sources": []}

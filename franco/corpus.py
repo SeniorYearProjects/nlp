@@ -97,10 +97,12 @@ def token_batches(corpus: EncodedCorpus, max_tokens: int, rng: np.random.Generat
         yield from batches
 
 
-def collate(corpus: EncodedCorpus, idx: np.ndarray, pin: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Returns (src, decoder_input, decoder_target); src ends with EOS, targets are BOS-shifted."""
+def collate(corpus: EncodedCorpus, idx: np.ndarray, pin: bool = False,
+            reverse: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Returns (src, decoder_input, decoder_target); src ends with EOS, targets are BOS-shifted.
+    With reverse=True every target is written right to left (for a reranking model)."""
     srcs = [corpus.src(i) for i in idx]
-    tgts = [corpus.tgt(i) for i in idx]
+    tgts = [corpus.tgt(i)[::-1] if reverse else corpus.tgt(i) for i in idx]
     src = np.full((len(idx), max(map(len, srcs)) + 1), PAD, dtype=np.int64)
     dec_in = np.full((len(idx), max(map(len, tgts)) + 1), PAD, dtype=np.int64)
     dec_out = np.full_like(dec_in, PAD)

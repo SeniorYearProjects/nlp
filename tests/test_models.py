@@ -5,7 +5,7 @@ import torch
 import torch.nn.functional as F
 
 from franco.corpus import EncodedCorpus, collate, token_batches
-from franco.decoding import beam_nbest, beam_search
+from franco.decoding import beam_nbest, beam_search, score_targets
 from franco.inference import mbr_choice
 from franco.models import build_model
 from franco.vocab import BOS, EOS, PAD
@@ -123,10 +123,32 @@ def test_mbr_prefers_consensus() -> None:
     assert mbr_choice(["abc", "abd"], [0.0, float("-inf")]) == "abc"
 
 
+def test_reverse_collate_and_forced_scores() -> None:
+    corpus = random_corpus(50, np.random.default_rng(3))
+    idx = np.array([4, 7])
+    _, dec_in, dec_out = collate(corpus, idx, reverse=True)
+    t = corpus.tgt(7)[::-1].tolist()
+    assert dec_out[1, :len(t)].tolist() == t and dec_out[1, len(t)] == EOS and dec_in[1, 1:len(t) + 1].tolist() == t
+
+    torch.manual_seed(0)
+    model = tiny("transformer").eval()
+    src, _, _ = collate(corpus, np.arange(6))
+    src = src.to(DEVICE)
+    hyps, scores, _ = beam_nbest([model], src, beam=3, max_len=30)
+    forced = score_targets(model, src, hyps)
+    alive = scores.isfinite()
+    # beam scores of unfinished hypotheses miss the EOS term, so compare finished ones only
+    ended = torch.tensor([len(h) < 30 for h in hyps], device=DEVICE).view_as(scores) & alive
+    assert torch.allclose(forced[ended], scores[ended], atol=1e-3), (forced[ended], scores[ended])
+    backward = score_targets(model, src, [h[::-1] for h in hyps], reverse=True)
+    assert torch.allclose(backward, forced, atol=1e-4)
+
+
 if __name__ == "__main__":
     test_batches_cover_every_index_once()
     test_lstm_feature_variants()
     test_incremental_decoding_matches_full_pass()
     test_models_learn_to_copy_and_decode()
     test_mbr_prefers_consensus()
+    test_reverse_collate_and_forced_scores()
     print("ALL TESTS PASSED")

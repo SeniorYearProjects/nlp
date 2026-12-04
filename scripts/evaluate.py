@@ -25,6 +25,10 @@ def main() -> None:
     parser.add_argument("--testlike", action="store_true",
                         help="score only records shaped like the hidden test set: no Arabic in the input, no Latin "
                              "in the reference")
+    parser.add_argument("--rerank", nargs="+", help="right-to-left checkpoints that rescore the beam (needs --mbr)")
+    parser.add_argument("--rerank-weight", type=float, default=0.5)
+    parser.add_argument("--rerank-sweep", type=float, nargs="+",
+                        help="also score these rerank weights from the same decoding pass (into --out's sweep key)")
     parser.add_argument("--max-len", type=int, default=400)
     parser.add_argument("--batch-tokens", type=int, default=60_000)
     parser.add_argument("--out", help="write metrics JSON here")
@@ -36,6 +40,7 @@ def main() -> None:
         model, checkpoint = load_model(path)
         models.append(model)
         steps.append(checkpoint.get("step"))
+    rerankers = [load_model(path)[0] for path in args.rerank or []]
     records = pq.read_table(args.records).to_pylist()
     if args.testlike:
         records = [r for r in records if T.is_testlike(r["franco"], r["egyptian"])]
@@ -43,12 +48,16 @@ def main() -> None:
     start = time.time()
     transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha,
                                     max_len=args.max_len, batch_tokens=args.batch_tokens, weights=args.weights,
-                                    mbr=args.mbr, arabic_only=args.arabic_only)
+                                    mbr=args.mbr, arabic_only=args.arabic_only, rerankers=rerankers,
+                                    rerank_weight=args.rerank_weight, rerank_sweep=args.rerank_sweep)
     hypotheses = transliterator.records([r["franco"] for r in records])
     metrics = score(hypotheses, [r["egyptian"] for r in records])
     metrics.update(seconds=round(time.time() - start, 1), beam=args.beam, alpha=args.alpha, mbr=args.mbr,
                    arabic_only=args.arabic_only, testlike=args.testlike, steps=steps, checkpoints=args.checkpoint,
-                   weights=args.weights)
+                   weights=args.weights, rerank=args.rerank, rerank_weight=args.rerank_weight if args.rerank else None)
+    references = [r["egyptian"] for r in records]
+    if transliterator.sweep_outputs:
+        metrics["sweep"] = {str(w): score(outs, references) for w, outs in transliterator.sweep_outputs.items()}
     print(json.dumps(metrics, indent=2), flush=True)
 
     if args.out:

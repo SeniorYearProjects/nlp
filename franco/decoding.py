@@ -101,3 +101,26 @@ def beam_search(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5,
     hyps, scores, lengths = beam_nbest(models, src, beam, max_ratio, extra, max_len, weights, banned)
     best = (scores / ((5.0 + lengths.float()) / 6.0) ** alpha).argmax(1).tolist()
     return [hyps[i * beam + b] for i, b in enumerate(best)]
+
+
+@torch.no_grad()
+def score_targets(model: torch.nn.Module, src: torch.Tensor, targets: list[list[int]], reverse: bool = False
+                  ) -> torch.Tensor:
+    """Summed log-probability of each target, EOS included, under teacher forcing. targets holds len(targets) //
+    src.shape[0] hypotheses per source row, source-major (as beam_nbest returns them); with reverse=True the model
+    reads targets right to left. Returns (n, k)."""
+    n, device = src.shape[0], src.device
+    k = len(targets) // n
+    seqs = [t[::-1] if reverse else t for t in targets]
+    width = max(map(len, seqs)) + 1
+    dec_in = torch.full((len(seqs), width), PAD, dtype=torch.long)
+    dec_out = torch.full((len(seqs), width), PAD, dtype=torch.long)
+    for row, t in enumerate(seqs):
+        dec_in[row, 0] = BOS
+        dec_in[row, 1:len(t) + 1] = torch.tensor(t, dtype=torch.long)
+        dec_out[row, :len(t)] = torch.tensor(t, dtype=torch.long)
+        dec_out[row, len(t)] = EOS
+    dec_in, dec_out = dec_in.to(device), dec_out.to(device)
+    logp = model(src.repeat_interleave(k, 0), dec_in).float().log_softmax(-1)
+    picked = logp.gather(-1, dec_out.unsqueeze(-1)).squeeze(-1).masked_fill(dec_out.eq(PAD), 0.0)
+    return picked.sum(1).view(n, k)
