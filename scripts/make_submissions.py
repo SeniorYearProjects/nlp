@@ -15,12 +15,14 @@ from franco.vocab import CharVocab
 from scripts.predict import read_rows, write_rows
 
 DECODE = {"beam": 4, "alpha": 0.6, "mbr": True, "arabic_only": True}
-# Best first, so the files that matter most exist even if test day runs out of time.
+# name: (checkpoints, ensemble weights or None for equal). Best first, so the files that matter most exist even if
+# test day runs out of time.
 CANDIDATES = {
-    "ens_ftbig_cur3": ["runs/ds_data/transformer_big_ft_zak.pt", "final/transformer_big.pt",
-                       "final/transformer_e8d4_clean.pt", "final/transformer_base_clean.pt"],
-    "ens_cur3": ["final/transformer_big.pt", "final/transformer_e8d4_clean.pt", "final/transformer_base_clean.pt"],
-    "lstm": ["final/lstm_base.pt"],
+    "ens_ftbig2_cur3": (["runs/ds_data/transformer_big_ft_zak.pt", "final/transformer_big.pt",
+                         "final/transformer_e8d4_clean.pt", "final/transformer_base_clean.pt"], [2.0, 1.0, 1.0, 1.0]),
+    "ens_cur3": (["final/transformer_big.pt", "final/transformer_e8d4_clean.pt", "final/transformer_base_clean.pt"],
+                 None),
+    "lstm": (["final/lstm_base.pt"], None),
 }
 INDIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 VARIANTS = {"indic_digits": lambda text: text.translate(INDIC_DIGITS)}
@@ -48,7 +50,7 @@ def main() -> None:
     parser.add_argument("--id-col", default="id")
     parser.add_argument("--text-col", default="franco")
     args = parser.parse_args()
-    missing = [p for name in args.only or CANDIDATES for p in CANDIDATES[name] if not os.path.exists(p)]
+    missing = [p for name in args.only or CANDIDATES for p in CANDIDATES[name][0] if not os.path.exists(p)]
     if missing:
         parser.error(f"missing checkpoints: {missing}")
 
@@ -65,8 +67,10 @@ def main() -> None:
         if finished(path, ids) and all(finished(path[:-4] + f"_{v}.csv", ids) for v in VARIANTS):
             print(f"{name}: already written for these rows, skipping", flush=True)
             continue
-        models = [load_model(p, args.device)[0] for p in CANDIDATES[name]]
-        transliterator = Transliterator(models, vocab, device=args.device, batch_tokens=args.batch_tokens, **DECODE)
+        checkpoints, weights = CANDIDATES[name]
+        models = [load_model(p, args.device)[0] for p in checkpoints]
+        transliterator = Transliterator(models, vocab, device=args.device, batch_tokens=args.batch_tokens,
+                                        weights=weights, **DECODE)
         start = time.time()
         outputs = [unicodedata.normalize("NFC", h) for h in transliterator.records(texts)]
         seconds = time.time() - start
@@ -75,7 +79,7 @@ def main() -> None:
         if args.device.startswith("cuda"):
             torch.cuda.empty_cache()
 
-        info = {"checkpoints": CANDIDATES[name], **DECODE, "rows": len(ids), "seconds": round(seconds, 1),
+        info = {"checkpoints": checkpoints, "weights": weights, **DECODE, "rows": len(ids), "seconds": round(seconds, 1),
                 "chars_per_second": round(sum(map(len, texts)) / max(seconds, 1e-9)),
                 "empty_outputs_for_nonempty_inputs": sum(1 for t, o in zip(texts, outputs) if t.strip() and not o.strip())}
         for variant, transform in {"": None, **VARIANTS}.items():
