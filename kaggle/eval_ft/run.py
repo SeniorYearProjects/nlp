@@ -11,9 +11,10 @@ for root, _, files in os.walk("/kaggle/input"):
         sys.path.insert(0, root)
 from common import WORK, find, sh, unpack_code  # noqa: E402
 
-JOBS = {
-    "ft_best": ["big/best", "e8d4/best", "base/best"],
-    "ft_last": ["big/last", "e8d4/last", "base/last"],
+JOBS = {  # "run/which" is a fine-tuned checkpoint; "final:name" is a submitted model from the data dataset
+    "cur3_ft3": ["final:transformer_big", "final:transformer_e8d4_clean", "final:transformer_base_clean",
+                 "big/last", "e8d4/last", "base/last"],
+    "ftbig_cur3": ["big/last", "final:transformer_big", "final:transformer_e8d4_clean", "final:transformer_base_clean"],
 }
 
 unpack_code()
@@ -22,6 +23,8 @@ vocab = find("vocab.json")
 
 
 def checkpoint(ref: str) -> str:
+    if ref.startswith("final:"):
+        return find(ref[6:] + ".pt")
     hits = glob.glob(f"/kaggle/input/**/ft/{ref}.pt", recursive=True)
     if not hits:
         raise FileNotFoundError(ref)
