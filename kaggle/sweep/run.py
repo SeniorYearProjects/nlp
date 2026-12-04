@@ -17,7 +17,7 @@ JOBS = {  # name: (models, decoding flags)
     "e3_ftbig": (["transformer_big_ft_zak", "transformer_e8d4_clean", "transformer_base_clean"],
                  "--beam 4 --alpha 0.6 --mbr"),
     "e4_b8": (E, "--beam 8 --alpha 0.6 --mbr"),
-    "e4_nombr": (E, "--beam 4 --alpha 0.6"),
+    "e4_ema": (["transformer_big_ft_zak_ema"] + E[1:], "--beam 4 --alpha 0.6 --mbr"),
 }
 
 unpack_code()
