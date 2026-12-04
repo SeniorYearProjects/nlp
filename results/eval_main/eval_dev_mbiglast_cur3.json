@@ -1,0 +1,27 @@
+{
+  "cer_pooled": 0.055132644628618936,
+  "cer_mean": 0.0429369618067008,
+  "wer_pooled": 0.10871273936570923,
+  "wer_mean": 0.09785699326022024,
+  "exact_match": 0.0037095919448860626,
+  "records": 1887,
+  "seconds": 3056.4,
+  "beam": 4,
+  "alpha": 0.6,
+  "mbr": true,
+  "arabic_only": true,
+  "testlike": true,
+  "steps": [
+    20000,
+    90000,
+    25000,
+    25000
+  ],
+  "checkpoints": [
+    "/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/big/last.pt",
+    "/kaggle/input/datasets/karimfaridzakzouk/franco-nlp-data/transformer_big.pt",
+    "/kaggle/input/datasets/karimfaridzakzouk/franco-nlp-data/transformer_e8d4_clean.pt",
+    "/kaggle/input/datasets/karimfaridzakzouk/franco-nlp-data/transformer_base_clean.pt"
+  ],
+  "weights": null
+}
