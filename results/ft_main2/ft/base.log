@@ -1,0 +1,245 @@
+resumed from step 9621
+transformer: 44.4M params | vocab 550 | 8,700,802 train segments
+{"step": 9650, "epoch": 0, "loss": 1.011, "lr": 9.66e-05, "tgt_tokens_per_s": 33984, "max_mem_gb": 8.5}
+{"step": 9700, "epoch": 0, "loss": 1.0103, "lr": 9.63e-05, "tgt_tokens_per_s": 32967, "max_mem_gb": 8.5}
+{"step": 9750, "epoch": 0, "loss": 1.0085, "lr": 9.61e-05, "tgt_tokens_per_s": 32596, "max_mem_gb": 8.5}
+{"step": 9800, "epoch": 0, "loss": 1.0084, "lr": 9.58e-05, "tgt_tokens_per_s": 32296, "max_mem_gb": 8.5}
+{"step": 9850, "epoch": 0, "loss": 1.0091, "lr": 9.56e-05, "tgt_tokens_per_s": 31987, "max_mem_gb": 8.5}
+{"step": 9900, "epoch": 0, "loss": 1.0079, "lr": 9.53e-05, "tgt_tokens_per_s": 32312, "max_mem_gb": 8.5}
+{"step": 9950, "epoch": 0, "loss": 1.008, "lr": 9.51e-05, "tgt_tokens_per_s": 32290, "max_mem_gb": 8.5}
+{"step": 10000, "epoch": 0, "loss": 1.0066, "lr": 9.49e-05, "tgt_tokens_per_s": 32220, "max_mem_gb": 8.5}
+EVAL {"dev_loss": 0.14473734873463828, "dev_cer": 0.050105590309598755, "dev_wer": 0.135275155422519, "step": 10000, "epoch": 0, "time": 1796371506, "ema": false}
+  hyp: تميز فنانين آخرين للصور مثل ماريان سميث، روفوس هاثاواي، جوشوا جونسون، روث وسامويل شوت، وإراستوس سالزبوري فيلد 
+  ref: تميز فنانون آخرون للصور مثل ماريان سميث، وروفوس هاثاواي، وجوشوا جونسون، ورث وشامويل شوت، وإراستوس سالزبوري فيل
+  hyp: دراسة في 2015 في مجلة الصحة العامة ولّدت إن برنامج تبادل الحقن الممول من القطاع العام ممتلئ بمعدلات أقل من الإ
+  ref: دراسة في عام 2015 في مجلة الصحة العامة وجدت أن برامج تبادل الحقن الممولة من القطاع العام كانت مرتبطة بمعدلات أ
+  hyp: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل بلجنة تابعة لمجلس الأبحاث الوطنية ومعهد الطب ولع بعض
+  ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا
+{"step": 10050, "epoch": 0, "loss": 1.0061, "lr": 9.46e-05, "tgt_tokens_per_s": 32386, "max_mem_gb": 8.5}
+{"step": 10100, "epoch": 0, "loss": 1.0068, "lr": 9.44e-05, "tgt_tokens_per_s": 32236, "max_mem_gb": 8.5}
+{"step": 10150, "epoch": 0, "loss": 1.0078, "lr": 9.42e-05, "tgt_tokens_per_s": 31747, "max_mem_gb": 8.5}
+{"step": 10200, "epoch": 0, "loss": 1.0048, "lr": 9.39e-05, "tgt_tokens_per_s": 32390, "max_mem_gb": 8.5}
+{"step": 10250, "epoch": 0, "loss": 1.0059, "lr": 9.37e-05, "tgt_tokens_per_s": 31950, "max_mem_gb": 8.5}
+{"step": 10300, "epoch": 0, "loss": 1.0045, "lr": 9.35e-05, "tgt_tokens_per_s": 32349, "max_mem_gb": 8.5}
+{"step": 10350, "epoch": 0, "loss": 1.0038, "lr": 9.33e-05, "tgt_tokens_per_s": 32344, "max_mem_gb": 8.5}
+{"step": 10400, "epoch": 0, "loss": 1.0037, "lr": 9.3e-05, "tgt_tokens_per_s": 32176, "max_mem_gb": 8.5}
+{"step": 10450, "epoch": 0, "loss": 1.003, "lr": 9.28e-05, "tgt_tokens_per_s": 32485, "max_mem_gb": 8.5}
+{"step": 10500, "epoch": 0, "loss": 1.003, "lr": 9.26e-05, "tgt_tokens_per_s": 32385, "max_mem_gb": 8.5}
+{"step": 10550, "epoch": 0, "loss": 1.0019, "lr": 9.24e-05, "tgt_tokens_per_s": 32136, "max_mem_gb": 8.5}
+{"step": 10600, "epoch": 0, "loss": 1.0027, "lr": 9.21e-05, "tgt_tokens_per_s": 31747, "max_mem_gb": 8.5}
+{"step": 10650, "epoch": 0, "loss": 1.0017, "lr": 9.19e-05, "tgt_tokens_per_s": 32118, "max_mem_gb": 8.5}
+{"step": 10700, "epoch": 0, "loss": 1.002, "lr": 9.17e-05, "tgt_tokens_per_s": 32405, "max_mem_gb": 8.5}
+{"step": 10750, "epoch": 0, "loss": 1.0027, "lr": 9.15e-05, "tgt_tokens_per_s": 32377, "max_mem_gb": 8.5}
+{"step": 10800, "epoch": 0, "loss": 1.0027, "lr": 9.13e-05, "tgt_tokens_per_s": 32241, "max_mem_gb": 8.5}
+{"step": 10850, "epoch": 0, "loss": 1.0023, "lr": 9.11e-05, "tgt_tokens_per_s": 32465, "max_mem_gb": 8.5}
+{"step": 10900, "epoch": 0, "loss": 1.0024, "lr": 9.09e-05, "tgt_tokens_per_s": 32134, "max_mem_gb": 8.5}
+{"step": 10950, "epoch": 0, "loss": 1.0023, "lr": 9.07e-05, "tgt_tokens_per_s": 32501, "max_mem_gb": 8.5}
+{"step": 11000, "epoch": 0, "loss": 1.0031, "lr": 9.05e-05, "tgt_tokens_per_s": 32156, "max_mem_gb": 8.5}
+{"step": 11050, "epoch": 0, "loss": 1.003, "lr": 9.02e-05, "tgt_tokens_per_s": 32121, "max_mem_gb": 8.5}
+{"step": 11100, "epoch": 0, "loss": 1.0014, "lr": 9e-05, "tgt_tokens_per_s": 32022, "max_mem_gb": 8.5}
+{"step": 11150, "epoch": 0, "loss": 1.0033, "lr": 8.98e-05, "tgt_tokens_per_s": 32017, "max_mem_gb": 8.5}
+{"step": 11200, "epoch": 0, "loss": 1.0027, "lr": 8.96e-05, "tgt_tokens_per_s": 31925, "max_mem_gb": 8.5}
+{"step": 11250, "epoch": 0, "loss": 1.0025, "lr": 8.94e-05, "tgt_tokens_per_s": 32003, "max_mem_gb": 8.5}
+{"step": 11300, "epoch": 0, "loss": 1.0037, "lr": 8.92e-05, "tgt_tokens_per_s": 31835, "max_mem_gb": 8.5}
+{"step": 11350, "epoch": 0, "loss": 1.002, "lr": 8.9e-05, "tgt_tokens_per_s": 32251, "max_mem_gb": 8.5}
+{"step": 11400, "epoch": 0, "loss": 1.0047, "lr": 8.89e-05, "tgt_tokens_per_s": 32514, "max_mem_gb": 8.5}
+{"step": 11450, "epoch": 0, "loss": 1.0039, "lr": 8.87e-05, "tgt_tokens_per_s": 32318, "max_mem_gb": 8.5}
+{"step": 11500, "epoch": 0, "loss": 1.0042, "lr": 8.85e-05, "tgt_tokens_per_s": 31924, "max_mem_gb": 8.5}
+{"step": 11550, "epoch": 0, "loss": 1.0038, "lr": 8.83e-05, "tgt_tokens_per_s": 32110, "max_mem_gb": 8.5}
+{"step": 11600, "epoch": 0, "loss": 1.0028, "lr": 8.81e-05, "tgt_tokens_per_s": 32181, "max_mem_gb": 8.5}
+{"step": 11650, "epoch": 0, "loss": 1.0031, "lr": 8.79e-05, "tgt_tokens_per_s": 32141, "max_mem_gb": 8.5}
+{"step": 11700, "epoch": 0, "loss": 1.0037, "lr": 8.77e-05, "tgt_tokens_per_s": 32073, "max_mem_gb": 8.5}
+{"step": 11750, "epoch": 0, "loss": 1.0049, "lr": 8.75e-05, "tgt_tokens_per_s": 32240, "max_mem_gb": 8.5}
+{"step": 11800, "epoch": 0, "loss": 1.0041, "lr": 8.73e-05, "tgt_tokens_per_s": 32141, "max_mem_gb": 8.5}
+{"step": 11850, "epoch": 0, "loss": 1.0029, "lr": 8.71e-05, "tgt_tokens_per_s": 32037, "max_mem_gb": 8.5}
+{"step": 11900, "epoch": 0, "loss": 1.003, "lr": 8.7e-05, "tgt_tokens_per_s": 32379, "max_mem_gb": 8.5}
+{"step": 11950, "epoch": 0, "loss": 1.002, "lr": 8.68e-05, "tgt_tokens_per_s": 32138, "max_mem_gb": 8.5}
+{"step": 12000, "epoch": 0, "loss": 1.0031, "lr": 8.66e-05, "tgt_tokens_per_s": 32066, "max_mem_gb": 8.5}
+{"step": 12050, "epoch": 0, "loss": 1.0041, "lr": 8.64e-05, "tgt_tokens_per_s": 32413, "max_mem_gb": 8.5}
+{"step": 12100, "epoch": 0, "loss": 1.0036, "lr": 8.62e-05, "tgt_tokens_per_s": 31926, "max_mem_gb": 8.5}
+{"step": 12150, "epoch": 0, "loss": 1.0031, "lr": 8.61e-05, "tgt_tokens_per_s": 32189, "max_mem_gb": 8.5}
+{"step": 12200, "epoch": 0, "loss": 1.0039, "lr": 8.59e-05, "tgt_tokens_per_s": 32172, "max_mem_gb": 8.5}
+{"step": 12250, "epoch": 0, "loss": 1.0033, "lr": 8.57e-05, "tgt_tokens_per_s": 31965, "max_mem_gb": 8.5}
+{"step": 12300, "epoch": 0, "loss": 1.0036, "lr": 8.55e-05, "tgt_tokens_per_s": 32434, "max_mem_gb": 8.5}
+{"step": 12350, "epoch": 0, "loss": 1.0045, "lr": 8.54e-05, "tgt_tokens_per_s": 32393, "max_mem_gb": 8.5}
+{"step": 12400, "epoch": 0, "loss": 1.003, "lr": 8.52e-05, "tgt_tokens_per_s": 32290, "max_mem_gb": 8.5}
+{"step": 12450, "epoch": 0, "loss": 1.0038, "lr": 8.5e-05, "tgt_tokens_per_s": 32102, "max_mem_gb": 8.5}
+{"step": 12500, "epoch": 0, "loss": 1.0045, "lr": 8.49e-05, "tgt_tokens_per_s": 32045, "max_mem_gb": 8.5}
+EVAL {"dev_loss": 0.14523545331804752, "dev_cer": 0.04942821851217277, "dev_wer": 0.13458438867142528, "step": 12500, "epoch": 0, "time": 1796374583, "ema": false}
+  hyp: تميز فنانون آخرون للصور مثل ماريان سميث، روفوس هاثاواي، جوشوا جونسون، روث وسامويل شوت، وإراستوس سالزبوري فيلد 
+  ref: تميز فنانون آخرون للصور مثل ماريان سميث، وروفوس هاثاواي، وجوشوا جونسون، ورث وشامويل شوت، وإراستوس سالزبوري فيل
+  hyp: دراسة في 2015 في مجلة الصحة العامة ولّدت إن برنامج تبادل الحقن الممولة من القطاع العام ممتلئ بمعدلات أقل من ال
+  ref: دراسة في عام 2015 في مجلة الصحة العامة وجدت أن برامج تبادل الحقن الممولة من القطاع العام كانت مرتبطة بمعدلات أ
+  hyp: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل بلجنة تابعة لمجلس الأبحاث الوطنية ومعهد الطب ولع بعض
+  ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا
+{"step": 12550, "epoch": 0, "loss": 1.0026, "lr": 8.47e-05, "tgt_tokens_per_s": 32176, "max_mem_gb": 8.5}
+{"step": 12600, "epoch": 0, "loss": 1.0033, "lr": 8.45e-05, "tgt_tokens_per_s": 32213, "max_mem_gb": 8.5}
+{"step": 12650, "epoch": 0, "loss": 1.0044, "lr": 8.43e-05, "tgt_tokens_per_s": 31883, "max_mem_gb": 8.5}
+{"step": 12700, "epoch": 0, "loss": 1.0042, "lr": 8.42e-05, "tgt_tokens_per_s": 32269, "max_mem_gb": 8.5}
+{"step": 12750, "epoch": 0, "loss": 1.0031, "lr": 8.4e-05, "tgt_tokens_per_s": 32022, "max_mem_gb": 8.5}
+{"step": 12800, "epoch": 0, "loss": 1.0041, "lr": 8.39e-05, "tgt_tokens_per_s": 32119, "max_mem_gb": 8.5}
+{"step": 12850, "epoch": 0, "loss": 1.0047, "lr": 8.37e-05, "tgt_tokens_per_s": 32140, "max_mem_gb": 8.5}
+{"step": 12900, "epoch": 0, "loss": 1.0049, "lr": 8.35e-05, "tgt_tokens_per_s": 32329, "max_mem_gb": 8.5}
+{"step": 12950, "epoch": 0, "loss": 1.0041, "lr": 8.34e-05, "tgt_tokens_per_s": 32230, "max_mem_gb": 8.5}
+{"step": 13000, "epoch": 0, "loss": 1.0041, "lr": 8.32e-05, "tgt_tokens_per_s": 32278, "max_mem_gb": 8.5}
+{"step": 13050, "epoch": 0, "loss": 1.0039, "lr": 8.3e-05, "tgt_tokens_per_s": 31870, "max_mem_gb": 8.5}
+{"step": 13100, "epoch": 0, "loss": 1.0042, "lr": 8.29e-05, "tgt_tokens_per_s": 32102, "max_mem_gb": 8.5}
+{"step": 13150, "epoch": 0, "loss": 1.0043, "lr": 8.27e-05, "tgt_tokens_per_s": 32099, "max_mem_gb": 8.5}
+{"step": 13200, "epoch": 0, "loss": 1.0039, "lr": 8.26e-05, "tgt_tokens_per_s": 32067, "max_mem_gb": 8.5}
+{"step": 13250, "epoch": 0, "loss": 1.0048, "lr": 8.24e-05, "tgt_tokens_per_s": 32127, "max_mem_gb": 8.5}
+{"step": 13300, "epoch": 0, "loss": 1.0047, "lr": 8.23e-05, "tgt_tokens_per_s": 32167, "max_mem_gb": 8.5}
+{"step": 13350, "epoch": 0, "loss": 1.004, "lr": 8.21e-05, "tgt_tokens_per_s": 31778, "max_mem_gb": 8.5}
+{"step": 13400, "epoch": 0, "loss": 1.0031, "lr": 8.2e-05, "tgt_tokens_per_s": 32347, "max_mem_gb": 8.5}
+{"step": 13450, "epoch": 0, "loss": 1.0041, "lr": 8.18e-05, "tgt_tokens_per_s": 32269, "max_mem_gb": 8.5}
+{"step": 13500, "epoch": 0, "loss": 1.0044, "lr": 8.16e-05, "tgt_tokens_per_s": 32200, "max_mem_gb": 8.5}
+{"step": 13550, "epoch": 0, "loss": 1.0058, "lr": 8.15e-05, "tgt_tokens_per_s": 31633, "max_mem_gb": 8.5}
+{"step": 13600, "epoch": 0, "loss": 1.0033, "lr": 8.13e-05, "tgt_tokens_per_s": 32268, "max_mem_gb": 8.5}
+{"step": 13650, "epoch": 0, "loss": 1.005, "lr": 8.12e-05, "tgt_tokens_per_s": 32076, "max_mem_gb": 8.5}
+{"step": 13700, "epoch": 0, "loss": 1.0039, "lr": 8.11e-05, "tgt_tokens_per_s": 32390, "max_mem_gb": 8.5}
+{"step": 13750, "epoch": 0, "loss": 1.0049, "lr": 8.09e-05, "tgt_tokens_per_s": 32019, "max_mem_gb": 8.5}
+{"step": 13800, "epoch": 0, "loss": 1.0047, "lr": 8.08e-05, "tgt_tokens_per_s": 31900, "max_mem_gb": 8.5}
+{"step": 13850, "epoch": 0, "loss": 1.0045, "lr": 8.06e-05, "tgt_tokens_per_s": 32211, "max_mem_gb": 8.5}
+{"step": 13900, "epoch": 0, "loss": 1.0036, "lr": 8.05e-05, "tgt_tokens_per_s": 32268, "max_mem_gb": 8.5}
+{"step": 13950, "epoch": 0, "loss": 1.0044, "lr": 8.03e-05, "tgt_tokens_per_s": 32297, "max_mem_gb": 8.5}
+{"step": 14000, "epoch": 0, "loss": 1.0055, "lr": 8.02e-05, "tgt_tokens_per_s": 32187, "max_mem_gb": 8.5}
+{"step": 14050, "epoch": 0, "loss": 1.0047, "lr": 8e-05, "tgt_tokens_per_s": 31722, "max_mem_gb": 8.5}
+{"step": 14100, "epoch": 0, "loss": 1.0037, "lr": 7.99e-05, "tgt_tokens_per_s": 32021, "max_mem_gb": 8.5}
+{"step": 14150, "epoch": 0, "loss": 1.0049, "lr": 7.98e-05, "tgt_tokens_per_s": 32245, "max_mem_gb": 8.5}
+{"step": 14200, "epoch": 0, "loss": 1.0044, "lr": 7.96e-05, "tgt_tokens_per_s": 31898, "max_mem_gb": 8.5}
+{"step": 14250, "epoch": 0, "loss": 1.0046, "lr": 7.95e-05, "tgt_tokens_per_s": 32179, "max_mem_gb": 8.5}
+{"step": 14300, "epoch": 0, "loss": 1.004, "lr": 7.93e-05, "tgt_tokens_per_s": 32106, "max_mem_gb": 8.5}
+{"step": 14350, "epoch": 0, "loss": 1.004, "lr": 7.92e-05, "tgt_tokens_per_s": 32074, "max_mem_gb": 8.5}
+{"step": 14400, "epoch": 0, "loss": 1.0057, "lr": 7.91e-05, "tgt_tokens_per_s": 32148, "max_mem_gb": 8.5}
+{"step": 14450, "epoch": 0, "loss": 1.0048, "lr": 7.89e-05, "tgt_tokens_per_s": 32118, "max_mem_gb": 8.5}
+{"step": 14500, "epoch": 0, "loss": 1.0041, "lr": 7.88e-05, "tgt_tokens_per_s": 32124, "max_mem_gb": 8.5}
+{"step": 14550, "epoch": 0, "loss": 1.0044, "lr": 7.86e-05, "tgt_tokens_per_s": 31761, "max_mem_gb": 8.5}
+{"step": 14600, "epoch": 0, "loss": 1.0046, "lr": 7.85e-05, "tgt_tokens_per_s": 32230, "max_mem_gb": 8.5}
+{"step": 14650, "epoch": 0, "loss": 1.0051, "lr": 7.84e-05, "tgt_tokens_per_s": 32024, "max_mem_gb": 8.5}
+{"step": 14700, "epoch": 0, "loss": 1.0044, "lr": 7.82e-05, "tgt_tokens_per_s": 32151, "max_mem_gb": 8.5}
+{"step": 14750, "epoch": 0, "loss": 1.0042, "lr": 7.81e-05, "tgt_tokens_per_s": 32270, "max_mem_gb": 8.5}
+{"step": 14800, "epoch": 0, "loss": 1.0045, "lr": 7.8e-05, "tgt_tokens_per_s": 32139, "max_mem_gb": 8.5}
+{"step": 14850, "epoch": 0, "loss": 1.0052, "lr": 7.78e-05, "tgt_tokens_per_s": 32077, "max_mem_gb": 8.5}
+{"step": 14900, "epoch": 0, "loss": 1.005, "lr": 7.77e-05, "tgt_tokens_per_s": 32068, "max_mem_gb": 8.5}
+{"step": 14950, "epoch": 0, "loss": 1.0055, "lr": 7.76e-05, "tgt_tokens_per_s": 32145, "max_mem_gb": 8.5}
+{"step": 15000, "epoch": 0, "loss": 1.0052, "lr": 7.75e-05, "tgt_tokens_per_s": 31810, "max_mem_gb": 8.5}
+EVAL {"dev_loss": 0.14508373510032704, "dev_cer": 0.049707136311112884, "dev_wer": 0.13308772737738891, "step": 15000, "epoch": 0, "time": 1796377667, "ema": false}
+  hyp: تميز فنانين آخرين للصور مثل ماريان سميث، روفوس هاثاواي، جوشوا جونسون، روث وسامويل شوت، وإراستوس سالزبوري فيلد 
+  ref: تميز فنانون آخرون للصور مثل ماريان سميث، وروفوس هاثاواي، وجوشوا جونسون، ورث وشامويل شوت، وإراستوس سالزبوري فيل
+  hyp: دراسة في 2015 في مجلة الصحة العامة ولّت إن برنامج تبادل الحقن الممولة من القطاع العام ممتلئ بمعدلات أقل من الإ
+  ref: دراسة في عام 2015 في مجلة الصحة العامة وجدت أن برامج تبادل الحقن الممولة من القطاع العام كانت مرتبطة بمعدلات أ
+  hyp: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل بلجنة تابعة لمجلس الأبحاث الوطنية ومعهد الطب ولع بعض
+  ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا
+{"step": 15050, "epoch": 0, "loss": 1.0047, "lr": 7.73e-05, "tgt_tokens_per_s": 32227, "max_mem_gb": 8.5}
+{"step": 15100, "epoch": 0, "loss": 1.005, "lr": 7.72e-05, "tgt_tokens_per_s": 32297, "max_mem_gb": 8.5}
+{"step": 15150, "epoch": 0, "loss": 1.0041, "lr": 7.71e-05, "tgt_tokens_per_s": 32020, "max_mem_gb": 8.5}
+{"step": 15200, "epoch": 0, "loss": 1.005, "lr": 7.69e-05, "tgt_tokens_per_s": 32065, "max_mem_gb": 8.5}
+{"step": 15250, "epoch": 0, "loss": 1.0052, "lr": 7.68e-05, "tgt_tokens_per_s": 32128, "max_mem_gb": 8.5}
+{"step": 15300, "epoch": 0, "loss": 1.0045, "lr": 7.67e-05, "tgt_tokens_per_s": 32246, "max_mem_gb": 8.5}
+{"step": 15350, "epoch": 0, "loss": 1.005, "lr": 7.66e-05, "tgt_tokens_per_s": 32026, "max_mem_gb": 8.5}
+{"step": 15400, "epoch": 0, "loss": 1.0041, "lr": 7.64e-05, "tgt_tokens_per_s": 32178, "max_mem_gb": 8.5}
+{"step": 15450, "epoch": 0, "loss": 1.0039, "lr": 7.63e-05, "tgt_tokens_per_s": 32158, "max_mem_gb": 8.5}
+{"step": 15500, "epoch": 0, "loss": 1.0048, "lr": 7.62e-05, "tgt_tokens_per_s": 31859, "max_mem_gb": 8.5}
+{"step": 15550, "epoch": 0, "loss": 1.0039, "lr": 7.61e-05, "tgt_tokens_per_s": 32233, "max_mem_gb": 8.5}
+{"step": 15600, "epoch": 0, "loss": 1.0061, "lr": 7.6e-05, "tgt_tokens_per_s": 31868, "max_mem_gb": 8.5}
+{"step": 15650, "epoch": 0, "loss": 1.0046, "lr": 7.58e-05, "tgt_tokens_per_s": 32119, "max_mem_gb": 8.5}
+{"step": 15700, "epoch": 0, "loss": 1.004, "lr": 7.57e-05, "tgt_tokens_per_s": 32418, "max_mem_gb": 8.5}
+{"step": 15750, "epoch": 0, "loss": 1.0054, "lr": 7.56e-05, "tgt_tokens_per_s": 32169, "max_mem_gb": 8.5}
+{"step": 15800, "epoch": 0, "loss": 1.0047, "lr": 7.55e-05, "tgt_tokens_per_s": 32233, "max_mem_gb": 8.5}
+{"step": 15850, "epoch": 0, "loss": 1.0053, "lr": 7.54e-05, "tgt_tokens_per_s": 32161, "max_mem_gb": 8.5}
+{"step": 15900, "epoch": 0, "loss": 1.0047, "lr": 7.52e-05, "tgt_tokens_per_s": 32228, "max_mem_gb": 8.5}
+{"step": 15950, "epoch": 0, "loss": 1.0053, "lr": 7.51e-05, "tgt_tokens_per_s": 32215, "max_mem_gb": 8.5}
+{"step": 16000, "epoch": 0, "loss": 1.0052, "lr": 7.5e-05, "tgt_tokens_per_s": 31785, "max_mem_gb": 8.5}
+{"step": 16050, "epoch": 0, "loss": 1.0056, "lr": 7.49e-05, "tgt_tokens_per_s": 32215, "max_mem_gb": 8.5}
+{"step": 16100, "epoch": 0, "loss": 1.0046, "lr": 7.48e-05, "tgt_tokens_per_s": 31945, "max_mem_gb": 8.5}
+{"step": 16150, "epoch": 0, "loss": 1.0056, "lr": 7.47e-05, "tgt_tokens_per_s": 32075, "max_mem_gb": 8.5}
+{"step": 16200, "epoch": 0, "loss": 1.0052, "lr": 7.45e-05, "tgt_tokens_per_s": 31848, "max_mem_gb": 8.5}
+{"step": 16250, "epoch": 0, "loss": 1.0065, "lr": 7.44e-05, "tgt_tokens_per_s": 32120, "max_mem_gb": 8.6}
+{"step": 16300, "epoch": 0, "loss": 1.0037, "lr": 7.43e-05, "tgt_tokens_per_s": 32262, "max_mem_gb": 8.6}
+{"step": 16350, "epoch": 0, "loss": 1.005, "lr": 7.42e-05, "tgt_tokens_per_s": 32215, "max_mem_gb": 8.6}
+{"step": 16400, "epoch": 0, "loss": 1.0052, "lr": 7.41e-05, "tgt_tokens_per_s": 32201, "max_mem_gb": 8.6}
+{"step": 16450, "epoch": 0, "loss": 1.0051, "lr": 7.4e-05, "tgt_tokens_per_s": 32141, "max_mem_gb": 8.6}
+{"step": 16500, "epoch": 0, "loss": 1.0062, "lr": 7.39e-05, "tgt_tokens_per_s": 31641, "max_mem_gb": 8.6}
+{"step": 16550, "epoch": 0, "loss": 1.0045, "lr": 7.37e-05, "tgt_tokens_per_s": 31980, "max_mem_gb": 8.6}
+{"step": 16600, "epoch": 0, "loss": 1.0046, "lr": 7.36e-05, "tgt_tokens_per_s": 32212, "max_mem_gb": 8.6}
+{"step": 16650, "epoch": 0, "loss": 1.005, "lr": 7.35e-05, "tgt_tokens_per_s": 32099, "max_mem_gb": 8.6}
+{"step": 16700, "epoch": 0, "loss": 1.0052, "lr": 7.34e-05, "tgt_tokens_per_s": 32348, "max_mem_gb": 8.6}
+{"step": 16750, "epoch": 0, "loss": 1.0053, "lr": 7.33e-05, "tgt_tokens_per_s": 31953, "max_mem_gb": 8.6}
+{"step": 16800, "epoch": 0, "loss": 1.0045, "lr": 7.32e-05, "tgt_tokens_per_s": 32140, "max_mem_gb": 8.6}
+{"step": 16850, "epoch": 0, "loss": 1.0046, "lr": 7.31e-05, "tgt_tokens_per_s": 32001, "max_mem_gb": 8.6}
+{"step": 16900, "epoch": 0, "loss": 1.0052, "lr": 7.3e-05, "tgt_tokens_per_s": 32207, "max_mem_gb": 8.6}
+{"step": 16950, "epoch": 0, "loss": 1.0045, "lr": 7.29e-05, "tgt_tokens_per_s": 31718, "max_mem_gb": 8.6}
+{"step": 17000, "epoch": 0, "loss": 1.0046, "lr": 7.28e-05, "tgt_tokens_per_s": 32136, "max_mem_gb": 8.6}
+{"step": 17050, "epoch": 0, "loss": 1.0045, "lr": 7.27e-05, "tgt_tokens_per_s": 32495, "max_mem_gb": 8.6}
+{"step": 17100, "epoch": 0, "loss": 1.0052, "lr": 7.25e-05, "tgt_tokens_per_s": 32106, "max_mem_gb": 8.6}
+{"step": 17150, "epoch": 0, "loss": 1.0051, "lr": 7.24e-05, "tgt_tokens_per_s": 32035, "max_mem_gb": 8.6}
+{"step": 17200, "epoch": 0, "loss": 1.0055, "lr": 7.23e-05, "tgt_tokens_per_s": 31982, "max_mem_gb": 8.6}
+{"step": 17250, "epoch": 0, "loss": 1.0045, "lr": 7.22e-05, "tgt_tokens_per_s": 31916, "max_mem_gb": 8.6}
+{"step": 17300, "epoch": 0, "loss": 1.0049, "lr": 7.21e-05, "tgt_tokens_per_s": 32346, "max_mem_gb": 8.6}
+{"step": 17350, "epoch": 0, "loss": 1.0045, "lr": 7.2e-05, "tgt_tokens_per_s": 32433, "max_mem_gb": 8.6}
+{"step": 17400, "epoch": 0, "loss": 1.0063, "lr": 7.19e-05, "tgt_tokens_per_s": 31865, "max_mem_gb": 8.6}
+{"step": 17450, "epoch": 0, "loss": 1.0054, "lr": 7.18e-05, "tgt_tokens_per_s": 32029, "max_mem_gb": 8.6}
+{"step": 17500, "epoch": 0, "loss": 1.006, "lr": 7.17e-05, "tgt_tokens_per_s": 32108, "max_mem_gb": 8.6}
+EVAL {"dev_loss": 0.1445621157527031, "dev_cer": 0.049029764513686895, "dev_wer": 0.13147593829150356, "step": 17500, "epoch": 0, "time": 1796380751, "ema": false}
+  hyp: تميز فنانين آخرين للصور مثل ماريان سميث، روفوس هاثاواي، جوشوا جونسون، روث آند صمويل شوت، وإراستوس سالزبوري فيل
+  ref: تميز فنانون آخرون للصور مثل ماريان سميث، وروفوس هاثاواي، وجوشوا جونسون، ورث وشامويل شوت، وإراستوس سالزبوري فيل
+  hyp: دراسة في 2015 في مجلة الصحة العامة ولّدت إن برنامج تبادل الحقن الممولة من القطاع العام ممتلئ بمعدلات أقل من ال
+  ref: دراسة في عام 2015 في مجلة الصحة العامة وجدت أن برامج تبادل الحقن الممولة من القطاع العام كانت مرتبطة بمعدلات أ
+  hyp: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل بلجنة تابعة لمجلس الأبحاث الوطنية ومعهد الطب ولع بعض
+  ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا
+{"step": 17550, "epoch": 0, "loss": 1.0065, "lr": 7.16e-05, "tgt_tokens_per_s": 32043, "max_mem_gb": 8.8}
+{"step": 17600, "epoch": 0, "loss": 1.0044, "lr": 7.15e-05, "tgt_tokens_per_s": 32149, "max_mem_gb": 8.8}
+{"step": 17650, "epoch": 0, "loss": 1.0051, "lr": 7.14e-05, "tgt_tokens_per_s": 32204, "max_mem_gb": 8.8}
+{"step": 17700, "epoch": 0, "loss": 1.005, "lr": 7.13e-05, "tgt_tokens_per_s": 32159, "max_mem_gb": 8.8}
+{"step": 17750, "epoch": 0, "loss": 1.0036, "lr": 7.12e-05, "tgt_tokens_per_s": 32259, "max_mem_gb": 8.8}
+{"step": 17800, "epoch": 0, "loss": 1.0069, "lr": 7.11e-05, "tgt_tokens_per_s": 31840, "max_mem_gb": 8.8}
+{"step": 17850, "epoch": 0, "loss": 1.0049, "lr": 7.1e-05, "tgt_tokens_per_s": 32117, "max_mem_gb": 8.8}
+{"step": 17900, "epoch": 0, "loss": 1.0059, "lr": 7.09e-05, "tgt_tokens_per_s": 31876, "max_mem_gb": 8.8}
+{"step": 17950, "epoch": 0, "loss": 1.0055, "lr": 7.08e-05, "tgt_tokens_per_s": 31567, "max_mem_gb": 8.8}
+{"step": 18000, "epoch": 0, "loss": 1.0049, "lr": 7.07e-05, "tgt_tokens_per_s": 32353, "max_mem_gb": 8.8}
+{"step": 18050, "epoch": 0, "loss": 1.0058, "lr": 7.06e-05, "tgt_tokens_per_s": 32024, "max_mem_gb": 8.8}
+{"step": 18100, "epoch": 0, "loss": 1.0049, "lr": 7.05e-05, "tgt_tokens_per_s": 32041, "max_mem_gb": 8.8}
+{"step": 18150, "epoch": 0, "loss": 1.0058, "lr": 7.04e-05, "tgt_tokens_per_s": 32086, "max_mem_gb": 8.8}
+{"step": 18200, "epoch": 0, "loss": 1.0056, "lr": 7.03e-05, "tgt_tokens_per_s": 32105, "max_mem_gb": 8.8}
+{"step": 18250, "epoch": 0, "loss": 1.0047, "lr": 7.02e-05, "tgt_tokens_per_s": 32111, "max_mem_gb": 8.8}
+{"step": 18300, "epoch": 0, "loss": 1.0046, "lr": 7.01e-05, "tgt_tokens_per_s": 31996, "max_mem_gb": 8.8}
+{"step": 18350, "epoch": 0, "loss": 1.0052, "lr": 7e-05, "tgt_tokens_per_s": 32036, "max_mem_gb": 8.8}
+{"step": 18400, "epoch": 0, "loss": 1.005, "lr": 6.99e-05, "tgt_tokens_per_s": 31986, "max_mem_gb": 8.8}
+{"step": 18450, "epoch": 0, "loss": 1.0056, "lr": 6.98e-05, "tgt_tokens_per_s": 32012, "max_mem_gb": 8.8}
+{"step": 18500, "epoch": 0, "loss": 1.0054, "lr": 6.97e-05, "tgt_tokens_per_s": 32096, "max_mem_gb": 8.8}
+{"step": 18550, "epoch": 0, "loss": 1.0054, "lr": 6.97e-05, "tgt_tokens_per_s": 32028, "max_mem_gb": 8.8}
+{"step": 18600, "epoch": 0, "loss": 1.0058, "lr": 6.96e-05, "tgt_tokens_per_s": 31964, "max_mem_gb": 8.8}
+{"step": 18650, "epoch": 0, "loss": 1.0054, "lr": 6.95e-05, "tgt_tokens_per_s": 32143, "max_mem_gb": 8.8}
+{"step": 18700, "epoch": 0, "loss": 1.0054, "lr": 6.94e-05, "tgt_tokens_per_s": 31853, "max_mem_gb": 8.8}
+{"step": 18750, "epoch": 0, "loss": 1.0061, "lr": 6.93e-05, "tgt_tokens_per_s": 32107, "max_mem_gb": 8.8}
+{"step": 18800, "epoch": 0, "loss": 1.0057, "lr": 6.92e-05, "tgt_tokens_per_s": 31893, "max_mem_gb": 8.8}
+{"step": 18850, "epoch": 0, "loss": 1.0066, "lr": 6.91e-05, "tgt_tokens_per_s": 32005, "max_mem_gb": 8.8}
+{"step": 18900, "epoch": 0, "loss": 1.004, "lr": 6.9e-05, "tgt_tokens_per_s": 32040, "max_mem_gb": 8.8}
+{"step": 18950, "epoch": 0, "loss": 1.0046, "lr": 6.89e-05, "tgt_tokens_per_s": 32049, "max_mem_gb": 8.8}
+{"step": 19000, "epoch": 0, "loss": 1.0044, "lr": 6.88e-05, "tgt_tokens_per_s": 32051, "max_mem_gb": 8.8}
+{"step": 19050, "epoch": 0, "loss": 1.0057, "lr": 6.87e-05, "tgt_tokens_per_s": 32132, "max_mem_gb": 8.8}
+{"step": 19100, "epoch": 0, "loss": 1.0064, "lr": 6.86e-05, "tgt_tokens_per_s": 31969, "max_mem_gb": 8.8}
+{"step": 19150, "epoch": 0, "loss": 1.0061, "lr": 6.86e-05, "tgt_tokens_per_s": 31925, "max_mem_gb": 8.8}
+{"step": 19200, "epoch": 0, "loss": 1.005, "lr": 6.85e-05, "tgt_tokens_per_s": 32215, "max_mem_gb": 8.8}
+{"step": 19250, "epoch": 0, "loss": 1.0057, "lr": 6.84e-05, "tgt_tokens_per_s": 32350, "max_mem_gb": 8.8}
+{"step": 19300, "epoch": 0, "loss": 1.0104, "lr": 6.83e-05, "tgt_tokens_per_s": 32393, "max_mem_gb": 8.8}
+{"step": 19350, "epoch": 0, "loss": 1.0107, "lr": 6.82e-05, "tgt_tokens_per_s": 32054, "max_mem_gb": 8.8}
+{"step": 19400, "epoch": 0, "loss": 1.0104, "lr": 6.81e-05, "tgt_tokens_per_s": 31900, "max_mem_gb": 8.8}
+{"step": 19450, "epoch": 0, "loss": 1.0102, "lr": 6.8e-05, "tgt_tokens_per_s": 31891, "max_mem_gb": 8.8}
+{"step": 19500, "epoch": 0, "loss": 1.0102, "lr": 6.79e-05, "tgt_tokens_per_s": 32193, "max_mem_gb": 8.8}
+{"step": 19550, "epoch": 0, "loss": 1.009, "lr": 6.78e-05, "tgt_tokens_per_s": 32171, "max_mem_gb": 8.8}
+{"step": 19600, "epoch": 0, "loss": 1.0101, "lr": 6.78e-05, "tgt_tokens_per_s": 32255, "max_mem_gb": 8.8}
+{"step": 19650, "epoch": 0, "loss": 1.0098, "lr": 6.77e-05, "tgt_tokens_per_s": 32042, "max_mem_gb": 8.8}
+{"step": 19700, "epoch": 0, "loss": 1.0096, "lr": 6.76e-05, "tgt_tokens_per_s": 31927, "max_mem_gb": 8.8}
+{"step": 19750, "epoch": 0, "loss": 1.0104, "lr": 6.75e-05, "tgt_tokens_per_s": 31922, "max_mem_gb": 8.8}
+{"step": 19800, "epoch": 0, "loss": 1.0096, "lr": 6.74e-05, "tgt_tokens_per_s": 32131, "max_mem_gb": 8.8}
+{"step": 19850, "epoch": 0, "loss": 1.0104, "lr": 6.73e-05, "tgt_tokens_per_s": 32019, "max_mem_gb": 8.8}
+{"step": 19900, "epoch": 0, "loss": 1.0097, "lr": 6.73e-05, "tgt_tokens_per_s": 31649, "max_mem_gb": 8.8}
+{"step": 19950, "epoch": 0, "loss": 1.0103, "lr": 6.72e-05, "tgt_tokens_per_s": 31929, "max_mem_gb": 8.8}
+{"step": 20000, "epoch": 0, "loss": 1.0112, "lr": 6.71e-05, "tgt_tokens_per_s": 32205, "max_mem_gb": 8.8}
+EVAL {"dev_loss": 0.14402972666292088, "dev_cer": 0.04847192891580667, "dev_wer": 0.13055491595671195, "step": 20000, "epoch": 0, "time": 1796383840, "ema": false}
+  hyp: تميز فنانين آخرين للصور مثل ماريان سميث، روفوس هاثاواي، جوشوا جونسون، روث وسامويل شوت، وإراستوس سالزبوري فيلد 
+  ref: تميز فنانون آخرون للصور مثل ماريان سميث، وروفوس هاثاواي، وجوشوا جونسون، ورث وشامويل شوت، وإراستوس سالزبوري فيل
+  hyp: دراسة في 2015 في مجلة الصحة العامة ولّدت إن برنامج تبادل الحقن الممولة من القطاع العام ممتلئ بمعدلات أقل من ال
+  ref: دراسة في عام 2015 في مجلة الصحة العامة وجدت أن برامج تبادل الحقن الممولة من القطاع العام كانت مرتبطة بمعدلات أ
+  hyp: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل بلجنة تابعة لمجلس الأبحاث الوطنية ومعهد الطب ولع بعض
+  ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا
