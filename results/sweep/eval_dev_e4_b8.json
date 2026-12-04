@@ -1,0 +1,27 @@
+{
+  "cer_pooled": 0.05544270011156966,
+  "cer_mean": 0.0433748745037765,
+  "wer_pooled": 0.1094769669784691,
+  "wer_mean": 0.09881813118851818,
+  "exact_match": 0.0037095919448860626,
+  "records": 1887,
+  "seconds": 6222.6,
+  "beam": 8,
+  "alpha": 0.6,
+  "mbr": true,
+  "arabic_only": true,
+  "testlike": true,
+  "steps": [
+    12000,
+    90000,
+    25000,
+    25000
+  ],
+  "checkpoints": [
+    "/kaggle/input/datasets/chat69gpt/franco-nlp-data/transformer_big_ft_zak.pt",
+    "/kaggle/input/datasets/chat69gpt/franco-nlp-data/transformer_big.pt",
+    "/kaggle/input/datasets/chat69gpt/franco-nlp-data/transformer_e8d4_clean.pt",
+    "/kaggle/input/datasets/chat69gpt/franco-nlp-data/transformer_base_clean.pt"
+  ],
+  "weights": null
+}
