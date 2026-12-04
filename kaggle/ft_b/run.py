@@ -70,7 +70,9 @@ while any(p.poll() is None for p in procs):
         log = f"{out}/{name}.log"
         if os.path.exists(log):
             lines = open(log).read().splitlines()
-            print(name, "|", (lines[-1] if lines else "")[:200], flush=True)
+            step = [l for l in lines if l.startswith('{"step"')][-1:]
+            evals = [l for l in lines if l.startswith("EVAL")][-1:]
+            print(name, "|", " | ".join(x[:200] for x in step + evals), flush=True)
 
 summary = {}
 for name in RUNS:
