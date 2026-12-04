@@ -1,0 +1,5 @@
+{"id": "karimfaridzakzouk/franco-ft-c", "title": "franco-ft-c", "code_file": "run.py", "language": "python",
+ "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_tpu": false, "enable_internet": true,
+ "machine_shape": "NvidiaTeslaT4",
+ "dataset_sources": ["karimfaridzakzouk/franco-nlp-data", "karimfaridzakzouk/franco-nlp-code"],
+ "competition_sources": [], "kernel_sources": ["karimfaridzakzouk/franco-prep", "karimfaridzakzouk/franco-ft-b"], "model_sources": []}
