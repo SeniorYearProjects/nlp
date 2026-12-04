@@ -1,0 +1,19 @@
+1887 records
+raw                      5.476
+strip_hamza_alef         7.290
+strip_أإ_keep_آ          7.248
+strip_إ_only             6.003
+strip_أ_only             6.721
+ى_to_ي                   5.883
+ي_final_to_ى             7.485
+ة_to_ه                   7.805
+digits_arabic_indic      5.928
+أ ref 44553 hyp 44958
+إ ref 19907 hyp 20555
+آ ref 1683 hyp 1664
+ا ref 355824 hyp 343157
+ى ref 14819 hyp 13642
+ي ref 216801 hyp 212643
+ة ref 78966 hyp 77271
+ه ref 65336 hyp 63079
+ref western digits 17542 arabic-indic 2702
