@@ -15,7 +15,7 @@ for root, _, files in os.walk("/kaggle/input"):
         sys.path.insert(0, root)
 from common import WORK, find, sh, unpack_code  # noqa: E402
 
-MODE = "smoke"  # "smoke": 300 steps per model on a data slice, to measure speed and memory; "full": the real run
+MODE = "full"  # "smoke": 300 steps per model on a data slice, to measure speed and memory; "full": the real run
 BUDGET_S = 11.2 * 3600 if MODE == "full" else 40 * 60
 START = time.time()
 

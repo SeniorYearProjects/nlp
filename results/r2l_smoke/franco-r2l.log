@@ -1,0 +1,22 @@
+[{"stream_name":"stdout","time":2.097337428,"data":"+ pip install -q rapidfuzz\n"}
+,{"stream_name":"stdout","time":8.473238949,"data":"+ nvidia-smi --query-gpu=name,memory.total --format=csv\n"}
+,{"stream_name":"stdout","time":8.504186393,"data":"name, memory.total [MiB]\n"}
+,{"stream_name":"stdout","time":8.504223705,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":8.504229178,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":308.512404591,"data":"e8d4_r2l | {\"step\": 50, \"epoch\": 0, \"loss\": 4.6171, \"lr\": 2.5e-05, \"tgt_tokens_per_s\": 30279, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":308.512571463,"data":"base_r2l | {\"step\": 50, \"epoch\": 0, \"loss\": 4.5317, \"lr\": 2.5e-05, \"tgt_tokens_per_s\": 29686, \"max_mem_gb\": 8.3}\n"}
+,{"stream_name":"stdout","time":608.513113433,"data":"e8d4_r2l | {\"step\": 250, \"epoch\": 0, \"loss\": 2.0359, \"lr\": 0.000125, \"tgt_tokens_per_s\": 27032, \"max_mem_gb\": 7.9} | EVAL {\"dev_loss\": 2.1520101559958937, \"dev_cer\": 1.04936178699641, \"dev_wer\": 1.4384839650145773, \"step\": 150, \"epoch\": 0, \"time\": 1796414289, \"ema\": false}\n"}
+,{"stream_name":"stdout","time":608.513397031,"data":"base_r2l | {\"step\": 250, \"epoch\": 0, \"loss\": 1.9836, \"lr\": 0.000125, \"tgt_tokens_per_s\": 26360, \"max_mem_gb\": 8.3} | EVAL {\"dev_loss\": 2.164142238086712, \"dev_cer\": 1.2758276824890307, \"dev_wer\": 1.5212827988338193, \"step\": 150, \"epoch\": 0, \"time\": 1796414294, \"ema\": false}\n"}
+,{"stream_name":"stdout","time":659.914313452,"data":"EXIT e8d4_r2l 0\n"}
+,{"stream_name":"stdout","time":671.056215668,"data":"EXIT base_r2l 0\n"}
+,{"stream_name":"stdout","time":908.513891315,"data":"e8d4_r2l | {\"step\": 300, \"epoch\": 0, \"loss\": 1.7503, \"lr\": 0.00015, \"tgt_tokens_per_s\": 27108, \"max_mem_gb\": 7.9} | EVAL {\"dev_loss\": 0.6909191308590085, \"dev_cer\": 0.6756082967690467, \"dev_wer\": 0.9580174927113703, \"step\": 300, \"epoch\": 0, \"time\": 1796414517, \"ema\": false}\n"}
+,{"stream_name":"stdout","time":908.513946543,"data":"base_r2l | {\"step\": 300, \"epoch\": 0, \"loss\": 1.5509, \"lr\": 0.00015, \"tgt_tokens_per_s\": 26280, \"max_mem_gb\": 8.3} | EVAL {\"dev_loss\": 0.558420588122326, \"dev_cer\": 0.2603211009174312, \"dev_wer\": 0.582798833819242, \"step\": 300, \"epoch\": 0, \"time\": 1796414530, \"ema\": false}\n"}
+,{"stream_name":"stdout","time":908.514874599,"data":"{\"e8d4_r2l\": {\"dev_loss\": 0.6909191308590085, \"dev_cer\": 0.6756082967690467, \"dev_wer\": 0.9580174927113703, \"step\": 300, \"epoch\": 0, \"time\": 1796414517, \"ema\": false}, \"base_r2l\": {\"dev_loss\": 0.558420588122326, \"dev_cer\": 0.2603211009174312, \"dev_wer\": 0.582798833819242, \"step\": 300, \"epoch\": 0, \"time\": 1796414530, \"ema\": false}}\n"}
+,{"stream_name":"stdout","time":908.514890219,"data":"FT_COMPLETE\n"}
+,{"stream_name":"stderr","time":910.797442259,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":910.797486997,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":911.052093113,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":911.052121161,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":911.872706865,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":912.825994123,"data":"[NbConvertApp] Writing 294760 bytes to __results__.html\n"}
+]
