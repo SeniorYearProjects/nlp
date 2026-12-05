@@ -18,6 +18,8 @@ DECODE = {"beam": 4, "alpha": 0.6, "mbr": True, "arabic_only": True}
 # name: (checkpoints, ensemble weights or None for equal). Best first, so the files that matter most exist even if
 # test day runs out of time.
 CANDIDATES = {
+    "ens_ft4_w2211": (["final/transformer_big_ft.pt", "final/transformer_big2_ft.pt", "final/transformer_e8d4_ft2.pt",
+                       "final/transformer_base_ft.pt"], [2.0, 2.0, 1.0, 1.0]),
     "ens_ft3_w311": (["final/transformer_big_ft.pt", "final/transformer_e8d4_ft.pt", "final/transformer_base_ft.pt"],
                      [3.0, 1.0, 1.0]),
     "ens_ftbig2_cur3": (["runs/ds_data/transformer_big_ft_zak.pt", "final/transformer_big.pt",
