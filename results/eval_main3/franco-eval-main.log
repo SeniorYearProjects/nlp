@@ -1,0 +1,138 @@
+[{"stream_name":"stdout","time":3.676143898,"data":"+ pip install -q rapidfuzz\n"}
+,{"stream_name":"stdout","time":6246.998946626,"data":"big_big2_e8b_baseb_w3211 {\n"}
+,{"stream_name":"stdout","time":6246.999022956,"data":"  \"cer_pooled\": 0.05475277949332029,\n"}
+,{"stream_name":"stdout","time":6246.999031988,"data":"  \"cer_mean\": 0.042681785813570794,\n"}
+,{"stream_name":"stdout","time":6246.999038314,"data":"  \"wer_pooled\": 0.1077633544690978,\n"}
+,{"stream_name":"stdout","time":6246.999044507,"data":"  \"wer_mean\": 0.0970680411721842,\n"}
+,{"stream_name":"stdout","time":6246.99905033,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":6246.999055524,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":6246.999060676,"data":"  \"seconds\": 3075.3,\n"}
+,{"stream_name":"stdout","time":6246.99906627,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":6246.999071744,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":6246.999076244,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":6246.999081907,"data":"  \"arabic_only\": true,\n"}
+,{"stream_name":"stdout","time":6246.999086916,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":6246.99909247,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":6246.99909839,"data":"    12500,\n"}
+,{"stream_name":"stdout","time":6246.999103781,"data":"    12500,\n"}
+,{"stream_name":"stdout","time":6246.999109344,"data":"    20000,\n"}
+,{"stream_name":"stdout","time":6246.999115201,"data":"    20000\n"}
+,{"stream_name":"stdout","time":6246.999120916,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.99912619,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":6246.999131376,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/big/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999138381,"data":"    \"/kaggle/input/franco-ft-c/ft/big2/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999144085,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/e8d4/last.pt\",\n"}
+,{"stream_name":"stdout","time":6246.99915009,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/base/last.pt\"\n"}
+,{"stream_name":"stdout","time":6246.999155193,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.999160037,"data":"  \"weights\": [\n"}
+,{"stream_name":"stdout","time":6246.999164983,"data":"    3.0,\n"}
+,{"stream_name":"stdout","time":6246.999169864,"data":"    2.0,\n"}
+,{"stream_name":"stdout","time":6246.999174604,"data":"    1.0,\n"}
+,{"stream_name":"stdout","time":6246.999179256,"data":"    1.0\n"}
+,{"stream_name":"stdout","time":6246.999184024,"data":"  ]\n"}
+,{"stream_name":"stdout","time":6246.999188744,"data":"}\n"}
+,{"stream_name":"stdout","time":6246.999193463,"data":"\n"}
+,{"stream_name":"stdout","time":6246.999198214,"data":"big_e8c_baseb_w311 {\n"}
+,{"stream_name":"stdout","time":6246.999203473,"data":"  \"cer_pooled\": 0.05470435297772758,\n"}
+,{"stream_name":"stdout","time":6246.999208616,"data":"  \"cer_mean\": 0.04260066605200423,\n"}
+,{"stream_name":"stdout","time":6246.999214395,"data":"  \"wer_pooled\": 0.10778332241147394,\n"}
+,{"stream_name":"stdout","time":6246.999220173,"data":"  \"wer_mean\": 0.09707777475058561,\n"}
+,{"stream_name":"stdout","time":6246.99922599,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":6246.999231664,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":6246.99923665,"data":"  \"seconds\": 2111.6,\n"}
+,{"stream_name":"stdout","time":6246.999252868,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":6246.999270817,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":6246.999274602,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":6246.99927826,"data":"  \"arabic_only\": true,\n"}
+,{"stream_name":"stdout","time":6246.999281945,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":6246.999285655,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":6246.999291433,"data":"    12500,\n"}
+,{"stream_name":"stdout","time":6246.999312497,"data":"    30000,\n"}
+,{"stream_name":"stdout","time":6246.999316777,"data":"    20000\n"}
+,{"stream_name":"stdout","time":6246.999320934,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.999325231,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":6246.999329379,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/big/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999333291,"data":"    \"/kaggle/input/franco-ft-c/ft/e8d4/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999337095,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/base/last.pt\"\n"}
+,{"stream_name":"stdout","time":6246.999340954,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.999344417,"data":"  \"weights\": [\n"}
+,{"stream_name":"stdout","time":6246.999348092,"data":"    3.0,\n"}
+,{"stream_name":"stdout","time":6246.999351677,"data":"    1.0,\n"}
+,{"stream_name":"stdout","time":6246.999355183,"data":"    1.0\n"}
+,{"stream_name":"stdout","time":6246.999358632,"data":"  ]\n"}
+,{"stream_name":"stdout","time":6246.999362092,"data":"}\n"}
+,{"stream_name":"stdout","time":6246.999365499,"data":"\n"}
+,{"stream_name":"stdout","time":6246.999375265,"data":"big_big2_e8c_baseb_w3211 {\n"}
+,{"stream_name":"stdout","time":6246.999379006,"data":"  \"cer_pooled\": 0.054661586704217134,\n"}
+,{"stream_name":"stdout","time":6246.999384844,"data":"  \"cer_mean\": 0.04258446067180228,\n"}
+,{"stream_name":"stdout","time":6246.999392943,"data":"  \"wer_pooled\": 0.10763265520990846,\n"}
+,{"stream_name":"stdout","time":6246.999409622,"data":"  \"wer_mean\": 0.09698531640479402,\n"}
+,{"stream_name":"stdout","time":6246.999414492,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":6246.999418861,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":6246.999423359,"data":"  \"seconds\": 3105.6,\n"}
+,{"stream_name":"stdout","time":6246.999427509,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":6246.999431176,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":6246.999434833,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":6246.999438454,"data":"  \"arabic_only\": true,\n"}
+,{"stream_name":"stdout","time":6246.99944213,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":6246.999445823,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":6246.999449388,"data":"    12500,\n"}
+,{"stream_name":"stdout","time":6246.999452939,"data":"    12500,\n"}
+,{"stream_name":"stdout","time":6246.999456421,"data":"    30000,\n"}
+,{"stream_name":"stdout","time":6246.999460298,"data":"    20000\n"}
+,{"stream_name":"stdout","time":6246.999463801,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.999467289,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":6246.999470899,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/big/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999474733,"data":"    \"/kaggle/input/franco-ft-c/ft/big2/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999478444,"data":"    \"/kaggle/input/franco-ft-c/ft/e8d4/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999493228,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/base/last.pt\"\n"}
+,{"stream_name":"stdout","time":6246.999509904,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.999514278,"data":"  \"weights\": [\n"}
+,{"stream_name":"stdout","time":6246.999518556,"data":"    3.0,\n"}
+,{"stream_name":"stdout","time":6246.999522851,"data":"    2.0,\n"}
+,{"stream_name":"stdout","time":6246.999526987,"data":"    1.0,\n"}
+,{"stream_name":"stdout","time":6246.999530606,"data":"    1.0\n"}
+,{"stream_name":"stdout","time":6246.999534121,"data":"  ]\n"}
+,{"stream_name":"stdout","time":6246.999538063,"data":"}\n"}
+,{"stream_name":"stdout","time":6246.999541652,"data":"\n"}
+,{"stream_name":"stdout","time":6246.999545177,"data":"big_big2_e8c_baseb_w2211 {\n"}
+,{"stream_name":"stdout","time":6246.999548884,"data":"  \"cer_pooled\": 0.05465466863056103,\n"}
+,{"stream_name":"stdout","time":6246.999552678,"data":"  \"cer_mean\": 0.042575233259419816,\n"}
+,{"stream_name":"stdout","time":6246.999556463,"data":"  \"wer_pooled\": 0.10763628574488594,\n"}
+,{"stream_name":"stdout","time":6246.999560126,"data":"  \"wer_mean\": 0.09697220234755344,\n"}
+,{"stream_name":"stdout","time":6246.999563808,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":6246.999567439,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":6246.999571088,"data":"  \"seconds\": 2994.5,\n"}
+,{"stream_name":"stdout","time":6246.999574629,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":6246.999578228,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":6246.999583822,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":6246.999591464,"data":"  \"arabic_only\": true,\n"}
+,{"stream_name":"stdout","time":6246.999607777,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":6246.999614362,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":6246.999642364,"data":"    12500,\n"}
+,{"stream_name":"stdout","time":6246.999646162,"data":"    12500,\n"}
+,{"stream_name":"stdout","time":6246.999649771,"data":"    30000,\n"}
+,{"stream_name":"stdout","time":6246.999653429,"data":"    20000\n"}
+,{"stream_name":"stdout","time":6246.999657204,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.999660724,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":6246.99966439,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/big/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999668282,"data":"    \"/kaggle/input/franco-ft-c/ft/big2/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999672088,"data":"    \"/kaggle/input/franco-ft-c/ft/e8d4/best.pt\",\n"}
+,{"stream_name":"stdout","time":6246.999675912,"data":"    \"/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/base/last.pt\"\n"}
+,{"stream_name":"stdout","time":6246.999679804,"data":"  ],\n"}
+,{"stream_name":"stdout","time":6246.999683349,"data":"  \"weights\": [\n"}
+,{"stream_name":"stdout","time":6246.999687033,"data":"    2.0,\n"}
+,{"stream_name":"stdout","time":6246.999690517,"data":"    2.0,\n"}
+,{"stream_name":"stdout","time":6246.999693975,"data":"    1.0,\n"}
+,{"stream_name":"stdout","time":6246.999698184,"data":"    1.0\n"}
+,{"stream_name":"stdout","time":6246.999702644,"data":"  ]\n"}
+,{"stream_name":"stdout","time":6246.999714454,"data":"}\n"}
+,{"stream_name":"stdout","time":6246.999718102,"data":"\n"}
+,{"stream_name":"stdout","time":6246.999721684,"data":"EVAL_COMPLETE\n"}
+,{"stream_name":"stderr","time":6249.845813815,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":6249.845848343,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":6250.358342948,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":6250.358369375,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":6251.481950928,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":6253.065359678,"data":"[NbConvertApp] Writing 284795 bytes to __results__.html\n"}
+]
