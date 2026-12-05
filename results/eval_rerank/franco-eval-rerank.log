@@ -1,0 +1,69 @@
+[{"stream_name":"stdout","time":3.417364612,"data":"+ pip install -q rapidfuzz\n"}
+,{"stream_name":"stdout","time":2531.027289266,"data":"ft3_w311_r2l2 h\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":2531.027342507,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027348506,"data":"    },\n"}
+,{"stream_name":"stdout","time":2531.027353337,"data":"    \"0.5\": {\n"}
+,{"stream_name":"stdout","time":2531.027357797,"data":"      \"cer_pooled\": 0.05509459522351038,\n"}
+,{"stream_name":"stdout","time":2531.027363224,"data":"      \"cer_mean\": 0.04291819759335839,\n"}
+,{"stream_name":"stdout","time":2531.027367841,"data":"      \"wer_pooled\": 0.10890515771951575,\n"}
+,{"stream_name":"stdout","time":2531.027373213,"data":"      \"wer_mean\": 0.09808735761818349,\n"}
+,{"stream_name":"stdout","time":2531.027378218,"data":"      \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":2531.027383249,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027388195,"data":"    },\n"}
+,{"stream_name":"stdout","time":2531.027392791,"data":"    \"0.75\": {\n"}
+,{"stream_name":"stdout","time":2531.027397282,"data":"      \"cer_pooled\": 0.055247421759731526,\n"}
+,{"stream_name":"stdout","time":2531.027402598,"data":"      \"cer_mean\": 0.043086560962318804,\n"}
+,{"stream_name":"stdout","time":2531.027407265,"data":"      \"wer_pooled\": 0.10935715932421222,\n"}
+,{"stream_name":"stdout","time":2531.027411822,"data":"      \"wer_mean\": 0.09860997147814936,\n"}
+,{"stream_name":"stdout","time":2531.027416258,"data":"      \"exact_match\": 0.003179650238473768,\n"}
+,{"stream_name":"stdout","time":2531.027421177,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027426605,"data":"    },\n"}
+,{"stream_name":"stdout","time":2531.027431874,"data":"    \"1.0\": {\n"}
+,{"stream_name":"stdout","time":2531.027437519,"data":"      \"cer_pooled\": 0.0553408157540889,\n"}
+,{"stream_name":"stdout","time":2531.027442406,"data":"      \"cer_mean\": 0.043194402368920644,\n"}
+,{"stream_name":"stdout","time":2531.02745585,"data":"      \"wer_pooled\": 0.10967846166971934,\n"}
+,{"stream_name":"stdout","time":2531.02746071,"data":"      \"wer_mean\": 0.09895525964586108,\n"}
+,{"stream_name":"stdout","time":2531.027465809,"data":"      \"exact_match\": 0.003179650238473768,\n"}
+,{"stream_name":"stdout","time":2531.027470894,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027475349,"data":"    }\n"}
+,{"stream_name":"stdout","time":2531.027479643,"data":"  }\n"}
+,{"stream_name":"stdout","time":2531.027484105,"data":"}\n"}
+,{"stream_name":"stdout","time":2531.027488752,"data":"\n"}
+,{"stream_name":"stdout","time":2531.027493419,"data":"ft3_w311_r2l_e8d4 ch\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":2531.027499089,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027504359,"data":"    },\n"}
+,{"stream_name":"stdout","time":2531.027509062,"data":"    \"0.5\": {\n"}
+,{"stream_name":"stdout","time":2531.027513814,"data":"      \"cer_pooled\": 0.055140820533848875,\n"}
+,{"stream_name":"stdout","time":2531.027518884,"data":"      \"cer_mean\": 0.04303903530769821,\n"}
+,{"stream_name":"stdout","time":2531.027523927,"data":"      \"wer_pooled\": 0.10903041117623888,\n"}
+,{"stream_name":"stdout","time":2531.027529002,"data":"      \"wer_mean\": 0.09841134395732025,\n"}
+,{"stream_name":"stdout","time":2531.027534141,"data":"      \"exact_match\": 0.003179650238473768,\n"}
+,{"stream_name":"stdout","time":2531.02753912,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027544306,"data":"    },\n"}
+,{"stream_name":"stdout","time":2531.027560552,"data":"    \"0.75\": {\n"}
+,{"stream_name":"stdout","time":2531.027564802,"data":"      \"cer_pooled\": 0.055288930201668134,\n"}
+,{"stream_name":"stdout","time":2531.027568905,"data":"      \"cer_mean\": 0.04318129327947859,\n"}
+,{"stream_name":"stdout","time":2531.027573182,"data":"      \"wer_pooled\": 0.10954957767801875,\n"}
+,{"stream_name":"stdout","time":2531.027576758,"data":"      \"wer_mean\": 0.0988967535804714,\n"}
+,{"stream_name":"stdout","time":2531.027580251,"data":"      \"exact_match\": 0.002649708532061473,\n"}
+,{"stream_name":"stdout","time":2531.027584058,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027588307,"data":"    },\n"}
+,{"stream_name":"stdout","time":2531.027592057,"data":"    \"1.0\": {\n"}
+,{"stream_name":"stdout","time":2531.027595626,"data":"      \"cer_pooled\": 0.055381695280238584,\n"}
+,{"stream_name":"stdout","time":2531.027600103,"data":"      \"cer_mean\": 0.04326426514320405,\n"}
+,{"stream_name":"stdout","time":2531.027603586,"data":"      \"wer_pooled\": 0.10980916092890868,\n"}
+,{"stream_name":"stdout","time":2531.02760758,"data":"      \"wer_mean\": 0.09913313528888994,\n"}
+,{"stream_name":"stdout","time":2531.02761166,"data":"      \"exact_match\": 0.002649708532061473,\n"}
+,{"stream_name":"stdout","time":2531.027615931,"data":"      \"records\": 1887\n"}
+,{"stream_name":"stdout","time":2531.027619853,"data":"    }\n"}
+,{"stream_name":"stdout","time":2531.027623512,"data":"  }\n"}
+,{"stream_name":"stdout","time":2531.027627067,"data":"}\n"}
+,{"stream_name":"stdout","time":2531.027630564,"data":"\n"}
+,{"stream_name":"stdout","time":2531.027634017,"data":"EVAL_COMPLETE\n"}
+,{"stream_name":"stderr","time":2533.377041653,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":2533.377091899,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":2533.692655805,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":2533.692682054,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":2534.591422212,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":2535.694584118,"data":"[NbConvertApp] Writing 284958 bytes to __results__.html\n"}
+]

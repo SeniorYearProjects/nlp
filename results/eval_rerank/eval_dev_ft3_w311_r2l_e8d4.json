@@ -1,0 +1,83 @@
+{
+  "cer_pooled": 0.055140820533848875,
+  "cer_mean": 0.04303903530769821,
+  "wer_pooled": 0.10903041117623888,
+  "wer_mean": 0.09841134395732025,
+  "exact_match": 0.003179650238473768,
+  "records": 1887,
+  "seconds": 2389.8,
+  "beam": 4,
+  "alpha": 0.6,
+  "mbr": true,
+  "arabic_only": true,
+  "testlike": true,
+  "steps": [
+    12500,
+    20000,
+    20000
+  ],
+  "checkpoints": [
+    "/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/big/best.pt",
+    "/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/e8d4/last.pt",
+    "/kaggle/input/notebooks/karimfaridzakzouk/franco-ft-b/ft/base/last.pt"
+  ],
+  "weights": [
+    3.0,
+    1.0,
+    1.0
+  ],
+  "rerank": [
+    "/kaggle/input/datasets/karimfaridzakzouk/franco-r2l/transformer_e8d4_r2l.pt"
+  ],
+  "rerank_weight": 0.5,
+  "sweep": {
+    "0.0": {
+      "cer_pooled": 0.054756238530148334,
+      "cer_mean": 0.042629687140297835,
+      "wer_pooled": 0.10786863998344476,
+      "wer_mean": 0.09707692196837796,
+      "exact_match": 0.0037095919448860626,
+      "records": 1887
+    },
+    "0.1": {
+      "cer_pooled": 0.05473831443022117,
+      "cer_mean": 0.04262783869362654,
+      "wer_pooled": 0.10792672854308447,
+      "wer_mean": 0.09722102156050605,
+      "exact_match": 0.0037095919448860626,
+      "records": 1887
+    },
+    "0.25": {
+      "cer_pooled": 0.05486158192445715,
+      "cer_mean": 0.04272331959508738,
+      "wer_pooled": 0.108315195785675,
+      "wer_mean": 0.09758923733771684,
+      "exact_match": 0.0037095919448860626,
+      "records": 1887
+    },
+    "0.5": {
+      "cer_pooled": 0.055140820533848875,
+      "cer_mean": 0.04303903530769821,
+      "wer_pooled": 0.10903041117623888,
+      "wer_mean": 0.09841134395732025,
+      "exact_match": 0.003179650238473768,
+      "records": 1887
+    },
+    "0.75": {
+      "cer_pooled": 0.055288930201668134,
+      "cer_mean": 0.04318129327947859,
+      "wer_pooled": 0.10954957767801875,
+      "wer_mean": 0.0988967535804714,
+      "exact_match": 0.002649708532061473,
+      "records": 1887
+    },
+    "1.0": {
+      "cer_pooled": 0.055381695280238584,
+      "cer_mean": 0.04326426514320405,
+      "wer_pooled": 0.10980916092890868,
+      "wer_mean": 0.09913313528888994,
+      "exact_match": 0.002649708532061473,
+      "records": 1887
+    }
+  }
+}
