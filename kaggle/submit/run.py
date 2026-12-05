@@ -12,8 +12,8 @@ for root, _, files in os.walk("/kaggle/input"):
         sys.path.insert(0, root)
 from common import WORK, find, sh, unpack_code  # noqa: E402
 
-INPUTS = ["probe_mixed.csv", "heldout_testlike.csv"]
-GPU_JOBS = {0: "ens_ft4_w2211", 1: "ens_ft3_w311"}
+INPUTS = ["heldout_testlike.csv"]
+GPU_JOBS = {0: "ens_cur3"}  # baseline on the held-out split; the final run used {0: "ens_ft4_w2211", 1: "ens_ft3_w311"}
 LINKS = {  # final/ name: (kernel whose output holds it, path under ft/)
     "transformer_big_ft.pt": ("franco-ft-b", "big/best.pt"),
     "transformer_e8d4_ft.pt": ("franco-ft-b", "e8d4/last.pt"),
@@ -26,6 +26,8 @@ code = unpack_code()
 sh("pip install -q rapidfuzz")
 os.makedirs(f"{code}/final", exist_ok=True)
 os.symlink(find("vocab.json"), f"{code}/final/vocab.json")
+for name in ("transformer_big.pt", "transformer_e8d4_clean.pt", "transformer_base_clean.pt"):  # pre-fine-tuning models
+    os.symlink(find(name), f"{code}/final/{name}")
 for name, (kernel, rel) in LINKS.items():
     hits = [h for h in glob.glob(f"/kaggle/input/**/ft/{rel}", recursive=True) if kernel in h]
     if not hits:

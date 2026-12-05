@@ -1,0 +1,24 @@
+{
+  "ens_ft4_w2211": {
+    "checkpoints": [
+      "final/transformer_big_ft.pt",
+      "final/transformer_big2_ft.pt",
+      "final/transformer_e8d4_ft2.pt",
+      "final/transformer_base_ft.pt"
+    ],
+    "weights": [
+      2.0,
+      2.0,
+      1.0,
+      1.0
+    ],
+    "beam": 4,
+    "alpha": 0.6,
+    "mbr": true,
+    "arabic_only": true,
+    "rows": 16,
+    "seconds": 2.2,
+    "chars_per_second": 194,
+    "empty_outputs_for_nonempty_inputs": 0
+  }
+}
