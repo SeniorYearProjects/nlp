@@ -11,12 +11,12 @@ for root, _, files in os.walk("/kaggle/input"):
         sys.path.insert(0, root)
 from common import WORK, find, sh, unpack_code  # noqa: E402
 
-FT3 = ["big/best", "e8d4/last", "base/last"]
-JOBS = {  # name: (checkpoints, extra decoding flags); "run/which" is fine-tuned, "final:name" a submitted model
-    "ft3_w211": (FT3, "--weights 2 1 1"),
-    "ft3_curbig": (FT3 + ["final:transformer_big"], ""),
-    "ft3_curbig_w2111": (FT3 + ["final:transformer_big"], "--weights 2 1 1 1"),
-    "ft3_w311": (FT3, "--weights 3 1 1"),
+B, C = "franco-ft-b/", "franco-ft-c/"  # kernel whose output holds the checkpoint
+JOBS = {  # name: (checkpoints, extra decoding flags); "kernel/run/which" is fine-tuned, "final:name" a submitted model
+    "big_big2_e8b_baseb_w3211": ([B + "big/best", C + "big2/best", B + "e8d4/last", B + "base/last"], "--weights 3 2 1 1"),
+    "big_e8c_baseb_w311": ([B + "big/best", C + "e8d4/best", B + "base/last"], "--weights 3 1 1"),
+    "big_big2_e8c_baseb_w3211": ([B + "big/best", C + "big2/best", C + "e8d4/best", B + "base/last"], "--weights 3 2 1 1"),
+    "big_big2_e8c_baseb_w2211": ([B + "big/best", C + "big2/best", C + "e8d4/best", B + "base/last"], "--weights 2 2 1 1"),
 }
 
 unpack_code()
@@ -27,7 +27,8 @@ vocab = find("vocab.json")
 def checkpoint(ref: str) -> str:
     if ref.startswith("final:"):
         return find(ref[6:] + ".pt")
-    hits = glob.glob(f"/kaggle/input/**/ft/{ref}.pt", recursive=True)
+    kernel, run = ref.split("/", 1)
+    hits = [h for h in glob.glob(f"/kaggle/input/**/ft/{run}.pt", recursive=True) if kernel in h]
     if not hits:
         raise FileNotFoundError(ref)
     return hits[0]
