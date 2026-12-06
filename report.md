@@ -10,17 +10,23 @@ We built a system that converts Egyptian Arabizi (Latin letters and digits, e.g.
 script (`أنا عايز أقول`) while keeping the dialect. Everything is trained from scratch on the provided `dataset.csv`;
 no external data and no pretrained models are used.
 
-The final system is an ensemble of three character-level Transformer encoder-decoders (123M, 44M and 42M parameters),
-decoded with beam search and minimum-Bayes-risk (MBR) reranking.
+The work has two stages. Stage 1 (Sections 3 to 8) built and compared the representations and models on all records.
+Stage 2 (Section 9) adapted the best models to the shape of the hidden test set once it was announced: Latin-script
+input only, Arabic-script output only, English words transliterated.
 
-| Final system | CER | CER (mean per record) | WER | Exact match (aligned lines) |
-|---|---|---|---|---|
-| Dev split (3,357 records, used for all model selection) | 8.66% | 6.43% | 15.04% | 31.9% |
-| Held-out test split (3,213 records, scored once at the end) | **8.31%** | 6.06% | 14.55% | 31.2% |
+The final system is an ensemble of four character-level Transformer encoder-decoders (two 123M-parameter models and two
+of about 43M), fine-tuned on test-shaped pairs, decoded with beam search, a ban on Latin output letters and
+minimum-Bayes-risk (MBR) reranking.
 
-From the simplest working baseline (rules plus a word lexicon, 14.31% dev CER) to the final system, character errors
-dropped by 40%. Most of what remains is either orthographic variation the references themselves are inconsistent
-about, or text that is present in the Arabic reference but missing from the Arabizi input (Section 8).
+| Final system, test-shaped records | CER | CER (mean per record) | WER |
+|---|---|---|---|
+| Dev split (1,887 records, used for all model selection) | 5.47% | 4.26% | 10.76% |
+| Held-out test split (1,835 records, never used for a decision) | **6.40%** | 4.56% | 11.79% |
+
+On all dev records, the stage 1 system cut character errors by 40% compared with the simplest working baseline (rules
+plus a word lexicon, 14.31% to 8.66% dev CER). Most of what remains is either orthographic variation the references
+themselves are inconsistent about, or text that is present in the Arabic reference but missing from the Arabizi input
+(Sections 8 and 9.5).
 
 ## 2. Pipeline
 
@@ -36,9 +42,12 @@ about, or text that is present in the Arabic reference but missing from the Arab
 | 8 | Big model | Transformer 12+4, 768 wide, on the filtered data, EMA weights | `scripts/train.py` |
 | 9 | Decoding | beam search, ensembles, MBR; record-level inference that keeps the layout | `franco/decoding.py`, `franco/inference.py` |
 | 10 | Evaluation | full dev records, error analysis, model selection | `scripts/evaluate.py`, `scripts/analyze_errors.py` |
-| 11 | Submission | test-set prediction CSV | `scripts/predict.py` |
+| 11 | Test-shaped cleaning | drop pairs with Arabic in the source, Latin in the target, or a non-matching consonant skeleton | `scripts/clean_pairs.py` |
+| 12 | Fine-tuning | four Transformers fine-tuned on the cleaned pairs, float16 on T4 GPUs | `scripts/train.py`, `kaggle/ft*/` |
+| 13 | Submission | one CSV per candidate system plus spelling variants, Latin output banned | `scripts/make_submissions.py`, `kaggle/submit/` |
 
-All training ran on single NVIDIA A100 40 GB GPUs on Google Colab.
+Stage 1 training ran on single NVIDIA A100 40 GB GPUs on Google Colab; stage 2 ran on two NVIDIA T4 16 GB GPUs per
+Kaggle session.
 
 ## 3. Data
 
@@ -345,35 +354,147 @@ Errors, by type:
 The `المنزل` case shows the model occasionally reproducing the MSA rewrites present in the training data; the filtering
 in Section 3.4 targets exactly these pairs.
 
-## 9. Final model selection
+## 9. Stage 2: tuning for the test set
 
-We submit the ensemble of the big Transformer (EMA weights at 90K steps) and the two Transformers fine-tuned on the
-filtered data (final checkpoints), decoded with beam 4, length normalization 0.6 and MBR reranking. Reasons:
+The teaching assistants later fixed the shape of the hidden test set: the input is Franco (or English) in Latin
+letters only, the output must be Arabic script only, and English words are transliterated, not translated
+("Ana 3ayz el book da" becomes "انا عايز البوك دا"). Everything in this section targets that setting.
 
-1. It has the lowest dev CER of everything we tried (8.66%), and also the best WER and mean per-record CER, so the gain
-   is not an artefact of one metric.
-2. The improvement held on the held-out test split, which played no part in any decision (8.31%).
-3. Its members differ in size, depth and training data order, which is what makes averaging useful; the weaker BiLSTM
-   is left out because it made ensembles worse.
-4. There is no limit on model size or prediction time (confirmed by the TA). The ensemble decodes about 3 dev records
-   per second on one A100.
+### 9.1 A test-shaped dev subset and an Arabic-only output
 
-If decoding time ever matters, the big Transformer alone with greedy decoding scores 8.72% and runs about 10 times
-faster.
+- **Test-like dev.** We score only the dev records whose input has no Arabic letters and whose reference has no Latin
+  letters: 1,887 of the 3,357 dev records (55,901 segments). All numbers below are on this subset, with beam 4,
+  length normalization 0.6 and MBR.
+- **Latin ban.** At every decoding step the Latin letters of the vocabulary get probability zero, so English words
+  must come out in Arabic letters. This lowered the stage 1 system's CER from 5.66% to 5.55% on test-like dev
+  (WER 11.11% to 10.99%).
 
-## 10. Deliverables
+### 9.2 Cleaning the training pairs for the test shape
+
+From the 10,124,070 training segments we dropped 564K with Arabic in the source, 539K with Latin in the target, and
+352K whose target is not a transliteration of the source. For the last group we transliterate the source with the rule
+system (Section 5.1), reduce both sides to a consonant skeleton (no short or long vowels, hamza seats and
+taa marbuta folded) and drop the pair when the normalized edit distance between skeletons is 0.4 or more. This catches
+translations and MSA rewrites without a model. 8,700,802 segments remain (`scripts/clean_pairs.py --skeleton-max 0.4`).
+
+### 9.3 Fine-tuning on Kaggle T4 GPUs
+
+The three stage 1 Transformers were fine-tuned on the cleaned pairs on Kaggle (two T4 16 GB GPUs per session, one
+model per GPU). The T4 has no bfloat16, so training uses float16 autocast with dynamic loss scaling
+(`franco/precision.py` picks the type per GPU); gradient accumulation keeps the stage 1 batch size on the smaller
+memory. Sessions stop before Kaggle's 12-hour limit and the next session resumes from `last.pt`.
+
+| Run | Init | Learning rate | Batch (characters x accumulation) | Steps | Best greedy CER on 600 clean dev segments |
+|---|---|---|---|---|---|
+| Big, EMA 0.9998 | stage 1 big | 2e-4 | 12K x 4 | 20K | 4.64% at 12.5K |
+| Big, second seed | stage 1 big | 2e-4 | 12K x 4 | 14K | 4.79% at 12.5K |
+| 8+4 | stage 1 8+4 | 3e-4 | 24K x 2 | 32K | 4.78% at 30K |
+| 6+6 | stage 1 6+6 | 3e-4 | 24K x 2 | 32K | 4.83% at 25K |
+
+Throughput on one T4 was 12.5K target characters per second for the big model and about 32K for the medium ones. The
+big model's dev CER rose again after 12.5K steps, so its best checkpoint is used.
+
+### 9.4 Ensembles and decoding
+
+| System (test-like dev) | CER | CER (mean) | WER |
+|---|---|---|---|
+| Stage 1 final system, Latin allowed | 5.66% | 4.44% | 11.11% |
+| Stage 1 final system, Latin banned | 5.55% | 4.33% | 10.99% |
+| Fine-tuned big (pilot run) + stage 1 three | 5.52% | | |
+| same, weights 2:1:1:1 | 5.51% | | |
+| Three fine-tuned models | 5.49% | | |
+| Three fine-tuned models, weights 3:1:1 | 5.48% | 4.26% | 10.79% |
+| **Final: big, big second seed, 8+4, 6+6 (all fine-tuned), weights 2:2:1:1** | **5.465%** | **4.26%** | **10.76%** |
+
+Decoding settings that did not help (stage 1 ensemble plus the pilot fine-tuned big): length normalization 0.3 or 1.0
+instead of 0.6 (no change, since MBR does the final ranking), the EMA copy instead of the raw weights (no change), and
+beam 8 (5.54% against 5.52%).
+
+**Right-to-left reranking (negative result).** We trained two Transformers on reversed targets (8+4 and 6+6, up to 32K steps
+from the left-to-right weights; 5.34% and 5.61% greedy CER on the 600 clean segments) and added their log-probability of
+each beam hypothesis to the ensemble's score before MBR. Weight 0.1 gave 5.474% against 5.476% without reranking; 0.5
+gave 5.51% and 1.0 gave 5.53%. The reversed models are weaker than the ensemble, so they add noise rather than catch its
+errors (`results/eval_rerank/`).
+
+### 9.5 Error analysis and post-processing on test-like dev
+
+| Record type | Records | CER | Share of all edits |
+|---|---|---|---|
+| Lines match exactly | 1,442 | 2.67% | 33.8% |
+| Lines match after dropping blank lines | 307 | 4.48% | 14.0% |
+| Lines do not match | 138 | 21.16% | **52.2%** |
+
+On the 15,681 aligned lines, 34.1% are exactly right and line-level CER is 2.98%. As in Section 8, half the remaining
+error sits in the 7% of records whose reference contains text the input does not have. Folding spelling conventions
+(Section 8.3) lowers CER from 5.48% to 5.04%; the top confusions are still hamza on alef (أ or إ written, ا in the
+reference: 2,759 times; the reverse: 494).
+
+Because hamza is the top confusion, we tested blanket rewrites of the output (`scripts/postproc_variants.py`):
+
+| Output rewrite | CER |
+|---|---|
+| none | **5.48%** |
+| `أ إ آ` to `ا` | 7.29% |
+| `إ` to `ا` only | 6.00% |
+| `ى` to `ي` | 5.88% |
+| `ة` to `ه` | 7.81% |
+| Western to Arabic-Indic digits | 5.93% |
+
+Every rewrite is worse: the references use hamza and taa marbuta most of the time, and the model already writes them
+per word the way the references usually do. The errors are per-word inconsistency in the references, not a bias the
+output could be corrected for.
+
+### 9.6 Held-out check
+
+The internal test split (Section 3.1) played no part in any stage 2 decision. On its 1,835 test-like records:
+
+| System | CER | CER (mean) | WER | Record exact match |
+|---|---|---|---|---|
+| Stage 1 final system, Latin banned | 6.47% | 4.63% | 12.01% | 0.16% |
+| Three fine-tuned models, 3:1:1 | 6.41% | 4.57% | 11.83% | 0.16% |
+| **Final four-model ensemble, 2:2:1:1** | **6.40%** | **4.56%** | **11.79%** | 0.22% |
+
+The ranking of the systems is the same as on dev. Absolute CER is higher than on dev for every system, so the two
+random splits differ in difficulty; only differences within a split are comparable.
+
+A probe of mixed Franco and English sentences (`results/submit_test/submissions/probe_mixed/`) shows English words
+transliterated as required (`el meeting` to `الميتنج`, `check el WhatsApp group` to `تشيك الواتساب جروب`), three of the
+four examples in the project document reproduced exactly, and the fourth differing only in hamza (`انت عامل ايه؟`
+against `أنت عامل إيه؟`). A few common English nouns are still translated (`app` to `التطبيق`, `file` to `الملف`), as
+they are in many training references.
+
+## 10. Final model selection
+
+We submit the ensemble of four fine-tuned Transformers (Section 9.3): the big model (best checkpoint, 12.5K steps,
+EMA weights), a second big model trained with another seed (12.5K steps), the 8+4 (30K steps) and the 6+6 (20K steps),
+weighted 2:2:1:1. Decoding uses beam 4, MBR reranking and the Latin ban. Reasons:
+
+1. It has the lowest test-like dev CER of everything we tried (5.465%), and also the best WER and mean per-record CER.
+2. The held-out split, which played no part in any decision, ranks it first as well (6.40%).
+3. Its members differ in size, depth and seed, which is what makes averaging useful. Every addition we tried beyond
+   these four (stage 1 models, right-to-left reranking) gave no gain or made it worse.
+4. There is no limit on model size or prediction time (confirmed by the TA). The ensemble transliterates the 1,835
+   held-out records in 54 minutes on one T4.
+
+The three-model ensemble (3:1:1, without the second big model) is within 0.01 CER points and 27% faster; it is the
+fallback submission.
+
+## 11. Deliverables
 
 - **Code:** this repository; `README.md` lists every command, from splitting the data to producing the submission.
-- **Weights:** PyTorch `.pt` files, each holding the architecture config and the `state_dict` (in `runs/final/` on the
-  project Drive): `transformer_big.pt`, `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`, plus `vocab.json`.
-- **Prediction:** `python -m scripts.predict --input test.csv --output submission.csv ...` writes `ID,Egyptian` in
-  input order and can be split across GPUs (`--shard` and `--merge`).
+- **Weights:** PyTorch `.pt` files, each holding the architecture config and the `state_dict`, plus `vocab.json`.
+  Final system: `transformer_big_ft.pt`, `transformer_big2_ft.pt`, `transformer_e8d4_ft2.pt`, `transformer_base_ft.pt`.
+  Fallback: `transformer_e8d4_ft.pt` with `transformer_big_ft.pt` and `transformer_base_ft.pt`. Stage 1:
+  `transformer_big.pt`, `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`.
+- **Prediction:** `python -m scripts.make_submissions --input test.csv --only ens_ft4_w2211` writes `ID,Egyptian` in
+  input order for the final system, plus spelling variants; `kaggle/submit/` runs it on Kaggle with one system per GPU.
+  `python -m scripts.predict` decodes any checkpoint list and can be split across GPUs (`--shard` and `--merge`).
 - **Demo:** `python -m scripts.demo ... --share` serves a web page that takes Arabizi text (one or more lines) and
   shows the Arabic-script output.
 
 ![Demo](results/demo_screenshot.png)
 
-## 11. Workload division
+## 12. Workload division
 
 _(to be filled in by the team)_
 
@@ -381,10 +502,13 @@ _(to be filled in by the team)_
 |---|---|
 | | |
 
-## 12. Limitations and future work
+## 13. Limitations and future work
 
-- The big model had not converged; more steps, or a second big model with another seed, should lower CER further.
+- Fine-tuning has saturated: a second big model, longer training of the medium models and right-to-left reranking
+  each moved test-like dev CER by 0.01 points or less.
+- About half the remaining error is reference text that is absent from the input, and much of the rest is hamza and
+  similar spelling the references are inconsistent about. Neither can be fixed by a better model trained on this data.
 - The noise filter is biased against short segments; thresholds per length bucket would keep more valid data.
 - English terms are sometimes translated and sometimes transliterated in the references; with no consistent rule in
   the data, the model cannot learn which to do.
-- A right-to-left decoder used to rerank the beam is a common, cheap gain we did not try.
+- A right-to-left reranker did not help here (Section 9.4); a stronger reversed model might.

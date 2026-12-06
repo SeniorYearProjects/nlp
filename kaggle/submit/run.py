@@ -12,8 +12,8 @@ for root, _, files in os.walk("/kaggle/input"):
         sys.path.insert(0, root)
 from common import WORK, find, sh, unpack_code  # noqa: E402
 
-INPUTS = ["heldout_testlike.csv"]
-GPU_JOBS = {0: "ens_cur3"}  # baseline on the held-out split; the final run used {0: "ens_ft4_w2211", 1: "ens_ft3_w311"}
+INPUTS = ["heldout_testlike.csv", "probe_mixed.csv"]
+GPU_JOBS = {0: "ens_ft4_w2211", 1: "ens_ft3_w311"}
 LINKS = {  # final/ name: (kernel whose output holds it, path under ft/)
     "transformer_big_ft.pt": ("franco-ft-b", "big/best.pt"),
     "transformer_e8d4_ft.pt": ("franco-ft-b", "e8d4/last.pt"),

@@ -1,0 +1,42 @@
+{
+  "ens_cur3": {
+    "checkpoints": [
+      "final/transformer_big.pt",
+      "final/transformer_e8d4_clean.pt",
+      "final/transformer_base_clean.pt"
+    ],
+    "weights": null,
+    "beam": 4,
+    "alpha": 0.6,
+    "mbr": true,
+    "arabic_only": true,
+    "rows": 1835,
+    "seconds": 2165.7,
+    "chars_per_second": 1769,
+    "empty_outputs_for_nonempty_inputs": 0,
+    "scores": {
+      "cer_pooled": 0.06471956420852577,
+      "cer_mean": 0.04628753255940281,
+      "wer_pooled": 0.12005513903623777,
+      "wer_mean": 0.10254429602509858,
+      "exact_match": 0.0016348773841961854,
+      "records": 1835
+    },
+    "scores_indic_digits": {
+      "cer_pooled": 0.06910313829774173,
+      "cer_mean": 0.05061192372701036,
+      "wer_pooled": 0.129042730978984,
+      "wer_mean": 0.11116288930191158,
+      "exact_match": 0.0010899182561307902,
+      "records": 1835
+    },
+    "scores_plain_alef": {
+      "cer_pooled": 0.08260253303180531,
+      "cer_mean": 0.06438515209817962,
+      "wer_pooled": 0.22071403987467755,
+      "wer_mean": 0.2035045647108136,
+      "exact_match": 0.0005449591280653951,
+      "records": 1835
+    }
+  }
+}
