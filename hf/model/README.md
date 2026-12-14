@@ -52,8 +52,14 @@ files = ["conformer_v2/conformer_v2_fp16.pt", "conformer_seed2/best.pt"]
 models = [load_model(f, "cuda")[0] for f in files]
 t = Transliterator(models, CharVocab.load("conformer_v2/vocab.json"), device="cuda", beam=4, alpha=0.6, mbr=True,
                    max_len=512, pack_lines=True, arabic_only=True)
-print(t.records(["ezayak ya basha? 3amel eh el naharda?"])[0])
+arabic = str.maketrans("0123456789,?;%", "٠١٢٣٤٥٦٧٨٩،؟؛٪")
+print(t.records(["ezayak ya basha? 3amel eh el naharda? 3andi 25%"])[0].translate(arabic))
+# إزيك يا باشا؟ عامل إيه النهاردة؟ عندي ٢٥٪
 ```
+
+The last step writes digits and `,` `?` `;` `%` in their Arabic forms, as the competition's test answers do (5.91% CER
+on the held-out split against answers written that way). From the GitHub repository, the same system runs on a CSV
+with `python -m scripts.predict` (see its README, "Quick start").
 
 Each `.pt` holds `{"kind", "config", "state"}` for `franco.models.load_model`. The `franco/` package needed to load
 and decode the models is included in this repository.

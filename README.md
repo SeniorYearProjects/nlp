@@ -33,11 +33,12 @@ M=hf_model
 ```
 python -m scripts.predict --input test.csv --output submission.csv --vocab $M/conformer_v2/vocab.json \
     --checkpoint $M/conformer_v2/conformer_v2_fp16.pt $M/conformer_seed2/best.pt --beam 4 --alpha 0.6 --mbr \
-    --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512
+    --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512 --batch-tokens 80000
 ```
 
 This is the competition system. It needs a GPU to be practical: about 55 minutes for 1,835 long records on one
-Kaggle T4. For the test day, use Kaggle instead (two T4s, nothing to install):
+Kaggle T4. `--batch-tokens 80000` fits a 16 GB GPU; on a 6–8 GB laptop GPU use `--batch-tokens 20000` (20 records took
+81 seconds on an RTX 3060 laptop GPU). For the test day, use Kaggle instead (two T4s, nothing to install):
 [`reports/test_day_checklist.md`](reports/test_day_checklist.md). A faster run, one model and greedy decoding
 (6.15% instead of 6.00% held-out CER): `--checkpoint $M/conformer_v2/conformer_v2_fp16.pt --beam 1` and drop
 `--alpha 0.6 --mbr`.

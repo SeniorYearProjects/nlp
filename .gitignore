@@ -9,3 +9,4 @@ final
 runs
 results/pieces_run/nb/*.pkl
 results/hf_publish.log
+hf_model/
