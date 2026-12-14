@@ -326,7 +326,7 @@ python -m scripts.predict --input test.csv --output submission.csv --vocab confo
 On test day this runs on Kaggle's two T4s with `kaggle/submit` (final system on one GPU, single Conformer with beam 4
 as the fallback on the other); the steps are in [`reports/test_day_checklist.md`](reports/test_day_checklist.md).
 `kaggle/conformers` makes the float16 copies it reads (the two Conformers' weights are only on Drive and Hugging Face,
-so the kernel fetches them). _KAGGLE_TIME_
+so the kernel fetches them).
 
 The previous four-Transformer system is still available:
 `python -m scripts.make_submissions --input test.csv --out-dir submissions --only ens_ft4_w2211` (54 minutes for the
