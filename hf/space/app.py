@@ -16,7 +16,7 @@ except ImportError:
 ZERO_GPU = spaces is not None and os.environ.get("SPACES_ZERO_GPU") is not None
 DEVICE = "cuda" if ZERO_GPU or torch.cuda.is_available() else "cpu"
 MAX_CHARS = 3000
-ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+ARABIC_FORMS = str.maketrans("0123456789,?;%", "٠١٢٣٤٥٦٧٨٩،؟؛٪")
 
 VOCAB = CharVocab.load("models/conformer_vocab.json")
 MODELS = [load_model(path, "cpu")[0].to(DEVICE) for path in ("models/conformer_v2.pt", "models/conformer_seed2.pt")]
@@ -39,7 +39,7 @@ def _decode(text: str, mode: str) -> str:
     else:
         t = Transliterator(MODELS[:1], VOCAB, device=DEVICE, beam=1, max_len=512, pack_lines=True, arabic_only=True)
     with torch.inference_mode():
-        return t.records([text])[0].translate(ARABIC_DIGITS)
+        return t.records([text])[0].translate(ARABIC_FORMS)
 
 
 if ZERO_GPU:

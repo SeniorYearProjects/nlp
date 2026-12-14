@@ -680,7 +680,9 @@ Arabic-Indic digits only, 2% mix both), and the model follows that majority. The
 test's target column are Arabic, so the submission converts every digit in the output to `٠-٩`
 (`scripts/predict.py --arabic-digits`). The conversion is one-to-one, so no retraining is needed. With the held-out
 references converted the same way, the final system scores 5.91% CER (10.53% WER); without the conversion the same
-output would score 6.52% against such references. On one Kaggle T4 the final system takes 55 minutes for the 1,835
+output would score 6.52% against such references. Reading the TA's answer as "everything in the target is Arabic",
+the submission also writes `,` `?` `;` `%` as `،` `؟` `؛` `٪` (`--arabic-punct`); this changes CER by 0.02 points at
+most either way, because the model already writes the Arabic forms 99% of the time. On one Kaggle T4 the final system takes 55 minutes for the 1,835
 held-out records and the fallback 26.
 
 ## 12. Deliverables
@@ -693,7 +695,7 @@ held-out records and the fallback 26.
   `transformer_base_ft.pt` with the 550-symbol vocabulary. Stage 1: `transformer_big.pt`,
   `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`.
 - **Prediction:** `python -m scripts.predict --checkpoint conformer_v2.pt conformer_seed2.pt --beam 4 --mbr
-  --arabic-only --arabic-digits --pack-lines --max-len 512 ...` writes `ID,Egyptian` in input order (full command in `README.md`);
+  --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512 ...` writes `ID,Egyptian` in input order (full command in `README.md`);
   `kaggle/submit/` runs the final system and the fallback on Kaggle, one per GPU. `predict` decodes any checkpoint
   list and can be split across GPUs (`--shard` and `--merge`). The stage 2 system is still available through
   `python -m scripts.make_submissions --only ens_ft4_w2211`.

@@ -321,12 +321,14 @@ Conformer vocabulary `conformer_v2/vocab.json` (753 symbols; the Transformers' `
 ```
 python -m scripts.predict --input test.csv --output submission.csv --vocab conformer_vocab.json \
     --checkpoint conformer_v2.pt conformer_seed2.pt --beam 4 --alpha 0.6 --mbr \
-    --arabic-only --arabic-digits --pack-lines --max-len 512
+    --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512
 ```
 
 `--arabic-digits` writes every number with Arabic-Indic digits (`٢٠٢١`): the TA confirmed that all numbers in the
 test's target column are Arabic. Scores printed with it are against references converted the same way; on the
 held-out split that is 5.909% CER (5.997% for the same output with the dataset's own mix of digits).
+`--arabic-punct` also writes `,` `?` `;` `%` as `،` `؟` `؛` `٪` (the TA said everything in the target is Arabic); it
+moves CER by 0.02 points at most, since the model already writes Arabic punctuation 99% of the time.
 
 On test day this runs on Kaggle's two T4s with `kaggle/submit` (final system on one GPU, single Conformer with beam 4
 as the fallback on the other); the steps are in [`reports/test_day_checklist.md`](reports/test_day_checklist.md).

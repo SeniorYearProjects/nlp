@@ -12,6 +12,7 @@ from franco.vocab import CharVocab
 
 csv.field_size_limit(sys.maxsize)
 ARABIC_DIGITS = str.maketrans("0123456789۰۱۲۳۴۵۶۷۸۹", "٠١٢٣٤٥٦٧٨٩" * 2)
+ARABIC_PUNCT = str.maketrans(",?;%", "،؟؛٪")
 
 
 def find_column(header: list[str], wanted: str, fallback: int) -> int:
@@ -69,6 +70,8 @@ def main() -> None:
     parser.add_argument("--arabic-digits", action="store_true",
                         help="write every digit as Arabic-Indic (٠-٩), as the test answers do; references are "
                              "converted the same way before scoring")
+    parser.add_argument("--arabic-punct", action="store_true",
+                        help="write , ? ; %% as ، ؟ ؛ ٪ (the decimal point stays); references are converted too")
     parser.add_argument("--max-len", type=int, default=400)
     parser.add_argument("--batch-tokens", type=int, default=240_000)
     parser.add_argument("--id-col", default="id")
@@ -96,9 +99,10 @@ def main() -> None:
     start = time.time()
     outputs = [unicodedata.normalize("NFC", h) for h in transliterator.records([texts[r] for r in rows])]
     elapsed = time.time() - start
-    if args.arabic_digits:
-        outputs = [out.translate(ARABIC_DIGITS) for out in outputs]
-        refs = [ref.translate(ARABIC_DIGITS) for ref in refs] if refs is not None else None
+    for flag, table in ((args.arabic_digits, ARABIC_DIGITS), (args.arabic_punct, ARABIC_PUNCT)):
+        if flag:
+            outputs = [out.translate(table) for out in outputs]
+            refs = [ref.translate(table) for ref in refs] if refs is not None else None
 
     empty = sum(1 for r, out in zip(rows, outputs) if texts[r].strip() and not out.strip())
     if args.shard:

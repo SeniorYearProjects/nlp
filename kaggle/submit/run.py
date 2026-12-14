@@ -14,7 +14,7 @@ from common import WORK, find, sh, unpack_code  # noqa: E402
 
 INPUTS = ["heldout_testlike.csv"]
 GPU_JOBS = {0: "conformer2_beam4_mbr", 1: "conformer_v2_beam4"}
-CONFORMER = "--arabic-only --arabic-digits --pack-lines --max-len 512 --batch-tokens 80000"
+CONFORMER = "--arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512 --batch-tokens 80000"
 SYSTEMS = {  # name: (checkpoints, decoding flags); ens_ft4_w2211 is the previous 4-Transformer system
     "conformer2_beam4_mbr": (["conformer_v2.pt", "conformer_seed2.pt"], f"--beam 4 --alpha 0.6 --mbr {CONFORMER}"),
     "conformer_v2_beam4": (["conformer_v2.pt"], f"--beam 4 --alpha 0.6 {CONFORMER}"),
