@@ -3,13 +3,17 @@
 CMP 4019 Natural Language Processing, Fall 2026, Cairo University.
 
 Character-level sequence-to-sequence models, trained from scratch on the course dataset only, that turn Egyptian
-Arabizi (`ana 3ayez a2ol`) into Egyptian Arabic script (`أنا عايز أقول`). The submitted system is an ensemble of four
-Transformers fine-tuned on test-shaped pairs (Latin-only input, Arabic-only output), weighted 2:2:1:1 and decoded with
-beam search, minimum-Bayes-risk reranking and Latin output letters banned.
+Arabizi (`ana 3ayez a2ol`) into Egyptian Arabic script (`أنا عايز أقول`). The submitted system is an ensemble of two
+Conformers (Conformer v2 and a second seed) decoded with beam 4, minimum-Bayes-risk reranking and Latin output letters
+banned; every digit and `,` `?` `;` `%` in the output is written in its Arabic form (`٠-٩`, `،` `؟` `؛` `٪`), as the TA
+asked. The submission is a CSV with the header `ID,Egyptian`, one row per test record, in the test file's order
+(see [Predicting the hidden test set](#predicting-the-hidden-test-set)). It scores 5.997% CER on the held-out split
+(5.909% against answers with Arabic digits). Before it, the submitted system was an ensemble of four Transformers;
+both are compared below.
 
 **Conformer v2 vs. 4-Transformer Final System, test-shaped records**
 
-On this branch (`conformer-v2`), a single **127.4M-parameter Pre-RMSNorm Conformer** (`--pack-lines --max-len 512`, `--skeleton-v2`, length-bucketed self-NLL filtering, two-phase cosine training with a zero-label-smoothing cooldown) decoded with **greedy search** beats the 4-Transformer ensemble (333.3M parameters, beam 4 + MBR) on every overall metric while running **10.2× faster** on an NVIDIA T4 GPU.
+A single **127.4M-parameter Pre-RMSNorm Conformer** (`--pack-lines --max-len 512`, `--skeleton-v2`, length-bucketed self-NLL filtering, two-phase cosine training with a zero-label-smoothing cooldown) decoded with **greedy search** beats the 4-Transformer ensemble (333.3M parameters, beam 4 + MBR) on every overall metric while running **10.2× faster** on an NVIDIA T4 GPU.
 
 | Split | 4-Transformer Ensemble (beam 4 + MBR) CER | 4-Transformer Ensemble WER | **Conformer v2 Single (greedy) CER** | **Conformer v2 Single WER** | Delta (CER / WER) |
 |---|---|---|---|---|---|
@@ -58,11 +62,11 @@ Section 9.7. `reports/` has the test-day checklist and a discussion cheat sheet.
 
 ## What Changed vs. `arabic-only-transliteration`
 
-This branch (`conformer-v2`) diverges from `arabic-only-transliteration` (`d62a141`) with architecture, data-pipeline, training, and decoding upgrades while keeping **full backwards compatibility** with all existing Transformer/LSTM checkpoints and v1 commands.
+The `conformer-v2` branch, now merged into `main`, diverged from `arabic-only-transliteration` (`d62a141`) with architecture, data-pipeline, training, and decoding upgrades while keeping **full backwards compatibility** with all existing Transformer/LSTM checkpoints and v1 commands.
 
 ### High-level differences
 
-| Area | `arabic-only-transliteration` (`d62a141`) | `conformer-v2` (this branch) |
+| Area | `arabic-only-transliteration` (`d62a141`) | `conformer-v2` |
 |---|---|---|
 | **Architecture** | 4 Pre-LN Transformers (2× 12+4 @ 768d, 8+4 @ 512d, 6+6 @ 512d), sinusoidal PE, GELU FFN, tied embeddings (**333.3M** total params) | 1 Pre-RMSNorm **Conformer** (`12+4` @ 768d, 12 heads), RoPE in self- & cross-attention, SwiGLU (`ff=2048`), depthwise Conv1d (`k=7`, SiLU) in encoder layers 0–5, untied LM head (**127.4M** params, **2.62× smaller**) |
 | **Segmentation** | Sentence-split, `--max-len 400` (10.12M train segments) | Line-packed `--pack-lines --max-len 512` (5.11M train segments, ~2× longer context per segment) |
@@ -231,7 +235,7 @@ scratch on the clean pairs.
 
 ## Conformer v2 Training, Evaluation & Prediction
 
-This branch (`conformer-v2`) is self-contained end-to-end: teammates can reproduce the full two-phase Conformer v2 training pipeline from `dataset.csv` or download the trained checkpoints (`conformer_phase1/best.pt`, `conformer_phase2/best.pt`, `conformer_phase2/soup.pt`) and `vocab.json` directly from [Google Drive (`franco-nlp-v2`)](https://drive.google.com/drive/folders/1YtLAcmgI5VkvgQcC_vI8jAApXufKXVcn?usp=drive_link).
+The Conformer pipeline is self-contained end-to-end: teammates can reproduce the full two-phase Conformer v2 training pipeline from `dataset.csv` or download the trained checkpoints (`conformer_phase1/best.pt`, `conformer_phase2/best.pt`, `conformer_phase2/soup.pt`) and `vocab.json` directly from [Google Drive (`franco-nlp-v2`)](https://drive.google.com/drive/folders/1YtLAcmgI5VkvgQcC_vI8jAApXufKXVcn?usp=drive_link).
 
 ```
 # 1. Data prep (line-packed up to 512 chars), encoding, and skeleton-v2 cleaning
@@ -304,10 +308,10 @@ torchrun --standalone --nproc_per_node 8 scripts/train.py --cache cache_v2 --out
 torchrun --standalone --nproc_per_node 8 scripts/train.py --cache cache_v2 --out runs_s2/phase2 <Phase 2 flags> \
     --keep clean_v2_ultra/keep.npy --dev-keep clean_v2_ultra/dev_keep.npy --init runs_s2/phase1/best.pt --seed 103
 
-# 10. Two-Conformer ensemble, beam 4 + MBR (best system)
+# 10. Two-Conformer ensemble, beam 4 + MBR (best system; the submission command)
 python -m scripts.predict --input test.csv --output submission.csv --vocab cache_v2/vocab.json \
     --checkpoint runs_v2/conformer_phase2/best.pt runs_s2/phase2/best.pt --beam 4 --alpha 0.6 --mbr \
-    --arabic-only --pack-lines --max-len 512 --batch-tokens 80000
+    --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512 --batch-tokens 80000
 ```
 
 Tip for Colab / Kaggle T4 GPUs (16 GB): pass `--max-tokens 11000 --accum 4` to `scripts.train` to match the A100 44K effective batch size in float16, and pass `--sync-dir /content/drive/MyDrive/franco-nlp-v2/<run>` to mirror checkpoints and logs automatically to Drive.
