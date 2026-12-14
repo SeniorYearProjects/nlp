@@ -1,0 +1,27 @@
+{
+  "cer_pooled": 0.06078257325191094,
+  "cer_mean": 0.04264440174424683,
+  "wer_pooled": 0.10957020646978885,
+  "wer_mean": 0.09238351480876357,
+  "exact_match": 0.0032697547683923707,
+  "records": 1835,
+  "seconds": 516.1,
+  "beam": 4,
+  "alpha": 0.6,
+  "mbr": true,
+  "mbr_temp": 1.0,
+  "prob_avg": false,
+  "pack_lines": true,
+  "max_len": 512,
+  "arabic_only": true,
+  "testlike": true,
+  "steps": [
+    null
+  ],
+  "checkpoints": [
+    "/home/ubuntu/teammate/franco-nlp-v2/conformer_phase2/soup.pt"
+  ],
+  "weights": null,
+  "rerank": null,
+  "rerank_weight": null
+}

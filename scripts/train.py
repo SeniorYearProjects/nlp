@@ -1,4 +1,6 @@
 import argparse
+import contextlib
+import datetime
 import glob
 import json
 import math
@@ -9,7 +11,9 @@ from collections.abc import Iterator
 
 import numpy as np
 import torch
+import torch.distributed as dist
 import torch.nn.functional as F
+from torch.nn.parallel import DistributedDataParallel
 
 from franco import text as T
 from franco.corpus import EncodedCorpus, collate, prefetch, token_batches
@@ -190,13 +194,26 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 
-    os.makedirs(args.out, exist_ok=True)
-    if args.sync_dir:
-        os.makedirs(args.sync_dir, exist_ok=True)
+    # Under torchrun, --max-tokens stays the global batch: each rank takes max_tokens / world_size
+    # from its own shard, so the recipe (batch, steps, schedule) matches single-GPU training.
+    world = int(os.environ.get("WORLD_SIZE", "1"))
+    rank = int(os.environ.get("RANK", "0"))
+    distributed = world > 1
+    if distributed:
+        local_rank = int(os.environ["LOCAL_RANK"]) % torch.cuda.device_count()
+        torch.cuda.set_device(local_rank)
+        dist.init_process_group(os.environ.get("DIST_BACKEND", "nccl"), timeout=datetime.timedelta(hours=2))
+    is_main = rank == 0
+    rank_tokens = args.max_tokens // world
+
+    if is_main:
+        os.makedirs(args.out, exist_ok=True)
+        if args.sync_dir:
+            os.makedirs(args.sync_dir, exist_ok=True)
     torch.manual_seed(args.seed)
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = f"cuda:{local_rank}" if distributed else ("cuda" if torch.cuda.is_available() else "cpu")
 
     vocab = CharVocab.load(os.path.join(args.cache, "vocab.json"))
     pieces_path = os.path.join(args.cache, "pieces.model")
@@ -214,6 +231,9 @@ def main() -> None:
     keep = np.load(args.keep) if args.keep else None
     if keep is not None and args.train_limit:
         keep = keep[keep < args.train_limit]
+    n_train = len(train) if keep is None else len(keep)
+    shard = np.arange(len(train), dtype=np.int64) if keep is None else keep
+    shard = shard[rank::world] if distributed else keep
     raw_model = build_model(args.model, **model_config(args, vocab, tgt_vocab)).to(device)
     optimizer = torch.optim.AdamW(raw_model.parameters(), lr=args.lr, betas=(0.9, 0.98), eps=1e-9,
                                   weight_decay=args.weight_decay)
@@ -237,20 +257,25 @@ def main() -> None:
     if args.ema:
         ema = checkpoint["ema"] if "ema" in checkpoint else [p.detach().clone() for p in weights]
     model = torch.compile(raw_model) if args.compile else raw_model
+    eval_model = model
+    if distributed:
+        model = DistributedDataParallel(model, device_ids=[local_rank], broadcast_buffers=False)
 
     def swap_ema() -> None:
         for p, e in zip(weights, ema):
             p.data, e.data = e.data, p.data
 
     params = sum(p.numel() for p in raw_model.parameters())
-    n_train = len(train) if keep is None else len(keep)
-    print(f"{args.model}: {params / 1e6:.1f}M params | vocab {len(vocab)} | {n_train:,} train segments | schedule={args.schedule}", flush=True)
-    args_path = os.path.join(args.out, "args.json")
-    with open(args_path, "w") as fh:
-        json.dump(vars(args), fh, indent=2)
-    _sync_file(args_path, args.sync_dir)
-    metrics_path = os.path.join(args.out, "metrics.jsonl")
-    metrics_log = open(metrics_path, "a")
+    metrics_log = None
+    if is_main:
+        print(f"{args.model}: {params / 1e6:.1f}M params | vocab {len(vocab)} | {n_train:,} train segments | "
+              f"schedule={args.schedule} | world={world} x {rank_tokens} tokens", flush=True)
+        args_path = os.path.join(args.out, "args.json")
+        with open(args_path, "w") as fh:
+            json.dump(dict(vars(args), world_size=world), fh, indent=2)
+        _sync_file(args_path, args.sync_dir)
+        metrics_path = os.path.join(args.out, "metrics.jsonl")
+        metrics_log = open(metrics_path, "a")
 
     def lr_at(s: int) -> float:
         return lr_schedule(s, args)
@@ -264,17 +289,19 @@ def main() -> None:
     loss_sum = torch.zeros((), device=device)
     token_sum = torch.zeros((), device=device, dtype=torch.long)
     while step < args.max_steps:
-        rng = np.random.default_rng(args.seed * 1000 + epoch)
+        rng = np.random.default_rng(args.seed * 1000 + epoch + 7919 * rank)
         batches = prefetch(collate(train, idx, pin=device.startswith("cuda"), reverse=args.reverse_target)
-                           for idx in token_batches(train, args.max_tokens, rng, indices=keep))
+                           for idx in token_batches(train, rank_tokens, rng, indices=shard))
         for src, dec_in, dec_out in batches:
             micro += 1
             src, dec_in, dec_out = (t.to(device, non_blocking=True) for t in (src, dec_in, dec_out))
-            with torch.autocast("cuda", dtype=amp_dtype(), enabled=device.startswith("cuda")):
-                logits = model(src, dec_in)
-            loss = F.cross_entropy(logits.float().view(-1, logits.size(-1)), dec_out.view(-1),
-                                   ignore_index=PAD, label_smoothing=args.label_smoothing)
-            scaler.scale(loss / args.accum).backward()
+            sync = not distributed or micro % args.accum == 0
+            with (contextlib.nullcontext() if sync else model.no_sync()):
+                with torch.autocast("cuda", dtype=amp_dtype(), enabled=device.startswith("cuda")):
+                    logits = model(src, dec_in)
+                loss = F.cross_entropy(logits.float().view(-1, logits.size(-1)), dec_out.view(-1),
+                                       ignore_index=PAD, label_smoothing=args.label_smoothing)
+                scaler.scale(loss / args.accum).backward()
             n_tokens = (dec_out != PAD).sum()
             loss_sum += loss.detach() * n_tokens
             token_sum += n_tokens
@@ -294,21 +321,27 @@ def main() -> None:
                     torch._foreach_lerp_(ema, weights, 1.0 - min(args.ema, (1 + step) / (10 + step)))
 
             if step % args.log_every == 0:
+                if distributed:
+                    dist.all_reduce(loss_sum)
+                    dist.all_reduce(token_sum)
                 tokens = token_sum.item()
-                print(json.dumps({
-                    "step": step, "epoch": epoch, "loss": round(loss_sum.item() / max(1, tokens), 4),
-                    "lr": round(cur_lr, 7),
-                    "tgt_tokens_per_s": int(tokens / max(1e-6, time.time() - log_start)),
-                    "max_mem_gb": round(torch.cuda.max_memory_allocated() / 2**30, 1) if device.startswith("cuda") else 0.0,
-                }), flush=True)
+                if is_main:
+                    print(json.dumps({
+                        "step": step, "epoch": epoch, "loss": round(loss_sum.item() / max(1, tokens), 4),
+                        "lr": round(cur_lr, 7),
+                        "tgt_tokens_per_s": int(tokens / max(1e-6, time.time() - log_start)),
+                        "max_mem_gb": round(torch.cuda.max_memory_allocated() / 2**30, 1) if device.startswith("cuda") else 0.0,
+                    }), flush=True)
                 loss_sum.zero_()
                 token_sum.zero_()
                 log_start = time.time()
 
-            if step % args.eval_every == 0 or step == args.max_steps:
+            eval_now = step % args.eval_every == 0 or step == args.max_steps
+            save_now = is_main and (time.time() - last_save > args.save_every_min * 60 or step == args.max_steps)
+            if eval_now and is_main:
                 if ema is not None:
                     swap_ema()
-                metrics, examples = evaluate(model, dev, tgt_vocab, args, device, banned=banned)
+                metrics, examples = evaluate(eval_model, dev, tgt_vocab, args, device, banned=banned)
                 metrics.update(step=step, epoch=epoch, time=round(time.time()), ema=ema is not None, lr=round(cur_lr, 7))
                 metrics_log.write(json.dumps(metrics) + "\n")
                 metrics_log.flush()
@@ -332,18 +365,22 @@ def main() -> None:
                         _prune_snapshots(args.sync_dir, args.keep_last_k)
                 if ema is not None:
                     swap_ema()
-                log_start = time.time()
 
-            if time.time() - last_save > args.save_every_min * 60 or step == args.max_steps:
+            if save_now:
                 extra = {} if ema is None else {"ema": ema}
                 save_checkpoint(last_path, raw_model, args.model, optimizer=optimizer.state_dict(), step=step, epoch=epoch,
                                 best=best, reverse_target=args.reverse_target, **extra)
                 _sync_file(last_path, args.sync_dir)
                 last_save = time.time()
+            if eval_now:
+                log_start = time.time()
             if step >= args.max_steps:
                 break
         epoch += 1
-    metrics_log.close()
+    if metrics_log is not None:
+        metrics_log.close()
+    if distributed:
+        dist.destroy_process_group()
 
 
 if __name__ == "__main__":

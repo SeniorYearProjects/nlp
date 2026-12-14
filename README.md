@@ -18,6 +18,26 @@ On this branch (`conformer-v2`), a single **127.4M-parameter Pre-RMSNorm Conform
 | Held-out, without the 5.4% cut-off records (own mask: 1,735 / 1,736 recs) | 3.47% *(3.42% in v1 README)* | 8.73% | **3.28%** | **8.04%** | **-0.19 pp / -0.69 pp** |
 | Held-out, without the 5.4% cut-off records (shared 1,735-rec mask) | 3.47% | 8.73% | **3.27%** | **8.03%** | **-0.20 pp / -0.69 pp** |
 
+**Best result: two Conformers, beam 4 + MBR, test-shaped records**
+
+A second Conformer (same recipe, seed 43 / 103, trained on 8 GPUs with `torchrun`) ensembled with Conformer v2 and
+decoded with beam 4 + MBR is the best system so far. It was selected on dev; the held-out split confirms it.
+
+| System | Decoding | Dev CER | Held-out CER | Held-out WER | Held-out CER, no cut-off (1,735) | Held-out WER, no cut-off |
+|---|---|---|---|---|---|---|
+| **Conformer v2 + Conformer seed 2** | **beam 4 + MBR** | **5.103%** | **5.997%** | **10.72%** | **3.109%** | **7.74%** |
+| Conformer v2 + Conformer seed 2 | greedy | 5.172% | 6.048% | 10.79% | 3.189% | 7.82% |
+| Conformer v2 | beam 4 | 5.182% | 6.065% | 10.93% | 3.172% | 7.94% |
+| Conformer seed 2 | beam 4 + MBR | 5.193% | 6.074% | 10.94% | 3.185% | 7.96% |
+| Conformer v2 | greedy | 5.255% | 6.147% | 11.02% | 3.269% | 8.03% |
+| Conformer seed 2 | greedy | 5.253% | 6.155% | 11.03% | 3.283% | 8.05% |
+| 4-Transformer ensemble | beam 4 + MBR | 5.465% | 6.397% | 11.79% | 3.470% | 8.73% |
+
+Checkpoint soups, beam 8, and ensembling Phase 1 with Phase 2 did not help (all rows in
+[`results/conformer_seed2/summary.json`](results/conformer_seed2/summary.json)). The seed 2 checkpoint is
+`conformer_seed2/best.pt` in the Hugging Face model repo. The two-model beam search has not been timed on Kaggle T4s
+yet; on an A100 shared with seven other jobs the held-out split took about 25 minutes.
+
 Full head-to-head report, architecture details, and held-out error analysis: [`reports/conformer_v2_report.md`](reports/conformer_v2_report.md).
 Structured metrics and logs: [`results/conformer_v2/`](results/conformer_v2/).
 Checkpoints, vocab, and full predictions on Google Drive: [franco-nlp-v2](https://drive.google.com/drive/folders/1YtLAcmgI5VkvgQcC_vI8jAApXufKXVcn?usp=drive_link) (`MyDrive/franco-nlp-v2/`).
@@ -66,7 +86,7 @@ This branch (`conformer-v2`) diverges from `arabic-only-transliteration` (`d62a1
 - `scripts/score_pairs.py` *(modified)* — Adds `--keep` flag to score only a pre-filtered index subset while keeping `scores.npy` aligned to full corpus length (with NaN-safe quantiles/medians).
 
 **Training & checkpoint souping**
-- `scripts/train.py` *(modified)* — Adds Conformer model support and v2 training flags: `--model conformer`, `--conv-kernel`, `--conv-layers`, `--qk-norm`, `--model-max-len`, `--weight-decay`, `--schedule {invsqrt,cosine,wsd}`, `--min-lr`, `--cooldown-steps`, `--strided-dev`, `--arabic-only-eval`, `--best-metric {cer,wer,loss}`, `--compile`, `--keep-last-k`, and `--sync-dir`; logs `lr` and `dev_loss` in eval metrics and checkpoints.
+- `scripts/train.py` *(modified)* — Adds Conformer model support and v2 training flags: `--model conformer`, `--conv-kernel`, `--conv-layers`, `--qk-norm`, `--model-max-len`, `--weight-decay`, `--schedule {invsqrt,cosine,wsd}`, `--min-lr`, `--cooldown-steps`, `--strided-dev`, `--arabic-only-eval`, `--best-metric {cer,wer,loss}`, `--compile`, `--keep-last-k`, and `--sync-dir`; logs `lr` and `dev_loss` in eval metrics and checkpoints. Runs data-parallel under `torchrun` (each rank trains on its own shard with `--max-tokens / world_size`; rank 0 evaluates and saves).
 - `scripts/soup_checkpoints.py` *(new)* — Uniform or weighted averaging of same-architecture checkpoints into a single `soup.pt` with `steps` and `soup_sources` metadata.
 
 **Decoding, inference & evaluation**
@@ -274,6 +294,19 @@ python -u -m scripts.compare_conformer_vs_transformer \
 # 8. Predict on a hidden test CSV (ID, Franco -> ID, Egyptian)
 python -m scripts.predict --input test.csv --output submission.csv --vocab cache_v2/vocab.json \
     --checkpoint runs_v2/conformer_phase2/best.pt --beam 1 --arabic-only --pack-lines --max-len 512 --batch-tokens 80000
+
+# 9. Second seed on 8 GPUs: --max-tokens stays the global batch (each rank takes max_tokens / world_size), so steps,
+#    batch and schedule match the single-GPU recipe. Phase 1 took ~80 min and Phase 2 ~30 min on 8x A100 40 GB.
+#    Phase 2 reuses the Phase 1 NLL filter of Conformer v2 (clean_v2_ultra).
+torchrun --standalone --nproc_per_node 8 scripts/train.py --cache cache_v2 --out runs_s2/phase1 <Phase 1 flags> \
+    --eval-every 5000 --keep clean_v2/keep.npy --dev-keep clean_v2/dev_keep.npy --seed 43
+torchrun --standalone --nproc_per_node 8 scripts/train.py --cache cache_v2 --out runs_s2/phase2 <Phase 2 flags> \
+    --keep clean_v2_ultra/keep.npy --dev-keep clean_v2_ultra/dev_keep.npy --init runs_s2/phase1/best.pt --seed 103
+
+# 10. Two-Conformer ensemble, beam 4 + MBR (best system)
+python -m scripts.predict --input test.csv --output submission.csv --vocab cache_v2/vocab.json \
+    --checkpoint runs_v2/conformer_phase2/best.pt runs_s2/phase2/best.pt --beam 4 --alpha 0.6 --mbr \
+    --arabic-only --pack-lines --max-len 512 --batch-tokens 80000
 ```
 
 Tip for Colab / Kaggle T4 GPUs (16 GB): pass `--max-tokens 11000 --accum 4` to `scripts.train` to match the A100 44K effective batch size in float16, and pass `--sync-dir /content/drive/MyDrive/franco-nlp-v2/<run>` to mirror checkpoints and logs automatically to Drive.

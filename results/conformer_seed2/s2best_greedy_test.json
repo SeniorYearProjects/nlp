@@ -1,0 +1,27 @@
+{
+  "cer_pooled": 0.06154805664208771,
+  "cer_mean": 0.04367209200892803,
+  "wer_pooled": 0.11026920197421877,
+  "wer_mean": 0.09310198312456007,
+  "exact_match": 0.0038147138964577656,
+  "records": 1835,
+  "seconds": 114.3,
+  "beam": 1,
+  "alpha": 0.0,
+  "mbr": false,
+  "mbr_temp": 1.0,
+  "prob_avg": false,
+  "pack_lines": true,
+  "max_len": 512,
+  "arabic_only": true,
+  "testlike": true,
+  "steps": [
+    14000
+  ],
+  "checkpoints": [
+    "/home/ubuntu/work/runs_s2/phase2/best.pt"
+  ],
+  "weights": null,
+  "rerank": null,
+  "rerank_weight": null
+}

@@ -195,3 +195,49 @@ All checkpoints, metrics JSONs, held-out hypotheses, error analyses, comparison 
 - `eval_phase2_best_test_greedy.json`, `hyps_phase2_best_test_greedy.jsonl`
 - `error_analysis_phase2_best_test.json`, `conformer_vs_transformer_comparison.json`
 - `conformer_v2_eval.patch`, `compare_conformer_vs_transformer.py`, `conformer_v2_report.md`
+
+---
+
+## 8. Follow-up: Beam Search, a Second Seed, and the Two-Conformer Ensemble
+
+Both next steps from Section 6 were run. Every decoding and ensembling choice was made on the 1,887 test-like dev
+records; the 1,835 held-out records were only scored afterwards. "No cut-off" is the same fixed 1,735-record mask as
+Section 4 (reference at most 10% longer than the 4-Transformer output).
+
+**Second seed.** Identical recipe and data (`clean_v2` for Phase 1, `clean_v2_ultra` for Phase 2, the Conformer v2
+vocabulary), seeds 43 / 103, trained data-parallel on 8× A100 40 GB with `torchrun` (global batch still 44K tokens
+per step; ~80 min for Phase 1 and ~30 min for Phase 2). Its learning curve tracked Conformer v2 within seed noise
+(strided dev CER at step 40k: 3.729% vs 3.705%; after Phase 2: 3.580% vs 3.553%).
+
+| System | Decoding | Dev CER | Held-out CER | Held-out WER | No cut-off CER | No cut-off WER |
+|---|---|---|---|---|---|---|
+| **Conformer v2 + seed 2** | **beam 4 + MBR** | **5.103%** | **5.997%** | **10.72%** | **3.109%** | **7.74%** |
+| Conformer v2 + seed 2 | beam 4 | 5.105% | 5.997% | 10.72% | 3.110% | 7.75% |
+| Conformer v2 + seed 2, probability average | beam 4 + MBR | 5.110% | 5.995% | 10.73% | 3.111% | 7.76% |
+| Conformer v2 + seed 2 | greedy | 5.172% | 6.048% | 10.79% | 3.189% | 7.82% |
+| Conformer v2 | beam 4 | 5.182% | 6.065% | 10.93% | 3.172% | 7.94% |
+| Conformer v2 | beam 4 + MBR | 5.177% | 6.068% | 10.93% | 3.174% | 7.94% |
+| Conformer seed 2 | beam 4 + MBR | 5.193% | 6.074% | 10.94% | 3.185% | 7.96% |
+| Conformer v2 soup | beam 4 + MBR | 5.198% | 6.078% | 10.96% | 3.187% | 7.97% |
+| Conformer v2 | greedy | 5.255% | 6.147% | 11.02% | 3.269% | 8.03% |
+| Conformer seed 2 | greedy | 5.253% | 6.155% | 11.03% | 3.283% | 8.05% |
+| 4-Transformer ensemble | beam 4 + MBR | 5.465% | 6.397% | 11.79% | 3.470% | 8.73% |
+
+Findings:
+
+- **Beam search removes the repetition loops.** All three greedy systems (each seed and their ensemble) loop on the
+  same 5 records from Section 5.4; none of the beam-search systems does. Beam 4 alone takes Conformer v2 from 6.147%
+  to 6.065% held-out CER.
+- **The second seed is an equal, and the pair is better than either.** Greedy ensembling gains 0.10 pp held-out CER
+  over one model; with beam 4 the ensemble reaches 5.997% (3.109% without cut-off records), 0.40 pp below the
+  4-Transformer ensemble and 0.15 pp below the greedy Conformer v2.
+- **No gain from** MBR over plain beam 4 (≤0.003 pp), beam 8 over beam 4 (dev 5.176% vs 5.177%), checkpoint soups,
+  ensembling Phase 1 with Phase 2 (dev 5.202%), or probability averaging.
+
+The two-model beam search is far slower than single-model greedy decoding (about 25 minutes for the held-out split on
+an A100 shared with seven other jobs) and still has to be timed on Kaggle T4s. If it does not fit, Conformer v2 with
+beam 4 (6.065%) and the greedy two-model ensemble (6.048%) are faster fallbacks that both beat the greedy submission.
+
+Metrics for every row: [`results/conformer_seed2/summary.json`](../results/conformer_seed2/summary.json); held-out
+hypotheses of the selected system: `results/conformer_seed2/ens_tm_s2best_beam4_mbr_test.jsonl`. The seed 2
+checkpoint is `conformer_seed2/best.pt` in the private Hugging Face model repo `karimzakzouk/franco-egyptian-arabic`.

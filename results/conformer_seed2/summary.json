@@ -1,0 +1,138 @@
+{
+  "heldout_records": 1835,
+  "clean_records": 1735,
+  "clean_rule": "reference not more than 10% longer than the 4-Transformer ensemble output",
+  "selected": "ens_tm_s2best_beam4_mbr (best dev CER)",
+  "systems": [
+    {
+      "key": "ens_tm_s2best_probavg_beam4_mbr",
+      "system": "Conformer v2 + Conformer seed 2 (probability average)",
+      "decoding": "beam 4 + MBR",
+      "dev_cer": 0.05109877877132496,
+      "test_cer": 0.0599529414942334,
+      "test_wer": 0.10734016243662027,
+      "clean_cer": 0.031111241212016902,
+      "clean_wer": 0.07756858526089296
+    },
+    {
+      "key": "ens_tm_s2best_beam4_mbr",
+      "system": "Conformer v2 + Conformer seed 2",
+      "decoding": "beam 4 + MBR",
+      "dev_cer": 0.05102551008214898,
+      "test_cer": 0.05996675334369529,
+      "test_wer": 0.10722662001965703,
+      "clean_cer": 0.031092549003564215,
+      "clean_wer": 0.07742852213098947
+    },
+    {
+      "key": "ens_tm_s2best_beam4",
+      "system": "Conformer v2 + Conformer seed 2",
+      "decoding": "beam 4",
+      "dev_cer": 0.051052867918879925,
+      "test_cer": 0.059973812733420256,
+      "test_wer": 0.10724081282177743,
+      "clean_cer": 0.03110418754844985,
+      "clean_wer": 0.07746709023922377
+    },
+    {
+      "key": "ens_tm_s2best_greedy",
+      "system": "Conformer v2 + Conformer seed 2",
+      "decoding": "greedy",
+      "dev_cer": 0.05171857527933295,
+      "test_cer": 0.06047809870377328,
+      "test_wer": 0.10794158242647242,
+      "clean_cer": 0.031888202253927654,
+      "clean_wer": 0.07822221320044252
+    },
+    {
+      "key": "p2best_beam4",
+      "system": "Conformer v2",
+      "decoding": "beam 4",
+      "dev_cer": 0.051818572889452956,
+      "test_cer": 0.060649365637100716,
+      "test_wer": 0.10926860942473025,
+      "clean_cer": 0.03172385189281535,
+      "clean_wer": 0.07935692754270403
+    },
+    {
+      "key": "p2best_beam4_mbr",
+      "system": "Conformer v2",
+      "decoding": "beam 4 + MBR",
+      "dev_cer": 0.0517666873370322,
+      "test_cer": 0.060680058635904914,
+      "test_wer": 0.10933247703427207,
+      "clean_cer": 0.031743249467624746,
+      "clean_wer": 0.07938534614877141
+    },
+    {
+      "key": "s2best_beam4_mbr",
+      "system": "Conformer seed 2",
+      "decoding": "beam 4 + MBR",
+      "dev_cer": 0.05192894761005712,
+      "test_cer": 0.06074021691356115,
+      "test_wer": 0.1094318266491149,
+      "clean_cer": 0.0318529339360924,
+      "clean_wer": 0.07961269499731038
+    },
+    {
+      "key": "s2soup_beam4_mbr",
+      "system": "Conformer seed 2 soup",
+      "decoding": "beam 4 + MBR",
+      "dev_cer": 0.05202768738860329,
+      "test_cer": 0.060775206932197935,
+      "test_wer": 0.1097192308920531,
+      "clean_cer": 0.03193369838393514,
+      "clean_wer": 0.0798968810579841
+    },
+    {
+      "key": "soup_beam4_mbr",
+      "system": "Conformer v2 soup",
+      "decoding": "beam 4 + MBR",
+      "dev_cer": 0.051977688583543284,
+      "test_cer": 0.06078257325191094,
+      "test_wer": 0.10957020646978885,
+      "clean_cer": 0.03186915736229662,
+      "clean_wer": 0.07968374151247881
+    },
+    {
+      "key": "p2best_greedy",
+      "system": "Conformer v2",
+      "decoding": "greedy",
+      "dev_cer": 0.05254842966017164,
+      "test_cer": 0.061469789495137005,
+      "test_wer": 0.1101893674622915,
+      "clean_cer": 0.032694435999641676,
+      "clean_wer": 0.08029474154292732
+    },
+    {
+      "key": "s2best_greedy",
+      "system": "Conformer seed 2",
+      "decoding": "greedy",
+      "dev_cer": 0.05252610314973604,
+      "test_cer": 0.06154805664208771,
+      "test_wer": 0.11026920197421877,
+      "clean_cer": 0.03282563414198884,
+      "clean_wer": 0.08047337278106509
+    },
+    {
+      "key": "soup_greedy",
+      "system": "Conformer v2 soup",
+      "decoding": "greedy",
+      "dev_cer": 0.05262767304932335,
+      "test_cer": 0.06156585858139415,
+      "test_wer": 0.11050693140973555,
+      "clean_cer": 0.03282880829059401,
+      "clean_wer": 0.08057486780273428
+    },
+    {
+      "key": "ens_ft4_w2211",
+      "system": "4-Transformer ensemble",
+      "decoding": "beam 4 + MBR",
+      "dev_cer": 0.05465466863056103,
+      "test_cer": 0.0639737243375837,
+      "test_wer": 0.11787299571022555,
+      "clean_cer": 0.0347012032844679,
+      "clean_wer": 0.08726135983030033
+    }
+  ]
+}

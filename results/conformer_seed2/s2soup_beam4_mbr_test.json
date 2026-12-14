@@ -1,0 +1,27 @@
+{
+  "cer_pooled": 0.060775206932197935,
+  "cer_mean": 0.042713409065283044,
+  "wer_pooled": 0.1097192308920531,
+  "wer_mean": 0.09258635862267826,
+  "exact_match": 0.005449591280653951,
+  "records": 1835,
+  "seconds": 438.4,
+  "beam": 4,
+  "alpha": 0.6,
+  "mbr": true,
+  "mbr_temp": 1.0,
+  "prob_avg": false,
+  "pack_lines": true,
+  "max_len": 512,
+  "arabic_only": true,
+  "testlike": true,
+  "steps": [
+    null
+  ],
+  "checkpoints": [
+    "/home/ubuntu/work/runs_s2/phase2/soup.pt"
+  ],
+  "weights": null,
+  "rerank": null,
+  "rerank_weight": null
+}
