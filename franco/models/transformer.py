@@ -140,7 +140,8 @@ class TransformerSeq2Seq(nn.Module):
         return self.decode(dec_in, memory, src_pad)
 
     @torch.no_grad()
-    def greedy(self, src: torch.Tensor, max_ratio: float = 1.6, extra: int = 8) -> torch.Tensor:
+    def greedy(self, src: torch.Tensor, max_ratio: float = 1.6, extra: int = 8,
+               banned: torch.Tensor | None = None) -> torch.Tensor:
         memory, src_pad = self.encode(src)
         steps = min(int((~src_pad).sum(1).max().item() * max_ratio) + extra, self.config["max_len"])
         cache = [{"self": {}, "cross": {}} for _ in self.decoder]
@@ -148,7 +149,10 @@ class TransformerSeq2Seq(nn.Module):
         finished = torch.zeros(src.shape[0], dtype=torch.bool, device=src.device)
         out = []
         for t in range(steps):
-            nxt = self.decode(token, memory, src_pad, cache, offset=t)[:, -1].argmax(-1).masked_fill(finished, PAD)
+            logits = self.decode(token, memory, src_pad, cache, offset=t)[:, -1]
+            if banned is not None:
+                logits[:, banned] = float("-inf")
+            nxt = logits.argmax(-1).masked_fill(finished, PAD)
             out.append(nxt)
             finished |= nxt.eq(EOS)
             if finished.all():

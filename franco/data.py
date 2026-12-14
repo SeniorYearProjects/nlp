@@ -63,14 +63,45 @@ def _paired_pieces(src: str, tgt: str, src_break: re.Pattern, tgt_break: re.Patt
     return None
 
 
-def segment_pair(src: str, tgt: str, max_len: int) -> list[tuple[str, str]]:
+def _pack_paired(pieces: list[tuple[str, str]], max_len: int) -> list[tuple[str, str]]:
+    packed: list[tuple[str, str]] = []
+    for s, t in pieces:
+        if packed and max(len(packed[-1][0]) + 1 + len(s), len(packed[-1][1]) + 1 + len(t)) <= max_len:
+            packed[-1] = (packed[-1][0] + " " + s, packed[-1][1] + " " + t)
+        else:
+            packed.append((s, t))
+    return packed
+
+
+def segment_pair(src: str, tgt: str, max_len: int, pack_lines: bool = False) -> list[tuple[str, str]]:
+    if pack_lines and max(len(src), len(tgt)) <= max_len:
+        return [(src, tgt)]
     pieces = _paired_pieces(src, tgt, T.SENTENCE_BREAK, T.SENTENCE_BREAK) or [(src, tgt)]
-    out = []
+    if not pack_lines:
+        out = []
+        for s, t in pieces:
+            if max(len(s), len(t)) > max_len:
+                out.extend(_paired_pieces(s, t, T.COMMA_BREAK_SRC, T.COMMA_BREAK_TGT) or [(s, t)])
+            else:
+                out.append((s, t))
+        return out
+    out: list[tuple[str, str]] = []
+    cur: tuple[str, str] | None = None
     for s, t in pieces:
         if max(len(s), len(t)) > max_len:
-            out.extend(_paired_pieces(s, t, T.COMMA_BREAK_SRC, T.COMMA_BREAK_TGT) or [(s, t)])
+            if cur is not None:
+                out.append(cur)
+                cur = None
+            sub = _paired_pieces(s, t, T.COMMA_BREAK_SRC, T.COMMA_BREAK_TGT) or [(s, t)]
+            out.extend(_pack_paired(sub, max_len))
+        elif cur is not None and max(len(cur[0]) + 1 + len(s), len(cur[1]) + 1 + len(t)) <= max_len:
+            cur = (cur[0] + " " + s, cur[1] + " " + t)
         else:
-            out.append((s, t))
+            if cur is not None:
+                out.append(cur)
+            cur = (s, t)
+    if cur is not None:
+        out.append(cur)
     return out
 
 

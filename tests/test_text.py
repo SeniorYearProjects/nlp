@@ -1,5 +1,6 @@
 """Run: python -m tests.test_text"""
 
+from franco import data as D
 from franco import text as T
 
 
@@ -11,6 +12,16 @@ def test_script_filters() -> None:
     assert T.strip_latin("ال book café ×") == "ال   ×"
 
 
+def test_pack_lines() -> None:
+    src = "Sentence one. Sentence two. Sentence three."
+    tgt = "جملة واحد. جملة اتنين. جملة تلاتة."
+    assert len(D.segment_pair(src, tgt, 512, pack_lines=False)) == 3
+    assert D.segment_pair(src, tgt, 512, pack_lines=True) == [(src, tgt)]
+    packed = D.segment_pair(src, tgt, 30, pack_lines=True)
+    assert len(packed) == 2 and packed[0][0] == "Sentence one. Sentence two."
+
+
 if __name__ == "__main__":
     test_script_filters()
+    test_pack_lines()
     print("ALL TESTS PASSED")

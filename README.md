@@ -50,7 +50,7 @@ franco/                 library code
   models/lstm.py        BiLSTM encoder + LSTM decoder with Luong attention; four input-feature variants
   decoding.py           batched beam search over one model or a weighted ensemble (log-prob or prob averaging); n-best output
   inference.py          record-level transliteration: line / sentence splitting, --pack-lines, layout preservation, MBR
-scripts/                command-line entry points (see below, including compare_conformer_vs_transformer.py)
+scripts/                command-line entry points (train, prepare_data, clean_pairs, score_pairs, soup_checkpoints, evaluate, predict, compare_conformer_vs_transformer)
 colab/                  scripts used to run stage 1 on Google Colab GPUs
 kaggle/                 Kaggle kernels for stage 2: data prep, fine-tuning, evaluation, submission (kaggle/submit)
 hf/                     Hugging Face model card (hf/model) and Gradio demo Space (hf/space)
@@ -162,21 +162,61 @@ scratch on the clean pairs.
 
 `train.py` resumes from `last.pt` in the run directory, saves `best.pt` by dev CER and writes `metrics.jsonl`.
 
-## Conformer v2 Evaluation & Prediction
+## Conformer v2 Training, Evaluation & Prediction
 
-Download `conformer_phase2/best.pt` and `vocab.json` from [Google Drive (`franco-nlp-v2`)](https://drive.google.com/drive/folders/1YtLAcmgI5VkvgQcC_vI8jAApXufKXVcn?usp=drive_link), then evaluate or predict with `--pack-lines --max-len 512 --arabic-only`:
+This branch (`conformer-v2`) is self-contained end-to-end: teammates can reproduce the full two-phase Conformer v2 training pipeline from `dataset.csv` or download the trained checkpoints (`conformer_phase1/best.pt`, `conformer_phase2/best.pt`, `conformer_phase2/soup.pt`) and `vocab.json` directly from [Google Drive (`franco-nlp-v2`)](https://drive.google.com/drive/folders/1YtLAcmgI5VkvgQcC_vI8jAApXufKXVcn?usp=drive_link).
 
 ```
-# Held-out test evaluation (1,835 test-shaped records, ~5.3 min on one T4)
+# 1. Data prep (line-packed up to 512 chars), encoding, and skeleton-v2 cleaning
+python -m scripts.prepare_data --csv dataset.csv --out prepared_v2 --max-len 512 --pack-lines
+python -m scripts.encode_data --prepared prepared_v2 --out cache_v2
+python -m scripts.clean_pairs --prepared prepared_v2 --skeleton-v2 --skeleton-max 0.35 --min-skeleton-len 12 --out clean_v2
+
+# 2. Phase 1 training: 127.4M Conformer, 40k steps (~5.5 h on one A100 40 GB; use --max-tokens 12000 --accum 4 on T4)
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -u -m scripts.train \
+    --cache cache_v2 --out runs_v2/conformer_phase1 \
+    --model conformer --dim 768 --heads 12 --ff 2048 --enc-layers 12 --dec-layers 4 \
+    --conv-kernel 7 --conv-layers 6 --model-max-len 1024 --dropout 0.1 \
+    --max-tokens 44000 --lr 6e-4 --min-lr 2e-4 --schedule cosine --warmup 2000 \
+    --max-steps 40000 --label-smoothing 0.1 --ema 0.9997 \
+    --log-every 100 --eval-every 2500 --save-every-min 15 \
+    --dev-loss-segments 6000 --dev-decode-segments 2000 --strided-dev --arabic-only-eval \
+    --keep clean_v2/keep.npy --dev-keep clean_v2/dev_keep.npy --seed 42
+
+# 3. Phase 2 self-NLL length-bucketed noise filtering (drop top 5% per length bucket)
+python -u -m scripts.score_pairs \
+    --checkpoint runs_v2/conformer_phase1/best.pt --cache cache_v2 \
+    --keep clean_v2/keep.npy --out nll_filter_v2 --drop 0.05 --max-tokens 160000
+python -u -m scripts.clean_pairs \
+    --prepared prepared_v2 --scores nll_filter_v2/scores.npy --drop 0.05 --buckets 10 \
+    --skeleton-v2 --skeleton-max 0.35 --min-skeleton-len 12 --out clean_v2_ultra
+
+# 4. Phase 2 cooldown: 14k steps, zero label smoothing (~2 h on A100), keeping last 5 eval snapshots
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -u -m scripts.train \
+    --cache cache_v2 --out runs_v2/conformer_phase2 \
+    --model conformer --dim 768 --heads 12 --ff 2048 --enc-layers 12 --dec-layers 4 \
+    --conv-kernel 7 --conv-layers 6 --model-max-len 1024 --dropout 0.05 \
+    --max-tokens 44000 --lr 2e-4 --min-lr 1e-6 --schedule cosine --warmup 500 \
+    --max-steps 14000 --label-smoothing 0.0 --ema 0.9995 \
+    --log-every 100 --eval-every 2000 --save-every-min 15 --keep-last-k 5 \
+    --dev-loss-segments 6000 --dev-decode-segments 2000 --strided-dev --arabic-only-eval \
+    --keep clean_v2_ultra/keep.npy --dev-keep clean_v2_ultra/dev_keep.npy \
+    --init runs_v2/conformer_phase1/best.pt --seed 102
+
+# 5. Optional 5-checkpoint model soup from cooldown snapshots
+python -u -m scripts.soup_checkpoints \
+    --checkpoints runs_v2/conformer_phase2/ckpt_*.pt --out runs_v2/conformer_phase2/soup.pt
+
+# 6. Held-out test evaluation (1,835 test-shaped records, ~5.3 min on one T4)
 python -u -m scripts.evaluate \
-    --vocab vocab.json --records test_records.parquet \
-    --checkpoint conformer_phase2/best.pt \
+    --vocab cache_v2/vocab.json --records prepared_v2/test_records.parquet \
+    --checkpoint runs_v2/conformer_phase2/best.pt \
     --beam 1 --arabic-only --testlike --pack-lines --max-len 512 --batch-tokens 80000 \
     --out eval_phase2_best_test_greedy.json --hyps hyps_phase2_best_test_greedy.jsonl
 
-# Reproduce head-to-head comparison against the 4-Transformer final ensemble
+# 7. Reproduce head-to-head comparison against the 4-Transformer final ensemble
 python -u -m scripts.compare_conformer_vs_transformer \
-    --records test_records.parquet \
+    --records prepared_v2/test_records.parquet \
     --transformer-csv results/submit_test/submissions/heldout_testlike/ens_ft4_w2211/ens_ft4_w2211.csv \
     --conformer-hyps hyps_phase2_best_test_greedy.jsonl \
     --transformer-dev-json results/eval_main3/eval_dev_big_big2_e8c_baseb_w2211.json \
@@ -185,10 +225,12 @@ python -u -m scripts.compare_conformer_vs_transformer \
     --conformer-test-json eval_phase2_best_test_greedy.json \
     --out results/conformer_v2/conformer_vs_transformer_comparison.json
 
-# Predict on a hidden test CSV (ID, Franco -> ID, Egyptian)
-python -m scripts.predict --input test.csv --output submission.csv --vocab vocab.json \
-    --checkpoint conformer_phase2/best.pt --beam 1 --arabic-only --pack-lines --max-len 512 --batch-tokens 80000
+# 8. Predict on a hidden test CSV (ID, Franco -> ID, Egyptian)
+python -m scripts.predict --input test.csv --output submission.csv --vocab cache_v2/vocab.json \
+    --checkpoint runs_v2/conformer_phase2/best.pt --beam 1 --arabic-only --pack-lines --max-len 512 --batch-tokens 80000
 ```
+
+Tip for Colab / Kaggle T4 GPUs (16 GB): pass `--max-tokens 11000 --accum 4` to `scripts.train` to match the A100 44K effective batch size in float16, and pass `--sync-dir /content/drive/MyDrive/franco-nlp-v2/<run>` to mirror checkpoints and logs automatically to Drive.
 
 ## Predicting the hidden test set
 

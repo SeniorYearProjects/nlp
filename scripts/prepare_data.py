@@ -46,6 +46,8 @@ def main() -> None:
     parser.add_argument("--dev-frac", type=float, default=0.006)
     parser.add_argument("--test-frac", type=float, default=0.006)
     parser.add_argument("--max-len", type=int, default=400)
+    parser.add_argument("--pack-lines", action="store_true",
+                        help="keep short lines whole and pack consecutive sentences/clauses up to --max-len")
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -68,7 +70,7 @@ def main() -> None:
         line_pairs, mode = D.align_lines(record)
         stats["alignment"][mode] += 1
         for src, tgt in line_pairs:
-            for s, t in D.segment_pair(T.nfc(src), tgt, args.max_len):
+            for s, t in D.segment_pair(T.nfc(src), tgt, args.max_len, pack_lines=args.pack_lines):
                 s, t = s.strip(), t.strip()
                 reason = D.reject_reason(s, t, args.max_len)
                 if reason:
