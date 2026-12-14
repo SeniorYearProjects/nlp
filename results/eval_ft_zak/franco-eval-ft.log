@@ -1,0 +1,61 @@
+[{"stream_name":"stdout","time":2.11119787,"data":"+ pip install -q rapidfuzz\n"}
+,{"stream_name":"stdout","time":2270.367534318,"data":"ft_best {\n"}
+,{"stream_name":"stdout","time":2270.367600424,"data":"  \"cer_pooled\": 0.0554115687801172,\n"}
+,{"stream_name":"stdout","time":2270.367606389,"data":"  \"cer_mean\": 0.04321106069592523,\n"}
+,{"stream_name":"stdout","time":2270.367610776,"data":"  \"wer_pooled\": 0.1096584937273432,\n"}
+,{"stream_name":"stdout","time":2270.367619745,"data":"  \"wer_mean\": 0.09878398908044961,\n"}
+,{"stream_name":"stdout","time":2270.367623715,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":2270.367626706,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":2270.367629553,"data":"  \"seconds\": 2148.9,\n"}
+,{"stream_name":"stdout","time":2270.367632322,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":2270.367635145,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":2270.367637912,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":2270.367640725,"data":"  \"arabic_only\": true,\n"}
+,{"stream_name":"stdout","time":2270.367643451,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":2270.367646159,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":2270.36764888,"data":"    10000,\n"}
+,{"stream_name":"stdout","time":2270.36765154,"data":"    10000,\n"}
+,{"stream_name":"stdout","time":2270.367654692,"data":"    7500\n"}
+,{"stream_name":"stdout","time":2270.367670326,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2270.367675064,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":2270.367679954,"data":"    \"/kaggle/input/notebooks/karimzakzouk/franco-ft/ft/big/best.pt\",\n"}
+,{"stream_name":"stdout","time":2270.367684908,"data":"    \"/kaggle/input/notebooks/karimzakzouk/franco-ft/ft/e8d4/best.pt\",\n"}
+,{"stream_name":"stdout","time":2270.367689775,"data":"    \"/kaggle/input/notebooks/karimzakzouk/franco-ft/ft/base/best.pt\"\n"}
+,{"stream_name":"stdout","time":2270.367694035,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2270.367698027,"data":"  \"weights\": null\n"}
+,{"stream_name":"stdout","time":2270.367702171,"data":"}\n"}
+,{"stream_name":"stdout","time":2270.367706132,"data":"\n"}
+,{"stream_name":"stdout","time":2270.367710137,"data":"ft_last {\n"}
+,{"stream_name":"stdout","time":2270.367714147,"data":"  \"cer_pooled\": 0.05535402298561418,\n"}
+,{"stream_name":"stdout","time":2270.367718246,"data":"  \"cer_mean\": 0.04316134809044266,\n"}
+,{"stream_name":"stdout","time":2270.367722425,"data":"  \"wer_pooled\": 0.10939891047645325,\n"}
+,{"stream_name":"stdout","time":2270.36772833,"data":"  \"wer_mean\": 0.0985290508397474,\n"}
+,{"stream_name":"stdout","time":2270.367735964,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":2270.367739079,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":2270.367741847,"data":"  \"seconds\": 2231.8,\n"}
+,{"stream_name":"stdout","time":2270.36774459,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":2270.367775834,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":2270.367780815,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":2270.367785639,"data":"  \"arabic_only\": true,\n"}
+,{"stream_name":"stdout","time":2270.367790147,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":2270.367794352,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":2270.367798983,"data":"    12000,\n"}
+,{"stream_name":"stdout","time":2270.367803495,"data":"    10000,\n"}
+,{"stream_name":"stdout","time":2270.367808029,"data":"    10000\n"}
+,{"stream_name":"stdout","time":2270.36782604,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2270.367829644,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":2270.367833035,"data":"    \"/kaggle/input/notebooks/karimzakzouk/franco-ft/ft/big/last.pt\",\n"}
+,{"stream_name":"stdout","time":2270.367836424,"data":"    \"/kaggle/input/notebooks/karimzakzouk/franco-ft/ft/e8d4/last.pt\",\n"}
+,{"stream_name":"stdout","time":2270.367840071,"data":"    \"/kaggle/input/notebooks/karimzakzouk/franco-ft/ft/base/last.pt\"\n"}
+,{"stream_name":"stdout","time":2270.367843577,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2270.367846752,"data":"  \"weights\": null\n"}
+,{"stream_name":"stdout","time":2270.367850076,"data":"}\n"}
+,{"stream_name":"stdout","time":2270.367853168,"data":"\n"}
+,{"stream_name":"stdout","time":2270.367856319,"data":"EVAL_COMPLETE\n"}
+,{"stream_name":"stderr","time":2272.821151124,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":2272.821180662,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":2273.131478178,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":2273.131505455,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":2274.03612335,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":2275.160282543,"data":"[NbConvertApp] Writing 281370 bytes to __results__.html\n"}
+]

@@ -1,0 +1,21 @@
+{
+  "pieces": 8000,
+  "train": {
+    "segments": 10124070,
+    "tgt_pieces": 239123014,
+    "tgt_chars": 826283215,
+    "unk_rate": 0.0
+  },
+  "dev": {
+    "segments": 62982,
+    "tgt_pieces": 1476228,
+    "tgt_chars": 5080153,
+    "unk_rate": 0.0
+  },
+  "test": {
+    "segments": 60907,
+    "tgt_pieces": 1436342,
+    "tgt_chars": 4960754,
+    "unk_rate": 0.0
+  }
+}

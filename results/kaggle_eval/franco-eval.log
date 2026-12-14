@@ -1,0 +1,61 @@
+[{"stream_name":"stdout","time":1.7441194420000001,"data":"+ pip install -q rapidfuzz\n"}
+,{"stream_name":"stdout","time":2250.910201563,"data":"latin {\n"}
+,{"stream_name":"stdout","time":2250.910266823,"data":"  \"cer_pooled\": 0.056577264191170276,\n"}
+,{"stream_name":"stdout","time":2250.910272616,"data":"  \"cer_mean\": 0.04440846670017474,\n"}
+,{"stream_name":"stdout","time":2250.910277211,"data":"  \"wer_pooled\": 0.1110471733562299,\n"}
+,{"stream_name":"stdout","time":2250.910281556,"data":"  \"wer_mean\": 0.10026897522597608,\n"}
+,{"stream_name":"stdout","time":2250.910286008,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":2250.91029039,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":2250.910294971,"data":"  \"seconds\": 2040.6,\n"}
+,{"stream_name":"stdout","time":2250.910298865,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":2250.910303251,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":2250.910307905,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":2250.910312133,"data":"  \"arabic_only\": false,\n"}
+,{"stream_name":"stdout","time":2250.910316498,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":2250.910321024,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":2250.910324781,"data":"    90000,\n"}
+,{"stream_name":"stdout","time":2250.910329135,"data":"    25000,\n"}
+,{"stream_name":"stdout","time":2250.910333154,"data":"    25000\n"}
+,{"stream_name":"stdout","time":2250.910337433,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2250.910341307,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":2250.910346101,"data":"    \"/kaggle/input/datasets/karimzakzouk/franco-nlp-data/transformer_big.pt\",\n"}
+,{"stream_name":"stdout","time":2250.910350351,"data":"    \"/kaggle/input/datasets/karimzakzouk/franco-nlp-data/transformer_e8d4_clean.pt\",\n"}
+,{"stream_name":"stdout","time":2250.910355184,"data":"    \"/kaggle/input/datasets/karimzakzouk/franco-nlp-data/transformer_base_clean.pt\"\n"}
+,{"stream_name":"stdout","time":2250.910359761,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2250.91036381,"data":"  \"weights\": null\n"}
+,{"stream_name":"stdout","time":2250.910367794,"data":"}\n"}
+,{"stream_name":"stdout","time":2250.910372173,"data":"\n"}
+,{"stream_name":"stdout","time":2250.910375986,"data":"arabic {\n"}
+,{"stream_name":"stdout","time":2250.910380213,"data":"  \"cer_pooled\": 0.055486409758760485,\n"}
+,{"stream_name":"stdout","time":2250.91038438,"data":"  \"cer_mean\": 0.043329855693921386,\n"}
+,{"stream_name":"stdout","time":2250.91038867,"data":"  \"wer_pooled\": 0.10991081590827817,\n"}
+,{"stream_name":"stdout","time":2250.910393356,"data":"  \"wer_mean\": 0.09920834413162641,\n"}
+,{"stream_name":"stdout","time":2250.910398128,"data":"  \"exact_match\": 0.0037095919448860626,\n"}
+,{"stream_name":"stdout","time":2250.910402908,"data":"  \"records\": 1887,\n"}
+,{"stream_name":"stdout","time":2250.910407494,"data":"  \"seconds\": 2139.8,\n"}
+,{"stream_name":"stdout","time":2250.910411861,"data":"  \"beam\": 4,\n"}
+,{"stream_name":"stdout","time":2250.91041638,"data":"  \"alpha\": 0.6,\n"}
+,{"stream_name":"stdout","time":2250.910420775,"data":"  \"mbr\": true,\n"}
+,{"stream_name":"stdout","time":2250.910425719,"data":"  \"arabic_only\": true,\n"}
+,{"stream_name":"stdout","time":2250.91042999,"data":"  \"testlike\": true,\n"}
+,{"stream_name":"stdout","time":2250.910434594,"data":"  \"steps\": [\n"}
+,{"stream_name":"stdout","time":2250.910439348,"data":"    90000,\n"}
+,{"stream_name":"stdout","time":2250.910443606,"data":"    25000,\n"}
+,{"stream_name":"stdout","time":2250.910462406,"data":"    25000\n"}
+,{"stream_name":"stdout","time":2250.91046638,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2250.910469715,"data":"  \"checkpoints\": [\n"}
+,{"stream_name":"stdout","time":2250.910473369,"data":"    \"/kaggle/input/datasets/karimzakzouk/franco-nlp-data/transformer_big.pt\",\n"}
+,{"stream_name":"stdout","time":2250.910476993,"data":"    \"/kaggle/input/datasets/karimzakzouk/franco-nlp-data/transformer_e8d4_clean.pt\",\n"}
+,{"stream_name":"stdout","time":2250.910480616,"data":"    \"/kaggle/input/datasets/karimzakzouk/franco-nlp-data/transformer_base_clean.pt\"\n"}
+,{"stream_name":"stdout","time":2250.910483911,"data":"  ],\n"}
+,{"stream_name":"stdout","time":2250.910487133,"data":"  \"weights\": null\n"}
+,{"stream_name":"stdout","time":2250.91049109,"data":"}\n"}
+,{"stream_name":"stdout","time":2250.910494384,"data":"\n"}
+,{"stream_name":"stdout","time":2250.910497789,"data":"EVAL_COMPLETE\n"}
+,{"stream_name":"stderr","time":2253.047126715,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":2253.04715946,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":2253.291847053,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":2253.291872031,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":2254.078778784,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":2255.003229635,"data":"[NbConvertApp] Writing 280086 bytes to __results__.html\n"}
+]

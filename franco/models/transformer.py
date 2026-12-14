@@ -86,18 +86,27 @@ class DecoderLayer(nn.Module):
         return y + self.drop(self.ff(self.norm3(y)))
 
 
+def _embedding(vocab_size: int, dim: int) -> nn.Embedding:
+    embed = nn.Embedding(vocab_size, dim, padding_idx=PAD)
+    nn.init.normal_(embed.weight, std=dim ** -0.5)
+    with torch.no_grad():
+        embed.weight[PAD].zero_()
+    return embed
+
+
 class TransformerSeq2Seq(nn.Module):
-    """Pre-LN encoder-decoder over characters, with input, output and decoder embeddings tied."""
+    """Pre-LN encoder-decoder over characters, with input, output and decoder embeddings tied. With tgt_vocab_size
+    the decoder has its own (word-piece) vocabulary, tied between its input and output only."""
 
     def __init__(self, vocab_size: int, dim: int = 512, heads: int = 8, enc_layers: int = 6, dec_layers: int = 6,
-                 ff: int = 2048, dropout: float = 0.1, max_len: int = 1024):
+                 ff: int = 2048, dropout: float = 0.1, max_len: int = 1024, tgt_vocab_size: int | None = None):
         super().__init__()
         self.config = dict(vocab_size=vocab_size, dim=dim, heads=heads, enc_layers=enc_layers,
                            dec_layers=dec_layers, ff=ff, dropout=dropout, max_len=max_len)
-        self.embed = nn.Embedding(vocab_size, dim, padding_idx=PAD)
-        nn.init.normal_(self.embed.weight, std=dim ** -0.5)
-        with torch.no_grad():
-            self.embed.weight[PAD].zero_()
+        if tgt_vocab_size is not None:
+            self.config["tgt_vocab_size"] = tgt_vocab_size
+        self.embed = _embedding(vocab_size, dim)
+        self.tgt_embed = None if tgt_vocab_size is None else _embedding(tgt_vocab_size, dim)
         self.register_buffer("positions", sinusoidal_positions(max_len, dim), persistent=False)
         self.scale = math.sqrt(dim)
         self.drop = nn.Dropout(dropout)
@@ -105,8 +114,13 @@ class TransformerSeq2Seq(nn.Module):
         self.decoder = nn.ModuleList(DecoderLayer(dim, heads, ff, dropout) for _ in range(dec_layers))
         self.enc_norm, self.dec_norm = nn.LayerNorm(dim), nn.LayerNorm(dim)
 
-    def _embed(self, ids: torch.Tensor, offset: int = 0) -> torch.Tensor:
-        return self.drop(self.embed(ids) * self.scale + self.positions[offset:offset + ids.shape[1]])
+    @property
+    def target_embed(self) -> nn.Embedding:
+        return self.embed if self.tgt_embed is None else self.tgt_embed
+
+    def _embed(self, ids: torch.Tensor, offset: int = 0, table: nn.Embedding | None = None) -> torch.Tensor:
+        table = self.embed if table is None else table
+        return self.drop(table(ids) * self.scale + self.positions[offset:offset + ids.shape[1]])
 
     def encode(self, src: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         pad = src.eq(PAD)
@@ -116,10 +130,10 @@ class TransformerSeq2Seq(nn.Module):
         return self.enc_norm(x), pad
 
     def decode(self, dec_in, memory, src_pad, cache=None, offset: int = 0) -> torch.Tensor:
-        y = self._embed(dec_in, offset)
+        y = self._embed(dec_in, offset, self.target_embed)
         for i, layer in enumerate(self.decoder):
             y = layer(y, memory, src_pad, None if cache is None else cache[i])
-        return F.linear(self.dec_norm(y), self.embed.weight)
+        return F.linear(self.dec_norm(y), self.target_embed.weight)
 
     def forward(self, src: torch.Tensor, dec_in: torch.Tensor) -> torch.Tensor:
         memory, src_pad = self.encode(src)

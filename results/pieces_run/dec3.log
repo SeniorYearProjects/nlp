@@ -1,0 +1,7 @@
+/opt/pytorch/lib/python3.13/site-packages/torch/cuda/__init__.py:61: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+{"checkpoints": ["final/transformer_big_ft.pt", "final/transformer_big2_ft.pt", "final/transformer_e8d4_ft2.pt", "final/transformer_base_ft.pt"], "weights": [2.0, 2.0, 1.0, 1.0], "beam": 4, "rows": 113, "pieces": 143, "seconds": 7.3, "scores": {"cer_pooled": 0.037742207245155854, "cer_mean": 0.038268506430543234, "wer_pooled": 0.09661598822952427, "wer_mean": 0.09797544897783801, "exact_match": 0.3805309734513274, "records": 113}}
+/opt/pytorch/lib/python3.13/site-packages/torch/cuda/__init__.py:61: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+{"checkpoints": ["final/transformer_big_ft.pt", "final/transformer_big2_ft.pt", "final/transformer_e8d4_ft2.pt", "final/transformer_base_ft.pt"], "weights": [2.0, 2.0, 1.0, 1.0], "beam": 4, "rows": 1835, "pieces": 38128, "seconds": 764.4, "scores": {"cer_pooled": 0.063990605486926, "cer_mean": 0.045587030136714536, "wer_pooled": 0.11790670361526152, "wer_mean": 0.10047182658874007, "exact_match": 0.0021798365122615805, "records": 1835}}
+DEC3_DONE

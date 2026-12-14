@@ -59,3 +59,32 @@ class CharVocab:
     def load(cls, path: str) -> "CharVocab":
         with open(path, encoding="utf-8") as fh:
             return cls(json.load(fh))
+
+
+class PieceVocab:
+    """SentencePiece target vocabulary for word-piece decoders; its ids 0-3 are the same specials as CharVocab's."""
+
+    def __init__(self, path: str):
+        import sentencepiece as spm
+
+        self.sp = spm.SentencePieceProcessor(model_file=path)
+        self.itos = [self.sp.id_to_piece(i) for i in range(self.sp.get_piece_size())]
+        if [self.sp.pad_id(), self.sp.bos_id(), self.sp.eos_id(), self.sp.unk_id()] != [PAD, BOS, EOS, UNK]:
+            raise ValueError(f"{path}: special ids must be pad=0 bos=1 eos=2 unk=3")
+
+    def __len__(self) -> int:
+        return len(self.itos)
+
+    def encode_many(self, texts: list[str]) -> tuple[np.ndarray, np.ndarray]:
+        encoded = self.sp.encode(texts, num_threads=0)
+        lengths = np.fromiter((len(ids) for ids in encoded), dtype=np.int64, count=len(encoded))
+        return np.fromiter((i for ids in encoded for i in ids), dtype=np.uint16, count=int(lengths.sum())), lengths
+
+    def decode(self, ids: Iterable[int], unknown: str = "") -> str:
+        out = []
+        for i in ids:
+            if i == EOS:
+                break
+            if i >= len(SPECIALS):
+                out.append(int(i))
+        return self.sp.decode(out)

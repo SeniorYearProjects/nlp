@@ -1,0 +1,335 @@
+[{"stream_name":"stdout","time":3.28506094,"data":"+ pip install -q rapidfuzz\n"}
+,{"stream_name":"stdout","time":12.813023673,"data":"+ nvidia-smi --query-gpu=name,memory.total --format=csv\n"}
+,{"stream_name":"stdout","time":12.844781386,"data":"name, memory.total [MiB]\n"}
+,{"stream_name":"stdout","time":12.844811157,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":12.844862043,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":312.853501514,"data":"big | {\"step\": 50, \"epoch\": 0, \"loss\": 1.0055, \"lr\": 1e-05, \"tgt_tokens_per_s\": 13615, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":312.853557399,"data":"e8d4 | {\"step\": 100, \"epoch\": 0, \"loss\": 1.0109, \"lr\": 3e-05, \"tgt_tokens_per_s\": 30104, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":612.853996371,"data":"big | {\"step\": 150, \"epoch\": 0, \"loss\": 1.0038, \"lr\": 3e-05, \"tgt_tokens_per_s\": 13118, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":612.854060729,"data":"e8d4 | {\"step\": 350, \"epoch\": 0, \"loss\": 1.0109, \"lr\": 0.000105, \"tgt_tokens_per_s\": 30553, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":912.854592332,"data":"big | {\"step\": 250, \"epoch\": 0, \"loss\": 1.0059, \"lr\": 5e-05, \"tgt_tokens_per_s\": 12884, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":912.854640742,"data":"e8d4 | {\"step\": 550, \"epoch\": 0, \"loss\": 1.0121, \"lr\": 0.000165, \"tgt_tokens_per_s\": 30347, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":1212.855102952,"data":"big | {\"step\": 350, \"epoch\": 0, \"loss\": 1.0051, \"lr\": 7e-05, \"tgt_tokens_per_s\": 13031, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":1212.855206896,"data":"e8d4 | {\"step\": 800, \"epoch\": 0, \"loss\": 1.0129, \"lr\": 0.00024, \"tgt_tokens_per_s\": 30637, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":1512.855905994,"data":"big | {\"step\": 450, \"epoch\": 0, \"loss\": 1.0046, \"lr\": 9e-05, \"tgt_tokens_per_s\": 12900, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":1512.855965444,"data":"e8d4 | {\"step\": 1050, \"epoch\": 0, \"loss\": 1.0156, \"lr\": 0.0002928, \"tgt_tokens_per_s\": 30558, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":1812.856555013,"data":"big | {\"step\": 550, \"epoch\": 0, \"loss\": 1.0063, \"lr\": 0.00011, \"tgt_tokens_per_s\": 13044, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":1812.856602938,"data":"e8d4 | {\"step\": 1250, \"epoch\": 0, \"loss\": 1.0141, \"lr\": 0.0002683, \"tgt_tokens_per_s\": 30447, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":2112.857632495,"data":"big | {\"step\": 650, \"epoch\": 0, \"loss\": 1.0071, \"lr\": 0.00013, \"tgt_tokens_per_s\": 12836, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":2112.85768808,"data":"e8d4 | {\"step\": 1500, \"epoch\": 0, \"loss\": 1.0143, \"lr\": 0.0002449, \"tgt_tokens_per_s\": 30839, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":2412.858189473,"data":"big | {\"step\": 750, \"epoch\": 0, \"loss\": 1.0066, \"lr\": 0.00015, \"tgt_tokens_per_s\": 13169, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":2412.858300917,"data":"e8d4 | {\"step\": 1750, \"epoch\": 0, \"loss\": 1.0149, \"lr\": 0.0002268, \"tgt_tokens_per_s\": 30347, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":2712.859084668,"data":"big | {\"step\": 850, \"epoch\": 0, \"loss\": 1.0085, \"lr\": 0.00017, \"tgt_tokens_per_s\": 12902, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":2712.859163936,"data":"e8d4 | {\"step\": 1950, \"epoch\": 0, \"loss\": 1.0143, \"lr\": 0.0002148, \"tgt_tokens_per_s\": 30791, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":3012.859581782,"data":"big | {\"step\": 900, \"epoch\": 0, \"loss\": 1.0103, \"lr\": 0.00018, \"tgt_tokens_per_s\": 13039, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":3012.859744802,"data":"e8d4 | {\"step\": 2200, \"epoch\": 0, \"loss\": 1.0153, \"lr\": 0.0002023, \"tgt_tokens_per_s\": 30244, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":3312.860241584,"data":"big | {\"step\": 1000, \"epoch\": 0, \"loss\": 1.0081, \"lr\": 0.0002, \"tgt_tokens_per_s\": 12833, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":3312.860419342,"data":"e8d4 | {\"step\": 2400, \"epoch\": 0, \"loss\": 1.0137, \"lr\": 0.0001936, \"tgt_tokens_per_s\": 30392, \"max_mem_gb\": 7.9}\n"}
+,{"stream_name":"stdout","time":3612.860861497,"data":"big | {\"step\": 1100, \"epoch\": 0, \"loss\": 1.0082, \"lr\": 0.0001907, \"tgt_tokens_per_s\": 13037, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":3612.8610478,"data":"e8d4 | {\"step\": 2650, \"epoch\": 0, \"loss\": 1.0136, \"lr\": 0.0001843, \"tgt_tokens_per_s\": 30532, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":3912.861802654,"data":"big | {\"step\": 1200, \"epoch\": 0, \"loss\": 1.0093, \"lr\": 0.0001826, \"tgt_tokens_per_s\": 12919, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":3912.861985345,"data":"e8d4 | {\"step\": 2850, \"epoch\": 0, \"loss\": 1.0144, \"lr\": 0.0001777, \"tgt_tokens_per_s\": 30530, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":4212.862579319,"data":"big | {\"step\": 1300, \"epoch\": 0, \"loss\": 1.0083, \"lr\": 0.0001754, \"tgt_tokens_per_s\": 13041, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":4212.862632803,"data":"e8d4 | {\"step\": 3100, \"epoch\": 0, \"loss\": 1.0122, \"lr\": 0.0001704, \"tgt_tokens_per_s\": 30732, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":4512.863117772,"data":"big | {\"step\": 1400, \"epoch\": 0, \"loss\": 1.0088, \"lr\": 0.000169, \"tgt_tokens_per_s\": 12896, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":4512.86332496,"data":"e8d4 | {\"step\": 3350, \"epoch\": 0, \"loss\": 1.0138, \"lr\": 0.0001639, \"tgt_tokens_per_s\": 30548, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":4812.86405675,"data":"big | {\"step\": 1500, \"epoch\": 0, \"loss\": 1.0093, \"lr\": 0.0001633, \"tgt_tokens_per_s\": 12978, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":4812.864125885,"data":"e8d4 | {\"step\": 3550, \"epoch\": 0, \"loss\": 1.0134, \"lr\": 0.0001592, \"tgt_tokens_per_s\": 30499, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":5112.865047102,"data":"big | {\"step\": 1600, \"epoch\": 0, \"loss\": 1.0101, \"lr\": 0.0001581, \"tgt_tokens_per_s\": 12835, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":5112.865091715,"data":"e8d4 | {\"step\": 3800, \"epoch\": 0, \"loss\": 1.0131, \"lr\": 0.0001539, \"tgt_tokens_per_s\": 30209, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":5412.86581047,"data":"big | {\"step\": 1700, \"epoch\": 0, \"loss\": 1.009, \"lr\": 0.0001534, \"tgt_tokens_per_s\": 13026, \"max_mem_gb\": 9.5}\n"}
+,{"stream_name":"stdout","time":5412.865855422,"data":"e8d4 | {\"step\": 4050, \"epoch\": 0, \"loss\": 1.0143, \"lr\": 0.0001491, \"tgt_tokens_per_s\": 30519, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":5712.868194647,"data":"big | {\"step\": 1800, \"epoch\": 0, \"loss\": 1.0111, \"lr\": 0.0001491, \"tgt_tokens_per_s\": 12865, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":5712.868235289,"data":"e8d4 | {\"step\": 4250, \"epoch\": 0, \"loss\": 1.0136, \"lr\": 0.0001455, \"tgt_tokens_per_s\": 30394, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":6012.868131685,"data":"big | {\"step\": 1900, \"epoch\": 0, \"loss\": 1.0083, \"lr\": 0.0001451, \"tgt_tokens_per_s\": 13162, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":6012.868287925,"data":"e8d4 | {\"step\": 4500, \"epoch\": 0, \"loss\": 1.0148, \"lr\": 0.0001414, \"tgt_tokens_per_s\": 30217, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":6312.86911341,"data":"big | {\"step\": 2000, \"epoch\": 0, \"loss\": 1.0092, \"lr\": 0.0001414, \"tgt_tokens_per_s\": 12846, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":6312.86916059,"data":"e8d4 | {\"step\": 4700, \"epoch\": 0, \"loss\": 1.0133, \"lr\": 0.0001384, \"tgt_tokens_per_s\": 30083, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":6612.870066332,"data":"big | {\"step\": 2100, \"epoch\": 0, \"loss\": 1.009, \"lr\": 0.000138, \"tgt_tokens_per_s\": 13043, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":6612.870112338,"data":"e8d4 | {\"step\": 4950, \"epoch\": 0, \"loss\": 1.0136, \"lr\": 0.0001348, \"tgt_tokens_per_s\": 30263, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":6912.870560431,"data":"big | {\"step\": 2200, \"epoch\": 0, \"loss\": 1.0085, \"lr\": 0.0001348, \"tgt_tokens_per_s\": 12764, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":6912.870679723,"data":"e8d4 | {\"step\": 5150, \"epoch\": 0, \"loss\": 1.0129, \"lr\": 0.0001322, \"tgt_tokens_per_s\": 30127, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":7212.871439287,"data":"big | {\"step\": 2300, \"epoch\": 0, \"loss\": 1.0087, \"lr\": 0.0001319, \"tgt_tokens_per_s\": 13032, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":7212.871614406,"data":"e8d4 | {\"step\": 5400, \"epoch\": 0, \"loss\": 1.0125, \"lr\": 0.0001291, \"tgt_tokens_per_s\": 30610, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":7512.872256221,"data":"big | {\"step\": 2400, \"epoch\": 0, \"loss\": 1.0074, \"lr\": 0.0001291, \"tgt_tokens_per_s\": 12788, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":7512.872438636,"data":"e8d4 | {\"step\": 5650, \"epoch\": 0, \"loss\": 1.013, \"lr\": 0.0001262, \"tgt_tokens_per_s\": 30205, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":7812.873198309,"data":"big |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":7812.87333164,"data":"e8d4 | {\"step\": 5850, \"epoch\": 0, \"loss\": 1.0139, \"lr\": 0.000124, \"tgt_tokens_per_s\": 30315, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":8112.874016433,"data":"big | {\"step\": 2600, \"epoch\": 0, \"loss\": 1.0084, \"lr\": 0.000124, \"tgt_tokens_per_s\": 12846, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":8112.874182765,"data":"e8d4 | {\"step\": 6100, \"epoch\": 0, \"loss\": 1.013, \"lr\": 0.0001215, \"tgt_tokens_per_s\": 30242, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":8412.875036918,"data":"big | {\"step\": 2700, \"epoch\": 0, \"loss\": 1.0083, \"lr\": 0.0001217, \"tgt_tokens_per_s\": 12941, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":8412.875085873,"data":"e8d4 | {\"step\": 6300, \"epoch\": 0, \"loss\": 1.0119, \"lr\": 0.0001195, \"tgt_tokens_per_s\": 30420, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":8712.875509839,"data":"big | {\"step\": 2800, \"epoch\": 0, \"loss\": 1.0078, \"lr\": 0.0001195, \"tgt_tokens_per_s\": 12795, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":8712.875676109,"data":"e8d4 | {\"step\": 6550, \"epoch\": 0, \"loss\": 1.0115, \"lr\": 0.0001172, \"tgt_tokens_per_s\": 30193, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":9012.876418501,"data":"big | {\"step\": 2900, \"epoch\": 0, \"loss\": 1.0084, \"lr\": 0.0001174, \"tgt_tokens_per_s\": 12948, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":9012.876572761,"data":"e8d4 | {\"step\": 6800, \"epoch\": 0, \"loss\": 1.0135, \"lr\": 0.000115, \"tgt_tokens_per_s\": 29804, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":9312.877585389,"data":"big | {\"step\": 3000, \"epoch\": 0, \"loss\": 1.0076, \"lr\": 0.0001155, \"tgt_tokens_per_s\": 12873, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":9312.877790763,"data":"e8d4 | {\"step\": 7000, \"epoch\": 0, \"loss\": 1.0134, \"lr\": 0.0001134, \"tgt_tokens_per_s\": 29947, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":9612.878587833,"data":"big | {\"step\": 3100, \"epoch\": 0, \"loss\": 1.0083, \"lr\": 0.0001136, \"tgt_tokens_per_s\": 13033, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":9612.878772393,"data":"e8d4 | {\"step\": 7250, \"epoch\": 0, \"loss\": 1.0122, \"lr\": 0.0001114, \"tgt_tokens_per_s\": 30315, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":9912.87958972,"data":"big | {\"step\": 3200, \"epoch\": 0, \"loss\": 1.0078, \"lr\": 0.0001118, \"tgt_tokens_per_s\": 12816, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":9912.879669928,"data":"e8d4 | {\"step\": 7450, \"epoch\": 0, \"loss\": 1.0118, \"lr\": 0.0001099, \"tgt_tokens_per_s\": 30395, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":10212.880424919,"data":"big | {\"step\": 3300, \"epoch\": 0, \"loss\": 1.0079, \"lr\": 0.0001101, \"tgt_tokens_per_s\": 13010, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":10212.880790998,"data":"e8d4 | {\"step\": 7700, \"epoch\": 0, \"loss\": 1.0109, \"lr\": 0.0001081, \"tgt_tokens_per_s\": 30407, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":10512.881316946,"data":"big | {\"step\": 3400, \"epoch\": 0, \"loss\": 1.0078, \"lr\": 0.0001085, \"tgt_tokens_per_s\": 12874, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":10512.88152698,"data":"e8d4 | {\"step\": 7950, \"epoch\": 0, \"loss\": 1.0124, \"lr\": 0.0001064, \"tgt_tokens_per_s\": 30244, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":10812.88303849,"data":"big | {\"step\": 3500, \"epoch\": 0, \"loss\": 1.0069, \"lr\": 0.0001069, \"tgt_tokens_per_s\": 13000, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":10812.884184783,"data":"e8d4 | {\"step\": 8150, \"epoch\": 0, \"loss\": 1.0124, \"lr\": 0.0001051, \"tgt_tokens_per_s\": 30264, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":11112.885165095,"data":"big | {\"step\": 3600, \"epoch\": 0, \"loss\": 1.0077, \"lr\": 0.0001054, \"tgt_tokens_per_s\": 12807, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":11112.885310578,"data":"e8d4 | {\"step\": 8400, \"epoch\": 0, \"loss\": 1.0114, \"lr\": 0.0001035, \"tgt_tokens_per_s\": 30233, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":11412.885887719,"data":"big | {\"step\": 3700, \"epoch\": 0, \"loss\": 1.0064, \"lr\": 0.000104, \"tgt_tokens_per_s\": 13001, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":11412.886132863,"data":"e8d4 | {\"step\": 8600, \"epoch\": 0, \"loss\": 1.0111, \"lr\": 0.0001023, \"tgt_tokens_per_s\": 30473, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":11712.886728758,"data":"big | {\"step\": 3800, \"epoch\": 0, \"loss\": 1.0075, \"lr\": 0.0001026, \"tgt_tokens_per_s\": 12767, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":11712.886893315,"data":"e8d4 | {\"step\": 8850, \"epoch\": 0, \"loss\": 1.012, \"lr\": 0.0001008, \"tgt_tokens_per_s\": 30170, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":12012.887730946,"data":"big | {\"step\": 3900, \"epoch\": 0, \"loss\": 1.0078, \"lr\": 0.0001013, \"tgt_tokens_per_s\": 12990, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":12012.887925482,"data":"e8d4 | {\"step\": 9050, \"epoch\": 0, \"loss\": 1.0114, \"lr\": 9.97e-05, \"tgt_tokens_per_s\": 30238, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":12312.888554355,"data":"big | {\"step\": 4000, \"epoch\": 0, \"loss\": 1.0074, \"lr\": 0.0001, \"tgt_tokens_per_s\": 12808, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":12312.888882801,"data":"e8d4 | {\"step\": 9300, \"epoch\": 0, \"loss\": 1.0112, \"lr\": 9.84e-05, \"tgt_tokens_per_s\": 30220, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":12612.889724076,"data":"big | {\"step\": 4100, \"epoch\": 0, \"loss\": 1.0076, \"lr\": 9.88e-05, \"tgt_tokens_per_s\": 12990, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":12612.889785458,"data":"e8d4 | {\"step\": 9550, \"epoch\": 0, \"loss\": 1.0123, \"lr\": 9.71e-05, \"tgt_tokens_per_s\": 29920, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":12912.890687378,"data":"big | {\"step\": 4200, \"epoch\": 0, \"loss\": 1.0072, \"lr\": 9.76e-05, \"tgt_tokens_per_s\": 12834, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":12912.890978263,"data":"e8d4 | {\"step\": 9750, \"epoch\": 0, \"loss\": 1.0112, \"lr\": 9.61e-05, \"tgt_tokens_per_s\": 30043, \"max_mem_gb\": 8.0}\n"}
+,{"stream_name":"stdout","time":13212.891741187,"data":"big | {\"step\": 4300, \"epoch\": 0, \"loss\": 1.0077, \"lr\": 9.64e-05, \"tgt_tokens_per_s\": 12950, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":13212.891977574,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":13512.892717155,"data":"big | {\"step\": 4400, \"epoch\": 0, \"loss\": 1.0069, \"lr\": 9.53e-05, \"tgt_tokens_per_s\": 12810, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":13512.892910746,"data":"e8d4 | {\"step\": 10200, \"epoch\": 0, \"loss\": 1.0116, \"lr\": 9.39e-05, \"tgt_tokens_per_s\": 30151, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":13812.893754255,"data":"big | {\"step\": 4450, \"epoch\": 0, \"loss\": 1.0068, \"lr\": 9.48e-05, \"tgt_tokens_per_s\": 13001, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":13812.894056448,"data":"e8d4 | {\"step\": 10450, \"epoch\": 0, \"loss\": 1.0126, \"lr\": 9.28e-05, \"tgt_tokens_per_s\": 29933, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":14112.895004088,"data":"big | {\"step\": 4550, \"epoch\": 0, \"loss\": 1.007, \"lr\": 9.38e-05, \"tgt_tokens_per_s\": 12995, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":14112.895302023,"data":"e8d4 | {\"step\": 10650, \"epoch\": 0, \"loss\": 1.011, \"lr\": 9.19e-05, \"tgt_tokens_per_s\": 30057, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":14412.896047582,"data":"big | {\"step\": 4650, \"epoch\": 0, \"loss\": 1.0073, \"lr\": 9.27e-05, \"tgt_tokens_per_s\": 12957, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":14412.896391769,"data":"e8d4 | {\"step\": 10900, \"epoch\": 0, \"loss\": 1.0118, \"lr\": 9.09e-05, \"tgt_tokens_per_s\": 30043, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":14712.897149737,"data":"big | {\"step\": 4750, \"epoch\": 0, \"loss\": 1.0058, \"lr\": 9.18e-05, \"tgt_tokens_per_s\": 12969, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":14712.897399469,"data":"e8d4 | {\"step\": 11150, \"epoch\": 0, \"loss\": 1.011, \"lr\": 8.98e-05, \"tgt_tokens_per_s\": 30110, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":15012.898547373,"data":"big | {\"step\": 4850, \"epoch\": 0, \"loss\": 1.0074, \"lr\": 9.08e-05, \"tgt_tokens_per_s\": 12983, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":15012.898618408,"data":"e8d4 | {\"step\": 11350, \"epoch\": 0, \"loss\": 1.0107, \"lr\": 8.9e-05, \"tgt_tokens_per_s\": 30410, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":15312.899080539,"data":"big | {\"step\": 4950, \"epoch\": 0, \"loss\": 1.0075, \"lr\": 8.99e-05, \"tgt_tokens_per_s\": 13017, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":15312.899498754,"data":"e8d4 | {\"step\": 11600, \"epoch\": 0, \"loss\": 1.0109, \"lr\": 8.81e-05, \"tgt_tokens_per_s\": 29998, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":15612.900446922,"data":"big | {\"step\": 5050, \"epoch\": 0, \"loss\": 1.0077, \"lr\": 8.9e-05, \"tgt_tokens_per_s\": 12951, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":15612.900523486,"data":"e8d4 | {\"step\": 11800, \"epoch\": 0, \"loss\": 1.0101, \"lr\": 8.73e-05, \"tgt_tokens_per_s\": 30230, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":15912.901295506,"data":"big | {\"step\": 5150, \"epoch\": 0, \"loss\": 1.0074, \"lr\": 8.81e-05, \"tgt_tokens_per_s\": 12922, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":15912.901660267,"data":"e8d4 | {\"step\": 12050, \"epoch\": 0, \"loss\": 1.0114, \"lr\": 8.64e-05, \"tgt_tokens_per_s\": 30174, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":16212.902557976,"data":"big | {\"step\": 5250, \"epoch\": 0, \"loss\": 1.0074, \"lr\": 8.73e-05, \"tgt_tokens_per_s\": 12932, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":16212.902829658,"data":"e8d4 | {\"step\": 12250, \"epoch\": 0, \"loss\": 1.0134, \"lr\": 8.57e-05, \"tgt_tokens_per_s\": 29912, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":16512.903944409,"data":"big | {\"step\": 5350, \"epoch\": 0, \"loss\": 1.0073, \"lr\": 8.65e-05, \"tgt_tokens_per_s\": 12989, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":16512.904346506,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":16812.905816691,"data":"big | {\"step\": 5450, \"epoch\": 0, \"loss\": 1.0063, \"lr\": 8.57e-05, \"tgt_tokens_per_s\": 12993, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":16812.905885018,"data":"e8d4 | {\"step\": 12750, \"epoch\": 0, \"loss\": 1.0106, \"lr\": 8.4e-05, \"tgt_tokens_per_s\": 30250, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":17112.906423248,"data":"big | {\"step\": 5550, \"epoch\": 0, \"loss\": 1.0064, \"lr\": 8.49e-05, \"tgt_tokens_per_s\": 12908, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":17112.906778674,"data":"e8d4 | {\"step\": 12950, \"epoch\": 0, \"loss\": 1.0105, \"lr\": 8.34e-05, \"tgt_tokens_per_s\": 30109, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":17412.907479691,"data":"big | {\"step\": 5650, \"epoch\": 0, \"loss\": 1.0068, \"lr\": 8.41e-05, \"tgt_tokens_per_s\": 12991, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":17412.907906222,"data":"e8d4 | {\"step\": 13200, \"epoch\": 0, \"loss\": 1.0097, \"lr\": 8.26e-05, \"tgt_tokens_per_s\": 30194, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":17712.908706734,"data":"big | {\"step\": 5750, \"epoch\": 0, \"loss\": 1.0071, \"lr\": 8.34e-05, \"tgt_tokens_per_s\": 13047, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":17712.908987074,"data":"e8d4 | {\"step\": 13400, \"epoch\": 0, \"loss\": 1.011, \"lr\": 8.2e-05, \"tgt_tokens_per_s\": 30168, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":18012.909731866,"data":"big | {\"step\": 5850, \"epoch\": 0, \"loss\": 1.0062, \"lr\": 8.27e-05, \"tgt_tokens_per_s\": 12962, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":18012.910127848,"data":"e8d4 | {\"step\": 13650, \"epoch\": 0, \"loss\": 1.0101, \"lr\": 8.12e-05, \"tgt_tokens_per_s\": 30028, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":18312.911119896,"data":"big | {\"step\": 5950, \"epoch\": 0, \"loss\": 1.0068, \"lr\": 8.2e-05, \"tgt_tokens_per_s\": 13010, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":18312.911156081,"data":"e8d4 | {\"step\": 13850, \"epoch\": 0, \"loss\": 1.0108, \"lr\": 8.06e-05, \"tgt_tokens_per_s\": 30132, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":18612.911729351,"data":"big | {\"step\": 6050, \"epoch\": 0, \"loss\": 1.0068, \"lr\": 8.13e-05, \"tgt_tokens_per_s\": 12978, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":18612.912124392,"data":"e8d4 | {\"step\": 14100, \"epoch\": 0, \"loss\": 1.0101, \"lr\": 7.99e-05, \"tgt_tokens_per_s\": 30106, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":18912.913202556,"data":"big | {\"step\": 6150, \"epoch\": 0, \"loss\": 1.007, \"lr\": 8.06e-05, \"tgt_tokens_per_s\": 12953, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":18912.913265826,"data":"e8d4 | {\"step\": 14350, \"epoch\": 0, \"loss\": 1.0128, \"lr\": 7.92e-05, \"tgt_tokens_per_s\": 30015, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":19212.913876955,"data":"big | {\"step\": 6250, \"epoch\": 0, \"loss\": 1.0065, \"lr\": 8e-05, \"tgt_tokens_per_s\": 12873, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":19212.914052885,"data":"e8d4 | {\"step\": 14550, \"epoch\": 0, \"loss\": 1.0107, \"lr\": 7.86e-05, \"tgt_tokens_per_s\": 30048, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":19512.914796419,"data":"big | {\"step\": 6350, \"epoch\": 0, \"loss\": 1.0067, \"lr\": 7.94e-05, \"tgt_tokens_per_s\": 12734, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":19512.915086877,"data":"e8d4 | {\"step\": 14800, \"epoch\": 0, \"loss\": 1.0108, \"lr\": 7.8e-05, \"tgt_tokens_per_s\": 29918, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":19812.91591642,"data":"big | {\"step\": 6450, \"epoch\": 0, \"loss\": 1.0063, \"lr\": 7.87e-05, \"tgt_tokens_per_s\": 12981, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":19812.916411286,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":20112.917627834,"data":"big | {\"step\": 6550, \"epoch\": 0, \"loss\": 1.0068, \"lr\": 7.81e-05, \"tgt_tokens_per_s\": 12732, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":20112.918021142,"data":"e8d4 | {\"step\": 15250, \"epoch\": 0, \"loss\": 1.0113, \"lr\": 7.68e-05, \"tgt_tokens_per_s\": 30042, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":20412.918828782,"data":"big | {\"step\": 6650, \"epoch\": 0, \"loss\": 1.0066, \"lr\": 7.76e-05, \"tgt_tokens_per_s\": 12917, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":20412.919109998,"data":"e8d4 | {\"step\": 15450, \"epoch\": 0, \"loss\": 1.0101, \"lr\": 7.63e-05, \"tgt_tokens_per_s\": 30220, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":20712.920012673,"data":"big | {\"step\": 6750, \"epoch\": 0, \"loss\": 1.0067, \"lr\": 7.7e-05, \"tgt_tokens_per_s\": 12759, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":20712.920248453,"data":"e8d4 | {\"step\": 15700, \"epoch\": 0, \"loss\": 1.0097, \"lr\": 7.57e-05, \"tgt_tokens_per_s\": 30266, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":21012.921047079,"data":"big | {\"step\": 6850, \"epoch\": 0, \"loss\": 1.0061, \"lr\": 7.64e-05, \"tgt_tokens_per_s\": 12929, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":21012.921373093,"data":"e8d4 | {\"step\": 15900, \"epoch\": 0, \"loss\": 1.011, \"lr\": 7.52e-05, \"tgt_tokens_per_s\": 30153, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":21312.922481049,"data":"big | {\"step\": 6950, \"epoch\": 0, \"loss\": 1.0051, \"lr\": 7.59e-05, \"tgt_tokens_per_s\": 12775, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":21312.922524676,"data":"e8d4 | {\"step\": 16150, \"epoch\": 0, \"loss\": 1.0105, \"lr\": 7.47e-05, \"tgt_tokens_per_s\": 30009, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":21612.923817651,"data":"big | {\"step\": 7050, \"epoch\": 0, \"loss\": 1.007, \"lr\": 7.53e-05, \"tgt_tokens_per_s\": 12933, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":21612.923858321,"data":"e8d4 | {\"step\": 16400, \"epoch\": 0, \"loss\": 1.0093, \"lr\": 7.41e-05, \"tgt_tokens_per_s\": 30395, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":21912.924533722,"data":"big | {\"step\": 7100, \"epoch\": 0, \"loss\": 1.0064, \"lr\": 7.51e-05, \"tgt_tokens_per_s\": 12888, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":21912.925034246,"data":"e8d4 | {\"step\": 16600, \"epoch\": 0, \"loss\": 1.0113, \"lr\": 7.36e-05, \"tgt_tokens_per_s\": 30065, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":22212.925705119,"data":"big | {\"step\": 7200, \"epoch\": 0, \"loss\": 1.0071, \"lr\": 7.45e-05, \"tgt_tokens_per_s\": 12971, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":22212.926102067,"data":"e8d4 | {\"step\": 16850, \"epoch\": 0, \"loss\": 1.0099, \"lr\": 7.31e-05, \"tgt_tokens_per_s\": 30050, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":22512.92731931,"data":"big | {\"step\": 7300, \"epoch\": 0, \"loss\": 1.0062, \"lr\": 7.4e-05, \"tgt_tokens_per_s\": 12955, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":22512.927376709,"data":"e8d4 | {\"step\": 17050, \"epoch\": 0, \"loss\": 1.0106, \"lr\": 7.27e-05, \"tgt_tokens_per_s\": 30082, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":22812.928118877,"data":"big | {\"step\": 7400, \"epoch\": 0, \"loss\": 1.0063, \"lr\": 7.35e-05, \"tgt_tokens_per_s\": 12919, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":22812.928590657,"data":"e8d4 | {\"step\": 17300, \"epoch\": 0, \"loss\": 1.0112, \"lr\": 7.21e-05, \"tgt_tokens_per_s\": 30363, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":23112.929407153,"data":"big |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":23112.929825881,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":23412.930543842,"data":"big | {\"step\": 7600, \"epoch\": 0, \"loss\": 1.0074, \"lr\": 7.25e-05, \"tgt_tokens_per_s\": 12903, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":23412.930902219,"data":"e8d4 | {\"step\": 17750, \"epoch\": 0, \"loss\": 1.0116, \"lr\": 7.12e-05, \"tgt_tokens_per_s\": 29930, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":23712.932523879,"data":"big | {\"step\": 7700, \"epoch\": 0, \"loss\": 1.0069, \"lr\": 7.21e-05, \"tgt_tokens_per_s\": 12920, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":23712.932575008,"data":"e8d4 | {\"step\": 18000, \"epoch\": 0, \"loss\": 1.0102, \"lr\": 7.07e-05, \"tgt_tokens_per_s\": 29906, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":24012.933286889,"data":"big | {\"step\": 7800, \"epoch\": 0, \"loss\": 1.006, \"lr\": 7.16e-05, \"tgt_tokens_per_s\": 12945, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":24012.933695792,"data":"e8d4 | {\"step\": 18200, \"epoch\": 1, \"loss\": 1.0101, \"lr\": 7.03e-05, \"tgt_tokens_per_s\": 30103, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":24312.934483265,"data":"big | {\"step\": 7900, \"epoch\": 0, \"loss\": 1.0063, \"lr\": 7.12e-05, \"tgt_tokens_per_s\": 12895, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":24312.934910809,"data":"e8d4 | {\"step\": 18450, \"epoch\": 1, \"loss\": 1.0096, \"lr\": 6.98e-05, \"tgt_tokens_per_s\": 29872, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":24612.936295757,"data":"big | {\"step\": 8000, \"epoch\": 0, \"loss\": 1.0058, \"lr\": 7.07e-05, \"tgt_tokens_per_s\": 12980, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":24612.936337365,"data":"e8d4 | {\"step\": 18650, \"epoch\": 1, \"loss\": 1.009, \"lr\": 6.95e-05, \"tgt_tokens_per_s\": 30033, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":24912.936960789,"data":"big | {\"step\": 8100, \"epoch\": 0, \"loss\": 1.0073, \"lr\": 7.03e-05, \"tgt_tokens_per_s\": 12898, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":24912.937314054,"data":"e8d4 | {\"step\": 18900, \"epoch\": 1, \"loss\": 1.0091, \"lr\": 6.9e-05, \"tgt_tokens_per_s\": 29957, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":25212.938073734,"data":"big | {\"step\": 8200, \"epoch\": 0, \"loss\": 1.0066, \"lr\": 6.98e-05, \"tgt_tokens_per_s\": 12869, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":25212.938491424,"data":"e8d4 | {\"step\": 19100, \"epoch\": 1, \"loss\": 1.0093, \"lr\": 6.86e-05, \"tgt_tokens_per_s\": 30398, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":25512.939542666,"data":"big | {\"step\": 8300, \"epoch\": 0, \"loss\": 1.0064, \"lr\": 6.94e-05, \"tgt_tokens_per_s\": 12865, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":25512.939581346,"data":"e8d4 | {\"step\": 19350, \"epoch\": 1, \"loss\": 1.0077, \"lr\": 6.82e-05, \"tgt_tokens_per_s\": 30473, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":25812.940234239,"data":"big | {\"step\": 8400, \"epoch\": 0, \"loss\": 1.0062, \"lr\": 6.9e-05, \"tgt_tokens_per_s\": 12920, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":25812.940574762,"data":"e8d4 | {\"step\": 19600, \"epoch\": 1, \"loss\": 1.0094, \"lr\": 6.78e-05, \"tgt_tokens_per_s\": 30163, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":26112.941522275,"data":"big | {\"step\": 8500, \"epoch\": 0, \"loss\": 1.0073, \"lr\": 6.86e-05, \"tgt_tokens_per_s\": 12886, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":26112.941879383,"data":"e8d4 | {\"step\": 19800, \"epoch\": 1, \"loss\": 1.0103, \"lr\": 6.74e-05, \"tgt_tokens_per_s\": 29830, \"max_mem_gb\": 8.2}\n"}
+,{"stream_name":"stdout","time":26342.505496312,"data":"EXIT e8d4 0\n"}
+,{"stream_name":"stdout","time":26412.942645714,"data":"big | {\"step\": 8600, \"epoch\": 0, \"loss\": 1.0065, \"lr\": 6.82e-05, \"tgt_tokens_per_s\": 12912, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":26412.943221408,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":26412.943584914,"data":"base | \n"}
+,{"stream_name":"stdout","time":26712.944500935,"data":"big | {\"step\": 8700, \"epoch\": 0, \"loss\": 1.006, \"lr\": 6.78e-05, \"tgt_tokens_per_s\": 12843, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":26712.944969328,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":26712.945083304,"data":"base | {\"step\": 100, \"epoch\": 0, \"loss\": 1.01, \"lr\": 3e-05, \"tgt_tokens_per_s\": 28964, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":27012.945985671,"data":"big | {\"step\": 8800, \"epoch\": 0, \"loss\": 1.0055, \"lr\": 6.74e-05, \"tgt_tokens_per_s\": 12934, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":27012.946365741,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":27012.946585271,"data":"base | {\"step\": 350, \"epoch\": 0, \"loss\": 1.0105, \"lr\": 0.000105, \"tgt_tokens_per_s\": 28872, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":27312.947338759,"data":"big | {\"step\": 8900, \"epoch\": 0, \"loss\": 1.0064, \"lr\": 6.7e-05, \"tgt_tokens_per_s\": 12916, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":27312.947888517,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":27312.948028603,"data":"base | {\"step\": 550, \"epoch\": 0, \"loss\": 1.014, \"lr\": 0.000165, \"tgt_tokens_per_s\": 28868, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":27612.948778824,"data":"big | {\"step\": 9000, \"epoch\": 0, \"loss\": 1.0077, \"lr\": 6.67e-05, \"tgt_tokens_per_s\": 12944, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":27612.949082027,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":27612.949206279,"data":"base | {\"step\": 750, \"epoch\": 0, \"loss\": 1.012, \"lr\": 0.000225, \"tgt_tokens_per_s\": 28995, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":27912.949978844,"data":"big | {\"step\": 9100, \"epoch\": 0, \"loss\": 1.0055, \"lr\": 6.63e-05, \"tgt_tokens_per_s\": 12929, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":27912.950324286,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":27912.950452224,"data":"base | {\"step\": 1000, \"epoch\": 0, \"loss\": 1.0143, \"lr\": 0.0003, \"tgt_tokens_per_s\": 28987, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":28212.951274969,"data":"big | {\"step\": 9200, \"epoch\": 0, \"loss\": 1.0057, \"lr\": 6.59e-05, \"tgt_tokens_per_s\": 12899, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":28212.951724814,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":28212.951910495,"data":"base | {\"step\": 1200, \"epoch\": 0, \"loss\": 1.0149, \"lr\": 0.0002739, \"tgt_tokens_per_s\": 29035, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":28512.952720934,"data":"big | {\"step\": 9250, \"epoch\": 0, \"loss\": 1.0064, \"lr\": 6.58e-05, \"tgt_tokens_per_s\": 12869, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":28512.953038369,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":28512.953208977,"data":"base | {\"step\": 1450, \"epoch\": 0, \"loss\": 1.0138, \"lr\": 0.0002491, \"tgt_tokens_per_s\": 28952, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":28812.953908465,"data":"big | {\"step\": 9350, \"epoch\": 0, \"loss\": 1.007, \"lr\": 6.54e-05, \"tgt_tokens_per_s\": 12722, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":28812.954267012,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":28812.954389634,"data":"base | {\"step\": 1650, \"epoch\": 0, \"loss\": 1.0143, \"lr\": 0.0002335, \"tgt_tokens_per_s\": 28865, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":29112.955559152,"data":"big | {\"step\": 9450, \"epoch\": 0, \"loss\": 1.0066, \"lr\": 6.51e-05, \"tgt_tokens_per_s\": 12821, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":29112.955935619,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":29112.955957416,"data":"base | {\"step\": 1850, \"epoch\": 0, \"loss\": 1.0159, \"lr\": 0.0002206, \"tgt_tokens_per_s\": 28643, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":29412.957369324,"data":"big | {\"step\": 9550, \"epoch\": 0, \"loss\": 1.0067, \"lr\": 6.47e-05, \"tgt_tokens_per_s\": 12911, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":29412.957417329,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":29412.957429458,"data":"base | {\"step\": 2100, \"epoch\": 0, \"loss\": 1.0161, \"lr\": 0.000207, \"tgt_tokens_per_s\": 28671, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":29712.958606438,"data":"big | {\"step\": 9650, \"epoch\": 0, \"loss\": 1.0056, \"lr\": 6.44e-05, \"tgt_tokens_per_s\": 12867, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":29712.958651398,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":29712.958662547,"data":"base | {\"step\": 2300, \"epoch\": 0, \"loss\": 1.0129, \"lr\": 0.0001978, \"tgt_tokens_per_s\": 28793, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":30012.960052413,"data":"big | {\"step\": 9750, \"epoch\": 0, \"loss\": 1.006, \"lr\": 6.41e-05, \"tgt_tokens_per_s\": 12875, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":30012.960119535,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":30012.960133813,"data":"base |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":30312.961518639,"data":"big | {\"step\": 9850, \"epoch\": 0, \"loss\": 1.0057, \"lr\": 6.37e-05, \"tgt_tokens_per_s\": 12978, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":30312.961584268,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":30312.961596024,"data":"base | {\"step\": 2750, \"epoch\": 0, \"loss\": 1.0125, \"lr\": 0.0001809, \"tgt_tokens_per_s\": 28917, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":30612.962050825,"data":"big | {\"step\": 9950, \"epoch\": 0, \"loss\": 1.0051, \"lr\": 6.34e-05, \"tgt_tokens_per_s\": 12903, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":30612.962285412,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":30612.962377895,"data":"base | {\"step\": 2950, \"epoch\": 0, \"loss\": 1.0117, \"lr\": 0.0001747, \"tgt_tokens_per_s\": 28992, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":30912.963514791,"data":"big | {\"step\": 10050, \"epoch\": 0, \"loss\": 1.0068, \"lr\": 6.31e-05, \"tgt_tokens_per_s\": 12823, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":30912.963618681,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":30912.963660537,"data":"base | {\"step\": 3150, \"epoch\": 0, \"loss\": 1.012, \"lr\": 0.000169, \"tgt_tokens_per_s\": 28903, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":31212.964350867,"data":"big | {\"step\": 10150, \"epoch\": 0, \"loss\": 1.0061, \"lr\": 6.28e-05, \"tgt_tokens_per_s\": 12845, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":31212.964680378,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":31212.965,"data":"base | {\"step\": 3400, \"epoch\": 0, \"loss\": 1.0131, \"lr\": 0.0001627, \"tgt_tokens_per_s\": 29043, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":31512.966055187,"data":"big | {\"step\": 10250, \"epoch\": 0, \"loss\": 1.0059, \"lr\": 6.25e-05, \"tgt_tokens_per_s\": 12886, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":31512.966500649,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":31512.966609699,"data":"base | {\"step\": 3600, \"epoch\": 0, \"loss\": 1.0127, \"lr\": 0.0001581, \"tgt_tokens_per_s\": 28671, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":31812.967657187,"data":"big | {\"step\": 10350, \"epoch\": 0, \"loss\": 1.0052, \"lr\": 6.22e-05, \"tgt_tokens_per_s\": 12841, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":31812.96815313,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":31812.968803861,"data":"base | {\"step\": 3850, \"epoch\": 0, \"loss\": 1.0127, \"lr\": 0.0001529, \"tgt_tokens_per_s\": 28938, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":32112.969642092,"data":"big | {\"step\": 10450, \"epoch\": 0, \"loss\": 1.0049, \"lr\": 6.19e-05, \"tgt_tokens_per_s\": 12959, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":32112.970042952,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":32112.970166624,"data":"base | {\"step\": 4050, \"epoch\": 0, \"loss\": 1.0127, \"lr\": 0.0001491, \"tgt_tokens_per_s\": 28734, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":32412.971036589,"data":"big | {\"step\": 10550, \"epoch\": 0, \"loss\": 1.0057, \"lr\": 6.16e-05, \"tgt_tokens_per_s\": 12844, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":32412.971585962,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":32412.971719775,"data":"base | {\"step\": 4250, \"epoch\": 0, \"loss\": 1.0124, \"lr\": 0.0001455, \"tgt_tokens_per_s\": 28958, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":32712.972356882,"data":"big | {\"step\": 10650, \"epoch\": 0, \"loss\": 1.0065, \"lr\": 6.13e-05, \"tgt_tokens_per_s\": 12848, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":32712.972824344,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":32712.973109559,"data":"base | {\"step\": 4500, \"epoch\": 0, \"loss\": 1.0123, \"lr\": 0.0001414, \"tgt_tokens_per_s\": 28468, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":33012.973934638,"data":"big | {\"step\": 10750, \"epoch\": 0, \"loss\": 1.0068, \"lr\": 6.1e-05, \"tgt_tokens_per_s\": 12852, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":33012.974369532,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":33012.974724397,"data":"base | {\"step\": 4700, \"epoch\": 0, \"loss\": 1.012, \"lr\": 0.0001384, \"tgt_tokens_per_s\": 28774, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":33312.975114855,"data":"big | {\"step\": 10850, \"epoch\": 0, \"loss\": 1.0058, \"lr\": 6.07e-05, \"tgt_tokens_per_s\": 12823, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":33312.975534527,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":33312.975730818,"data":"base | {\"step\": 4900, \"epoch\": 0, \"loss\": 1.0127, \"lr\": 0.0001355, \"tgt_tokens_per_s\": 28729, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":33612.976436931,"data":"big | {\"step\": 10950, \"epoch\": 0, \"loss\": 1.0066, \"lr\": 6.04e-05, \"tgt_tokens_per_s\": 12878, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":33612.9767507,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":33612.976919323,"data":"base | {\"step\": 5150, \"epoch\": 0, \"loss\": 1.0114, \"lr\": 0.0001322, \"tgt_tokens_per_s\": 28876, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":33912.977680385,"data":"big | {\"step\": 11050, \"epoch\": 0, \"loss\": 1.0056, \"lr\": 6.02e-05, \"tgt_tokens_per_s\": 12867, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":33912.978051125,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":33912.978191826,"data":"base | {\"step\": 5350, \"epoch\": 0, \"loss\": 1.0127, \"lr\": 0.0001297, \"tgt_tokens_per_s\": 28762, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":34212.979035699,"data":"big | {\"step\": 11100, \"epoch\": 0, \"loss\": 1.0063, \"lr\": 6e-05, \"tgt_tokens_per_s\": 12768, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":34212.979411492,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":34212.979622553,"data":"base | {\"step\": 5550, \"epoch\": 0, \"loss\": 1.0113, \"lr\": 0.0001273, \"tgt_tokens_per_s\": 28706, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":34512.981317567,"data":"big | {\"step\": 11200, \"epoch\": 0, \"loss\": 1.0059, \"lr\": 5.98e-05, \"tgt_tokens_per_s\": 12817, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":34512.981411409,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":34512.98144176,"data":"base | {\"step\": 5800, \"epoch\": 0, \"loss\": 1.0109, \"lr\": 0.0001246, \"tgt_tokens_per_s\": 28739, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":34812.982225148,"data":"big | {\"step\": 11300, \"epoch\": 0, \"loss\": 1.0058, \"lr\": 5.95e-05, \"tgt_tokens_per_s\": 12669, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":34812.982615734,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":34812.982830159,"data":"base | {\"step\": 6000, \"epoch\": 0, \"loss\": 1.0126, \"lr\": 0.0001225, \"tgt_tokens_per_s\": 28703, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":35112.983792771,"data":"big | {\"step\": 11400, \"epoch\": 0, \"loss\": 1.0048, \"lr\": 5.92e-05, \"tgt_tokens_per_s\": 12862, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":35112.984128641,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":35112.98426758,"data":"base | {\"step\": 6200, \"epoch\": 0, \"loss\": 1.0117, \"lr\": 0.0001205, \"tgt_tokens_per_s\": 28693, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":35412.985067648,"data":"big | {\"step\": 11500, \"epoch\": 0, \"loss\": 1.005, \"lr\": 5.9e-05, \"tgt_tokens_per_s\": 12677, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":35412.98541816,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":35412.985661311,"data":"base | {\"step\": 6450, \"epoch\": 0, \"loss\": 1.012, \"lr\": 0.0001181, \"tgt_tokens_per_s\": 28916, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":35712.986391506,"data":"big | {\"step\": 11600, \"epoch\": 0, \"loss\": 1.0047, \"lr\": 5.87e-05, \"tgt_tokens_per_s\": 12973, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":35712.986652874,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":35712.986933153,"data":"base | {\"step\": 6650, \"epoch\": 0, \"loss\": 1.0102, \"lr\": 0.0001163, \"tgt_tokens_per_s\": 28785, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":36012.987625633,"data":"big | {\"step\": 11700, \"epoch\": 0, \"loss\": 1.0052, \"lr\": 5.85e-05, \"tgt_tokens_per_s\": 12721, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":36012.987962695,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":36012.988222502,"data":"base | {\"step\": 6900, \"epoch\": 0, \"loss\": 1.0123, \"lr\": 0.0001142, \"tgt_tokens_per_s\": 28743, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":36312.989573032,"data":"big | {\"step\": 11800, \"epoch\": 0, \"loss\": 1.0049, \"lr\": 5.82e-05, \"tgt_tokens_per_s\": 12860, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":36312.989620631,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":36312.989774655,"data":"base | {\"step\": 7100, \"epoch\": 0, \"loss\": 1.0121, \"lr\": 0.0001126, \"tgt_tokens_per_s\": 28674, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":36612.990340415,"data":"big | {\"step\": 11900, \"epoch\": 0, \"loss\": 1.0055, \"lr\": 5.8e-05, \"tgt_tokens_per_s\": 12697, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":36612.990632493,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":36612.990839911,"data":"base | {\"step\": 7300, \"epoch\": 0, \"loss\": 1.0111, \"lr\": 0.000111, \"tgt_tokens_per_s\": 28702, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":36912.991676653,"data":"big | {\"step\": 12000, \"epoch\": 0, \"loss\": 1.0065, \"lr\": 5.77e-05, \"tgt_tokens_per_s\": 12852, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":36912.992173705,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":36912.992354551,"data":"base | {\"step\": 7550, \"epoch\": 0, \"loss\": 1.0105, \"lr\": 0.0001092, \"tgt_tokens_per_s\": 28754, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":37212.99319882,"data":"big | {\"step\": 12100, \"epoch\": 0, \"loss\": 1.007, \"lr\": 5.75e-05, \"tgt_tokens_per_s\": 12848, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":37212.993724435,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":37212.993909632,"data":"base | {\"step\": 7750, \"epoch\": 0, \"loss\": 1.0111, \"lr\": 0.0001078, \"tgt_tokens_per_s\": 28885, \"max_mem_gb\": 8.4}\n"}
+,{"stream_name":"stdout","time":37512.994827936,"data":"big | {\"step\": 12200, \"epoch\": 0, \"loss\": 1.0061, \"lr\": 5.73e-05, \"tgt_tokens_per_s\": 12775, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":37512.995342652,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":37512.995733376,"data":"base | {\"step\": 7950, \"epoch\": 0, \"loss\": 1.0129, \"lr\": 0.0001064, \"tgt_tokens_per_s\": 28413, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":37812.996678942,"data":"big | {\"step\": 12300, \"epoch\": 0, \"loss\": 1.0067, \"lr\": 5.7e-05, \"tgt_tokens_per_s\": 12845, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":37812.997090894,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":37812.997412264,"data":"base | {\"step\": 8200, \"epoch\": 0, \"loss\": 1.0119, \"lr\": 0.0001048, \"tgt_tokens_per_s\": 28768, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":38112.998666807,"data":"big | {\"step\": 12400, \"epoch\": 0, \"loss\": 1.0057, \"lr\": 5.68e-05, \"tgt_tokens_per_s\": 12773, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":38112.998814572,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":38112.999122767,"data":"base | {\"step\": 8400, \"epoch\": 0, \"loss\": 1.0102, \"lr\": 0.0001035, \"tgt_tokens_per_s\": 28640, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":38412.999961971,"data":"big |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":38413.000380037,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":38413.000639334,"data":"base | {\"step\": 8600, \"epoch\": 0, \"loss\": 1.0108, \"lr\": 0.0001023, \"tgt_tokens_per_s\": 28776, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":38713.00181903,"data":"big | {\"step\": 12600, \"epoch\": 0, \"loss\": 1.0058, \"lr\": 5.63e-05, \"tgt_tokens_per_s\": 12815, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":38713.002242263,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":38713.002533272,"data":"base | {\"step\": 8850, \"epoch\": 0, \"loss\": 1.0112, \"lr\": 0.0001008, \"tgt_tokens_per_s\": 28336, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":39013.003384368,"data":"big | {\"step\": 12700, \"epoch\": 0, \"loss\": 1.0056, \"lr\": 5.61e-05, \"tgt_tokens_per_s\": 12863, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":39013.003795499,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":39013.004016793,"data":"base | {\"step\": 9050, \"epoch\": 0, \"loss\": 1.0121, \"lr\": 9.97e-05, \"tgt_tokens_per_s\": 28611, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":39313.00482993,"data":"big | {\"step\": 12800, \"epoch\": 0, \"loss\": 1.0052, \"lr\": 5.59e-05, \"tgt_tokens_per_s\": 12889, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":39313.005245769,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":39313.005498343,"data":"base | {\"step\": 9250, \"epoch\": 0, \"loss\": 1.0099, \"lr\": 9.86e-05, \"tgt_tokens_per_s\": 28907, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":39613.006339266,"data":"big | {\"step\": 12850, \"epoch\": 0, \"loss\": 1.0056, \"lr\": 5.58e-05, \"tgt_tokens_per_s\": 12600, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":39613.006888026,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":39613.007150345,"data":"base | {\"step\": 9500, \"epoch\": 0, \"loss\": 1.0112, \"lr\": 9.73e-05, \"tgt_tokens_per_s\": 28610, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":39913.008411532,"data":"big | {\"step\": 12950, \"epoch\": 0, \"loss\": 1.0046, \"lr\": 5.56e-05, \"tgt_tokens_per_s\": 12851, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":39913.008450456,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":39913.008748138,"data":"base | {\"step\": 9700, \"epoch\": 0, \"loss\": 1.0112, \"lr\": 9.63e-05, \"tgt_tokens_per_s\": 28712, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":40213.009646327,"data":"big | {\"step\": 13050, \"epoch\": 0, \"loss\": 1.0053, \"lr\": 5.54e-05, \"tgt_tokens_per_s\": 12685, \"max_mem_gb\": 10.0}\n"}
+,{"stream_name":"stdout","time":40213.010024201,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":40213.01034116,"data":"base | {\"step\": 9900, \"epoch\": 0, \"loss\": 1.0109, \"lr\": 9.53e-05, \"tgt_tokens_per_s\": 28712, \"max_mem_gb\": 8.6}\n"}
+,{"stream_name":"stdout","time":40328.956592614,"data":"EXIT base 124\n"}
+,{"stream_name":"stdout","time":40329.062606785,"data":"EXIT big 124\n"}
+,{"stream_name":"stdout","time":40513.011066703,"data":"big | KeyboardInterrupt\n"}
+,{"stream_name":"stdout","time":40513.011357297,"data":"e8d4 |   ref: تقييم للدراسات على تبادل الحقن في منتصف التسعينيات من قبل لجنة تابعة لمجلس الأبحاث الوطني ومعهد الطب وجد بعض ا\n"}
+,{"stream_name":"stdout","time":40513.011669393,"data":"base | KeyboardInterrupt\n"}
+,{"stream_name":"stdout","time":40513.018355944,"data":"{\"big\": {\"dev_loss\": 0.13682078361952651, \"dev_cer\": 0.04641989082360441, \"dev_wer\": 0.12767672116048814, \"step\": 12500, \"epoch\": 0, \"time\": 1796368491, \"ema\": true}, \"e8d4\": {\"dev_loss\": 0.13948579454135074, \"dev_cer\": 0.04825277921663944, \"dev_wer\": 0.13216670504259728, \"step\": 20000, \"epoch\": 1, \"time\": 1796356440, \"ema\": false}, \"base\": {\"dev_loss\": 0.14482116794661343, \"dev_cer\": 0.050045822209825876, \"dev_wer\": 0.13654156113285748, \"step\": 10000, \"epoch\": 0, \"time\": 1796370401, \"ema\": false}}\n"}
+,{"stream_name":"stdout","time":40513.018380495,"data":"FT_COMPLETE\n"}
+,{"stream_name":"stderr","time":40516.346624987,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":40516.34665558,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":40516.875878643,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":40516.875908595,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":40518.208123682,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":40519.613502333,"data":"[NbConvertApp] Writing 294192 bytes to __results__.html\n"}
+]

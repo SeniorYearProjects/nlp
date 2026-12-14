@@ -1,0 +1,20 @@
+{
+  "setup": "SentencePiece 8K (unigram) target vocabulary, character source; encoders initialized from the character models; trained on clean/keep.npy with EMA 0.9998 on one L40S each",
+  "dev_clean_greedy_cer_pct": {"pe8d4": 5.128, "pbase": 5.224, "pbig": 5.339, "pbig2": 5.445},
+  "heldout_testlike_cer_pooled_pct": {
+    "char_ensemble_ft4_w2211_beam4_mbr": 6.399,
+    "piece_ensemble_4_models_beam4_mbr": 6.813,
+    "pooled_mbr_char1_piece0.1": 6.403,
+    "pooled_mbr_char1_piece0.25": 6.42,
+    "cross_rescored_piece_weight_0": 6.401,
+    "cross_rescored_piece_weight_0.15": 6.419,
+    "cross_rescored_piece_weight_0.5": 6.516
+  },
+  "competitor_overlap_113_passages_cer_pooled_pct": {"char_ensemble_ft4_w2211": 3.774},
+  "heldout_error_split": {
+    "rows_ref_more_than_10pct_longer_than_hyp": 100,
+    "their_share_of_all_errors": 0.528,
+    "cer_on_remaining_1732_rows_pct": 3.42
+  },
+  "conclusion": "No word-piece combination beats the character ensemble; ens_ft4_w2211 stays the submission"
+}

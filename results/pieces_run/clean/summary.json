@@ -1,0 +1,21 @@
+{
+  "train": {
+    "segments": 10124070,
+    "arabic_in_source": 564415,
+    "latin_in_target": 538928,
+    "script_clean": 9052351,
+    "skeleton_dropped": 351549,
+    "kept": 8700802
+  },
+  "dev": {
+    "segments": 62982,
+    "arabic_in_source": 3728,
+    "latin_in_target": 3543,
+    "script_clean": 55901,
+    "kept": 55901
+  },
+  "scores": null,
+  "drop": 0.0,
+  "buckets": 10,
+  "skeleton_max": 0.4
+}

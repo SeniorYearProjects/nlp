@@ -13,13 +13,18 @@ from franco.corpus import EncodedCorpus, collate, prefetch, token_batches
 from franco.metrics import score
 from franco.models import build_model, save_checkpoint
 from franco.precision import amp_dtype
-from franco.vocab import PAD, CharVocab
+from franco.vocab import PAD, CharVocab, PieceVocab
 
 
-def model_config(args: argparse.Namespace, vocab: CharVocab) -> dict:
+def model_config(args: argparse.Namespace, vocab: CharVocab, tgt_vocab: CharVocab | PieceVocab) -> dict:
     if args.model == "transformer":
-        return dict(vocab_size=len(vocab), dim=args.dim, heads=args.heads, enc_layers=args.enc_layers,
-                    dec_layers=args.dec_layers, ff=args.ff, dropout=args.dropout)
+        config = dict(vocab_size=len(vocab), dim=args.dim, heads=args.heads, enc_layers=args.enc_layers,
+                      dec_layers=args.dec_layers, ff=args.ff, dropout=args.dropout)
+        if tgt_vocab is not vocab:
+            config["tgt_vocab_size"] = len(tgt_vocab)
+        return config
+    if tgt_vocab is not vocab:
+        raise ValueError("word-piece targets need --model transformer")
     return dict(vocab_size=len(vocab), emb=args.emb, hidden=args.hidden, enc_layers=args.enc_layers,
                 dec_layers=args.dec_layers, dropout=args.dropout, features=args.features,
                 word_emb=args.word_emb, space_id=vocab.itos.index(" "))
@@ -39,7 +44,7 @@ def sorted_batches(corpus: EncodedCorpus, max_tokens: int, limit: int) -> Iterat
 
 
 @torch.no_grad()
-def evaluate(model, dev: EncodedCorpus, vocab: CharVocab, args, device: str) -> tuple[dict, list[tuple[str, str]]]:
+def evaluate(model, dev: EncodedCorpus, vocab: CharVocab | PieceVocab, args, device: str) -> tuple[dict, list[tuple[str, str]]]:
     model.eval()
     loss_sum, tokens = 0.0, 0
     for idx in sorted_batches(dev, args.max_tokens, args.dev_loss_segments):
@@ -109,6 +114,8 @@ def main() -> None:
     device = "cuda"
 
     vocab = CharVocab.load(os.path.join(args.cache, "vocab.json"))
+    pieces_path = os.path.join(args.cache, "pieces.model")
+    tgt_vocab = PieceVocab(pieces_path) if os.path.exists(pieces_path) else vocab
     train = EncodedCorpus.load(os.path.join(args.cache, "train"))
     if args.train_limit:
         train = train.head(args.train_limit)
@@ -119,7 +126,7 @@ def main() -> None:
     keep = np.load(args.keep) if args.keep else None
     if keep is not None and args.train_limit:
         keep = keep[keep < args.train_limit]
-    model = build_model(args.model, **model_config(args, vocab)).to(device)
+    model = build_model(args.model, **model_config(args, vocab, tgt_vocab)).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.98), eps=1e-9, weight_decay=0.01)
     step, epoch, best = 0, 0, float("inf")
     last_path, best_path = os.path.join(args.out, "last.pt"), os.path.join(args.out, "best.pt")
@@ -131,8 +138,11 @@ def main() -> None:
         step, epoch, best = checkpoint["step"], checkpoint["epoch"], checkpoint["best"]
         print(f"resumed from step {step}", flush=True)
     elif args.init:
-        model.load_state_dict(torch.load(args.init, map_location=device, weights_only=False)["state"])
-        print(f"initialized weights from {args.init}", flush=True)
+        state, own = torch.load(args.init, map_location=device, weights_only=False)["state"], model.state_dict()
+        matching = {k: v for k, v in state.items() if k in own and own[k].shape == v.shape}
+        model.load_state_dict(matching, strict=False)
+        fresh = sorted(k for k in own if k not in matching)
+        print(f"initialized weights from {args.init}" + (f"; trained from scratch: {fresh}" if fresh else ""), flush=True)
     weights = list(model.parameters())
     ema = None
     if args.ema:
@@ -201,7 +211,7 @@ def main() -> None:
             if step % args.eval_every == 0 or step == args.max_steps:
                 if ema is not None:
                     swap_ema()
-                metrics, examples = evaluate(model, dev, vocab, args, device)
+                metrics, examples = evaluate(model, dev, tgt_vocab, args, device)
                 metrics.update(step=step, epoch=epoch, time=round(time.time()), ema=ema is not None)
                 metrics_log.write(json.dumps(metrics) + "\n")
                 metrics_log.flush()

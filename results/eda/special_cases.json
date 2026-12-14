@@ -1,0 +1,316 @@
+{
+  "records": 542947,
+  "test_like_records": 309470,
+  "clusters": {
+    "lines_match_exactly": {
+      "what": "Franco and Egyptian have the same number of lines",
+      "rule": "pair line by line",
+      "records": 375533,
+      "share_all": 0.6916568283828808,
+      "share_test_like": 0.7670824312534333,
+      "example": {
+        "id": 1,
+        "franco": "n2l w t7weel el ta2a / by7sl n2l el ta2a lma ta2a gsm bttn2l l gsm tany / el 2anbela el nwya ta2a kymya le ta2a 7rarya / 7rk el khshb ta2a kymya le ta2a 7rarya ...",
+        "egyptian": "نقل وتحويل الطاقة / بيحصل نقل الطاقة لما طاقة جسم بتتنقل لجسم تاني / القنبلة النووية طاقة كيميائية لطاقة حرارية / حرق الخشب طاقة كيميائية لطاقة حرارية / اللمبة ..."
+      }
+    },
+    "lines_match_without_blanks": {
+      "what": "same number of lines only after dropping blank lines",
+      "rule": "drop blank lines, then pair",
+      "records": 105816,
+      "share_all": 0.1948919507797262,
+      "share_test_like": 0.16415484538081235,
+      "example": {
+        "id": 3,
+        "franco": "kayyas el-gowa el-dawaweya el-sakna wel-dawaweya el-mot7araka / kayyas el-gowa el-dawaweya el-mot7araka byt3mel 3adaan be-estekham 7osasat 3azm el-dawaran 3ala ...",
+        "egyptian": "قياس القوى الداورية الساكنة والداورية المتحركة / قياس القوى الداورية المتحركة بيتعمل عادة باستخدام حساسات عزم الدوران على الأجسام اللى بتدور - أثناء الحركة. / ق..."
+      }
+    },
+    "lines_misaligned": {
+      "what": "different number of non-blank lines (split, merged, added or missing lines)",
+      "rule": "skip the record for training",
+      "records": 61598,
+      "share_all": 0.11345122083739297,
+      "share_test_like": 0.06876272336575436,
+      "example": {
+        "id": 2,
+        "franco": "- Entesal Elshabkeya / - Tamazok Elshabkeya / - E3telal Elshabkeya Elsukari / - Eltaknos Elbaq3y Elmoratabit Bel3omr / - Amrad Elaw3ya Eldamya Elshabkeya / - En...",
+        "egyptian": "ايه هو اعتلال الشبكية السكري الانتشاري؟ / اعتلال الشبكية السكري هو مضاعفات لمرض السكري، وبيتميز بتلف تدريجي للشبكية. الحالة دي بتأثر على الاتنين عنيا المريض ودر..."
+      }
+    },
+    "arabic_lines_added": {
+      "what": "Egyptian has more non-blank lines than Franco (extra titles, cut-off Franco)",
+      "rule": "skip for training; unrecoverable at test time",
+      "records": 55884,
+      "share_all": 0.10292717337051314,
+      "share_test_like": 0.0625941125149449,
+      "example": {
+        "id": 2,
+        "franco": "- Entesal Elshabkeya / - Tamazok Elshabkeya / - E3telal Elshabkeya Elsukari / - Eltaknos Elbaq3y Elmoratabit Bel3omr / - Amrad Elaw3ya Eldamya Elshabkeya / - En...",
+        "egyptian": "ايه هو اعتلال الشبكية السكري الانتشاري؟ / اعتلال الشبكية السكري هو مضاعفات لمرض السكري، وبيتميز بتلف تدريجي للشبكية. الحالة دي بتأثر على الاتنين عنيا المريض ودر..."
+      }
+    },
+    "arabic_lines_missing": {
+      "what": "Egyptian has fewer non-blank lines than Franco (merged or dropped lines)",
+      "rule": "skip for training",
+      "records": 5714,
+      "share_all": 0.010524047466879825,
+      "share_test_like": 0.006168610850809449,
+      "example": {
+        "id": 92,
+        "franco": "Rakoz 3ala sa7et el nazar: 3alamat 3ala en teflak aw morah2ak momken y3any men mo5talef fe el ro2ya / Tesda2 aw la tesda2, lsa7 el sayef 5alas! w msh hatmady kt...",
+        "egyptian": "ركز على صحة النظر: علامات على أن طفلك أو مراهقك قد يعاني من مشاكل في الرؤية / تصدق أو لا تصدق، لقد مر نصف الصيف تقريباً. ولن يمضي وقت طويل قبل أن يبدأ آباء الأط..."
+      }
+    },
+    "arabic_in_franco": {
+      "what": "Franco side contains Arabic script",
+      "rule": "drop those segments (test input is Latin only)",
+      "records": 92756,
+      "share_all": 0.1708380375985133,
+      "share_test_like": 0.0,
+      "example": {
+        "id": 4,
+        "franco": "felدرس dah، eltalaba hayest5admolna terkizat mokhtalafa men ma7lool mal7y 3ashan yela7'zo el enteshar khlal ghesma. / - eltalaba hayestakshfo 7araka elgoze2yat ...",
+        "egyptian": "في الدرس ده، الطلبة هيستخدمولنا تركيزات مختلفة من محلول ملحي عشان يلاحظوا الانتشار خلال غشاء. / - الطلبة هيستكشفوا حركة الجزيئات خلال الغشاء عن طريق الانتشار. /..."
+      }
+    },
+    "latin_in_egyptian": {
+      "what": "Egyptian side keeps Latin letters (English words, names, URLs)",
+      "rule": "drop those segments and ban Latin output (test output is Arabic only)",
+      "records": 179201,
+      "share_all": 0.33005247289330264,
+      "share_test_like": 0.0,
+      "example": {
+        "id": 2,
+        "franco": "- Entesal Elshabkeya / - Tamazok Elshabkeya / - E3telal Elshabkeya Elsukari / - Eltaknos Elbaq3y Elmoratabit Bel3omr / - Amrad Elaw3ya Eldamya Elshabkeya / - En...",
+        "egyptian": "ايه هو اعتلال الشبكية السكري الانتشاري؟ / اعتلال الشبكية السكري هو مضاعفات لمرض السكري، وبيتميز بتلف تدريجي للشبكية. الحالة دي بتأثر على الاتنين عنيا المريض ودر..."
+      }
+    },
+    "url_or_email": {
+      "what": "Franco contains a URL or e-mail address",
+      "rule": "keep; transliterated like other text",
+      "records": 27861,
+      "share_all": 0.051314400853121944,
+      "share_test_like": 0.00017449187320257213,
+      "example": {
+        "id": 36,
+        "franco": "taqreer el-lajna el-estesharya el-wataneya le-72u2o2 el-ensan fe yom 8 october 2009, awset el-lajna el-estesharya el-wataneya le-72u2o2 el-ensan el-7okoma el-os...",
+        "egyptian": "تقرير اللجنة الاستشارية الوطنية لحقوق الإنسان / في يوم 8 أكتوبر 2009، أوصت اللجنة الاستشارية الوطنية لحقوق الإنسان الحكومة الأسترالية بإصدار قانون لحقوق الإنسان..."
+      }
+    },
+    "standalone_numbers": {
+      "what": "Franco contains numbers that are numbers, not letter digits",
+      "rule": "keep digits as characters",
+      "records": 417025,
+      "share_all": 0.768076810443745,
+      "share_test_like": 0.7057970077875076,
+      "example": {
+        "id": 4,
+        "franco": "felدرس dah، eltalaba hayest5admolna terkizat mokhtalafa men ma7lool mal7y 3ashan yela7'zo el enteshar khlal ghesma. / - eltalaba hayestakshfo 7araka elgoze2yat ...",
+        "egyptian": "في الدرس ده، الطلبة هيستخدمولنا تركيزات مختلفة من محلول ملحي عشان يلاحظوا الانتشار خلال غشاء. / - الطلبة هيستكشفوا حركة الجزيئات خلال الغشاء عن طريق الانتشار. /..."
+      }
+    },
+    "numbers_as_words": {
+      "what": "Franco has numbers but Egyptian has no digits at all (numbers spelled out)",
+      "rule": "keep; the model follows the majority (digits stay digits)",
+      "records": 5363,
+      "share_all": 0.00987757552762977,
+      "share_test_like": 0.011781432772158852,
+      "example": {
+        "id": 190,
+        "franco": "Ya nhar abyad! Ba2alhom 4 ayam el-mina ma2fool w el-marakeeb metshayla mn el-meya bsbb el-ta2s el-w7sh dah. Rabena ykoon fe 3awn el-sayadeen, ana sam3et en el-m...",
+        "egyptian": "يا نهار أبيض! بقالهم أربعة أيام المينا مقفول والمراكب متشيلة من الميه بسبب الطقس الوحش ده. ربنا يكون في عون الصيادين، أنا سمعت إن المحافظ جمال نور الدين نصحهم م..."
+      }
+    },
+    "indic_digits": {
+      "what": "Egyptian writes numbers with Arabic-Indic digits",
+      "rule": "output Western digits (the majority)",
+      "records": 64224,
+      "share_all": 0.11828778867918968,
+      "share_test_like": 0.13515688111933305,
+      "example": {
+        "id": 7,
+        "franco": "Ya gama3a, elnaharda elahad 26 December 2021, welrayyes Abdelfattah El-Sisi talab men el-e3'lam 7aga mohema gedan. How 3ayez el-e3'lam yowadha7 lennas khareetet...",
+        "egyptian": "يا جماعة، النهاردة الأحد ٢٦ ديسمبر ٢٠٢١، والرئيس عبد الفتاح السيسي طلب من الإعلام حاجة مهمة جدا. هو عايز الإعلام يوضح للناس خرائط المشروعات اللي الدولة بتنفذها،..."
+      }
+    },
+    "english_sentences": {
+      "what": "Franco contains English sentences (3+ English function words)",
+      "rule": "keep when the target is Arabic script: English is transliterated phonetically",
+      "records": 5431,
+      "share_all": 0.010002817954606988,
+      "share_test_like": 0.003218405661291886,
+      "example": {
+        "id": 251,
+        "franco": "- Edrak el af3al w el asmaa' w el safat w el zoroof... el mostawa el tany / Fel e5tebar, 7awelna nefham leih mohem ennena n7addad teby3et el kalemat fel gomel e...",
+        "egyptian": "إدراك الأفعال والأسماء والصفات والظروف... المستوى الثاني / في الاختبار حاولنا نفهم ليه مهم إننا نحدد طبيعة الكلمات في الجمل اللي بنستخدمها، وإزاي نقدر نعمل كده...."
+      }
+    },
+    "bullets_or_numbered_lists": {
+      "what": "lines start with -, * or 1.",
+      "rule": "keep; markers are copied",
+      "records": 125691,
+      "share_all": 0.23149773366461182,
+      "share_test_like": 0.19809674604969787,
+      "example": {
+        "id": 2,
+        "franco": "- Entesal Elshabkeya / - Tamazok Elshabkeya / - E3telal Elshabkeya Elsukari / - Eltaknos Elbaq3y Elmoratabit Bel3omr / - Amrad Elaw3ya Eldamya Elshabkeya / - En...",
+        "egyptian": "ايه هو اعتلال الشبكية السكري الانتشاري؟ / اعتلال الشبكية السكري هو مضاعفات لمرض السكري، وبيتميز بتلف تدريجي للشبكية. الحالة دي بتأثر على الاتنين عنيا المريض ودر..."
+      }
+    },
+    "emoji_or_symbols": {
+      "what": "emoji or pictographic symbols",
+      "rule": "keep; rare symbols are copied through <unk>",
+      "records": 5858,
+      "share_all": 0.010789266724008052,
+      "share_test_like": 0.013216143729602224,
+      "example": {
+        "id": 338,
+        "franco": "En7eraf 7o2oo2 el ensan w el t7'am el egtema3y / El ma7'adra 4 w 5: 6 October 2011 / ➔ Zohoor tar2 gededa 2'era lel tafkeer fel 3alam elly e7na 3ayshen feeh; ta...",
+        "egyptian": "انحراف حقوق الانسان والتحكم الاجتماعي / المحاضرة 4 و 5: 6 اكتوبر 2011 / ➔ ظهور طرق جديدة اخرى للتفكير في العالم اللي احنا عايشين فيه؛ طرق علمية. النموذج السائد:..."
+      }
+    },
+    "diacritics_in_egyptian": {
+      "what": "Egyptian has short-vowel marks, almost all tanween on adverbs (جداً, أيضاً)",
+      "rule": "keep; the model learns them per word",
+      "records": 452172,
+      "share_all": 0.8328105689873966,
+      "share_test_like": 0.8249523378679678,
+      "example": {
+        "id": 2,
+        "franco": "- Entesal Elshabkeya / - Tamazok Elshabkeya / - E3telal Elshabkeya Elsukari / - Eltaknos Elbaq3y Elmoratabit Bel3omr / - Amrad Elaw3ya Eldamya Elshabkeya / - En...",
+        "egyptian": "ايه هو اعتلال الشبكية السكري الانتشاري؟ / اعتلال الشبكية السكري هو مضاعفات لمرض السكري، وبيتميز بتلف تدريجي للشبكية. الحالة دي بتأثر على الاتنين عنيا المريض ودر..."
+      }
+    },
+    "model_chatter": {
+      "what": "LLM chatter such as 'Here is the transliteration'",
+      "rule": "drop (none found)",
+      "records": 4,
+      "share_all": 7.3672015868952215e-06,
+      "share_test_like": 0.0,
+      "example": {
+        "id": 3626,
+        "franco": "In Arabizi: / En koonk gar kwayyes gz2 mhm mn 3eyshkt fe magtma3k. El gar el kwayyes byb2a mtfahem, mtsam7, mhtam, ms2ool, mltzm bel 2anoun, m7trem, w mhzab. / ...",
+        "egyptian": "إن كونك جار كويس جزء مهم من عيشتك في مجتمعك. الجار الكويس بيبقى متفهم، متسامح، مهتم، مسؤول، ملتزم بالقانون، محترم، ومهذب. / إن كونك جار كويس يعني إنك تقلل من صو..."
+      }
+    },
+    "empty_side": {
+      "what": "one side is empty",
+      "rule": "drop",
+      "records": 12,
+      "share_all": 2.2101604760685666e-05,
+      "share_test_like": 1.9387985911396904e-05,
+      "example": {
+        "id": 204281,
+        "franco": "",
+        "egyptian": "دراسات اجتماعية مستوى 5 / بعض الأنشطة المقترحة / عند دراسة موضوع مثير للجدل وعاطفي للغاية، من المهم وضع بعض الحدود والقواعد الأساسية للنقاش حتى يتم احترام آراء ..."
+      }
+    }
+  },
+  "spelling_conventions": {
+    "word_initial_alef_with_hamza": 0.8093920006490277,
+    "word_final_taa_marbuta_vs_haa": 0.8059638366340101,
+    "word_final_alef_maqsura_vs_yaa": 0.2013248327826443,
+    "diacritics_per_1000_chars": 2.334058050018446
+  },
+  "segment_filters": {
+    "segments": 10124070,
+    "arabic_in_source": 564415,
+    "latin_in_target": 538928,
+    "script_clean": 9052351,
+    "skeleton_dropped": 351549,
+    "kept": 8700802
+  },
+  "heldout_error_sources": {
+    "test_like": {
+      "rows": 1835,
+      "row_share": 1.0,
+      "error_share": 1.0,
+      "cer": 0.06397495205753587
+    },
+    "lines_match_without_blanks": {
+      "rows": 282,
+      "row_share": 0.1536784741144414,
+      "error_share": 0.11940413078417732,
+      "cer": 0.05159343017121108
+    },
+    "bullets_or_numbered_lists": {
+      "rows": 344,
+      "row_share": 0.1874659400544959,
+      "error_share": 0.28259169525271666,
+      "cer": 0.08860481488390004
+    },
+    "all": {
+      "rows": 1835,
+      "row_share": 1.0,
+      "error_share": 1.0,
+      "cer": 0.06397495205753587
+    },
+    "lines_match_exactly": {
+      "rows": 1402,
+      "row_share": 0.7640326975476839,
+      "error_share": 0.3245424232974308,
+      "cer": 0.03009092757154747
+    },
+    "standalone_numbers": {
+      "rows": 1287,
+      "row_share": 0.7013623978201635,
+      "error_share": 0.8528654016839782,
+      "cer": 0.07218674254314243
+    },
+    "diacritics_in_egyptian": {
+      "rows": 1538,
+      "row_share": 0.8381471389645777,
+      "error_share": 0.8985918871590663,
+      "cer": 0.06486003173431275
+    },
+    "lines_misaligned": {
+      "rows": 151,
+      "row_share": 0.08228882833787465,
+      "error_share": 0.5560534459183918,
+      "cer": 0.21966256785031993
+    },
+    "arabic_lines_added": {
+      "rows": 141,
+      "row_share": 0.0768392370572207,
+      "error_share": 0.5349581404274714,
+      "cer": 0.2208183650917502
+    },
+    "indic_digits": {
+      "rows": 232,
+      "row_share": 0.12643051771117167,
+      "error_share": 0.0855182670856622,
+      "cer": 0.0485796747546488
+    },
+    "cut_off": {
+      "rows": 100,
+      "row_share": 0.05449591280653951,
+      "error_share": 0.5279391656871447,
+      "cer": 0.2603497797315138
+    },
+    "emoji_or_symbols": {
+      "rows": 24,
+      "row_share": 0.013079019073569483,
+      "error_share": 0.0029649531028857917,
+      "cer": 0.018201631667304805
+    },
+    "arabic_lines_missing": {
+      "rows": 10,
+      "row_share": 0.005449591280653951,
+      "error_share": 0.02109530549092043,
+      "cer": 0.19392255446767223
+    },
+    "numbers_as_words": {
+      "rows": 24,
+      "row_share": 0.013079019073569483,
+      "error_share": 0.02065871854534987,
+      "cer": 0.11054347547043873
+    },
+    "english_sentences": {
+      "rows": 4,
+      "row_share": 0.0021798365122615805,
+      "error_share": 0.01853815338115,
+      "cer": 0.30644777539852486
+    }
+  }
+}

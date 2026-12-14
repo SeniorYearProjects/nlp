@@ -28,10 +28,17 @@ plus a word lexicon, 14.31% to 8.66% dev CER). Most of what remains is either or
 themselves are inconsistent about, or text that is present in the Arabic reference but missing from the Arabizi input
 (Sections 8 and 9.5).
 
+A special-case analysis of all 542,947 records (Section 3.5) sorts the unusual records into 17 groups, measures how
+much of the data and of the final system's error each one is, and gives each a rule: keep it, normalize it, or leave
+it out of training. The largest error source is not a transliteration problem: 5.4% of held-out records have an Arabic
+reference with text the Franco input never had, and they cause 53% of all character errors. On the other 94.6% the
+final system's CER is **3.42%** (Section 9.7).
+
 ## 2. Pipeline
 
 | # | Phase | What happens | Code |
 |---|---|---|---|
+| 0 | Special-case analysis | find, size and set a rule for each group of unusual records | `scripts/eda_special_cases.py` |
 | 1 | Split | records split by hashed ID: train 98.8%, dev 0.6%, test 0.6% | `franco/data.py` |
 | 2 | Preprocessing | NFC, line alignment, sentence and clause pairing, filtering | `scripts/prepare_data.py` |
 | 3 | Encoding | one character vocabulary (550 symbols) for both scripts, id arrays | `scripts/encode_data.py` |
@@ -114,6 +121,68 @@ lines: per-character loss is higher for short segments because the model has les
 source characters against 99 for kept ones). Fine-tuning both medium Transformers for 25K more steps on the kept pairs
 lowered dev CER (Section 7), but we did not run a control that continues training on all pairs, so that gain mixes
 filtering with extra training. A length-aware threshold would be the next refinement.
+
+### 3.5 Special cases: a human transliterator against a rule-following agent
+
+A human transliterator handles every unusual record by judgment: they notice that the Franco text stops halfway and do
+not invent the rest, they decide case by case whether `4 ayam` should be `4 أيام` or `أربعة أيام`, and they know
+whether the reader wants English words translated or spelled out. Our system is an agent that follows rules. Part of
+the rules are explicit (what goes into training, what the decoder may emit), and the rest the model learns from the
+training pairs. Whatever is inconsistent in those pairs, the model learns as noise. Our job is therefore not to map
+inputs to outputs by hand but to find every kind of special case, measure how often it occurs, and give the agent one
+rule for it.
+
+`scripts/eda_special_cases.py` scans all 542,947 records and flags 17 groups of special cases. The hidden test set has
+the same distribution as `dataset.csv` restricted to test-shaped records (Latin-only input, Arabic-only output), which
+are 309,470 records (57.0%). The second percentage column is therefore the one that predicts how often a case appears
+in the test set. Full counts, one example record per group and the charts are in `results/eda/`.
+
+| Group | What it is | % of all records | % of test-shaped records | Rule |
+|---|---|---|---|---|
+| Lines match exactly | same number of lines on both sides | 69.2% | 76.7% | pair line by line |
+| Lines match without blanks | same count once blank lines are dropped | 19.5% | 16.4% | drop blank lines, then pair |
+| Lines misaligned | different number of non-blank lines | 11.3% | 6.9% | leave out of training (Section 3.3) |
+| ... Arabic has extra lines | titles or paragraphs with no Franco counterpart | 10.3% | 6.3% | same; cannot be recovered at test time |
+| ... Arabic has fewer lines | merged or dropped lines | 1.1% | 0.6% | same |
+| Arabic letters in the Franco input | partly converted inputs | 17.1% | 0.0% | drop those segments: test input is Latin only |
+| Latin letters in the Arabic target | English words, names, URLs kept in Latin | 33.0% | 0.0% | drop those segments and ban Latin output |
+| URL or e-mail | links in the input | 5.1% | 0.0% | none needed: references keep links in Latin, so no test-shaped record has one |
+| Real numbers in the input | digits that are numbers, not letters | 76.8% | 70.6% | keep digits as characters; the model tells `3` the number from `3` the letter |
+| Numbers written as words | input has a number, reference has no digit at all (`4 ayam` to `أربعة أيام`) | 1.0% | 1.2% | no special rule: the model follows the majority and keeps digits |
+| Arabic-Indic digits | reference writes `٢٠٢١` instead of `2021` | 11.8% | 13.5% | output Western digits, the majority (Section 9.5) |
+| English sentences | 3 or more English function words in the input | 1.0% | 0.3% | keep; English is spelled out in Arabic letters as the task requires |
+| Bullets and numbered lists | lines starting with `-`, `*` or `1.` | 23.1% | 19.8% | keep; markers are copied |
+| Emoji and symbols | `☛`, `➔`, emoji | 1.1% | 1.3% | keep; copied back through `<unk>` (Section 3.3) |
+| Short-vowel marks in the reference | almost all tanween on adverbs (`جداً`, `أيضاً`), 2.3 marks per 1,000 characters | 83.3% | 82.5% | keep; learned per word |
+| Model chatter | `In Arabizi:` left in the text | 4 records | 0 | ignore |
+| Empty side | | 12 records | 0 | drop |
+
+Two more groups are found at the level of sentence pairs rather than records: targets rewritten into Modern Standard
+Arabic or translated instead of transliterated (351,549 segments, 3.9% of the test-shaped segments, removed by the
+consonant-skeleton check in Section 9.2), and pairs with an implausible length ratio (Section 3.3).
+
+The decisions follow the TA's guideline: a group that is frequent in the test-shaped data gets a rule the model can
+learn from consistent examples, and a group that is rare or absent there is either removed from training or left to
+the majority behaviour. Numbers written as words are a good example. They are 1.0% of the records (`Ba2alhom 4 ayam`
+to `بقالهم أربعة أيام`, record 190), the references write the same numbers as digits far more often, so we add no rule
+and the model writes digits. Even a perfect rule for this group could remove at most its 2.1% share of the final
+system's errors (Section 9.7), about 0.13 CER points.
+
+Some choices cannot be made into rules because the references themselves disagree from word to word. The references
+put a hamza on 80.9% of word-initial alefs (excluding the article `ال`) and write a word-final `ة` rather than `ه` in
+80.6% of the cases. In both, the remaining fifth is not a rule but the same words spelled the other way by other
+writers. A human writer picks one habit; the model can only follow the majority per word, and rewriting its output in
+either direction made CER worse (Section 9.5).
+
+| Situation | What a human would do | What our agent does |
+|---|---|---|
+| The Arabic reference has a title the Franco input lacks | notice it and not invent it | cannot know the title exists; trained only on aligned pairs, so it never invents text |
+| `el meeting` | transliterate, as the task asks | Latin output is banned, Latin targets are out of training, so it writes `الميتنج` |
+| `4 ayam` | either `4 أيام` or `أربعة أيام` | the majority rule: digits stay digits |
+| hamza on alef | one personal habit, applied consistently | the references' majority, word by word |
+| reference rewritten in MSA | keep the dialect | pairs whose consonant skeleton differs from the input are removed, so it learns the dialect |
+
+![Special cases in dataset.csv](results/eda/special_cases.png)
 
 ## 4. Feature representations
 
@@ -463,6 +532,64 @@ four examples in the project document reproduced exactly, and the fourth differi
 against `أنت عامل إيه؟`). A few common English nouns are still translated (`app` to `التطبيق`, `file` to `الملف`), as
 they are in many training references.
 
+Another team published a 10,000-passage held-out set with 3.78% CER for their model. 113 of those passages come from
+records in our own held-out split, which none of our models trained on; on these 113 the final ensemble scores 3.77%.
+Their number covers all 10,000 passages, so this is a rough comparison only.
+
+### 9.7 Where the held-out errors come from
+
+The special-case groups of Section 3.5 were also scored on the held-out split with the final system's output, adding
+one group that only a system output can reveal: **cut-off records**, whose reference is more than 10% longer than the
+output. These are records where the Franco input stops early (or skips a title or paragraph) but the Arabic reference
+is complete.
+
+| Group (held-out, 1,835 test-shaped records) | % of records | % of all character errors | CER inside the group |
+|---|---|---|---|
+| All records | 100% | 100% | 6.40% |
+| **Cut-off records** | **5.4%** | **52.8%** | 26.0% |
+| All records except cut-off ones | 94.6% | 47.2% | **3.42%** |
+| Lines misaligned | 8.2% | 55.6% | 22.0% |
+| Lines match exactly | 76.4% | 32.5% | 3.01% |
+| Lines match without blanks | 15.4% | 11.9% | 5.16% |
+| Bullets and numbered lists | 18.7% | 28.3% | 8.86% |
+| Arabic-Indic digits in the reference | 12.6% | 8.6% | 4.86% |
+| Numbers written as words | 1.3% | 2.1% | 11.05% |
+| English sentences | 0.2% | 1.9% | 30.6% |
+| Emoji and symbols | 1.3% | 0.3% | 1.82% |
+
+The groups overlap: most cut-off records are also misaligned, and bulleted documents are cut off twice as often as the
+rest (10.8% against 5.4%). That is why the bullet group's CER is high; without its cut-off records it is 4.12%. Record 488554 shows what a cut-off record looks like: against the part of the
+reference that the input covers, the output has 1.0% CER; against the full reference it has 30.1%, because the
+reference has 171 more characters of text that is not in the input. The 26% CER of this group is therefore mostly
+missing text, not wrong transliteration. A human would not be able to produce the missing text either, so about half
+of the remaining error is out of reach for any system trained and tested on data like this. On the records whose
+reference matches the input, the final system makes about one character error in 30.
+
+![Share of held-out records and of character errors per group](results/eda/error_sources.png)
+
+### 9.8 Word-piece targets (negative result)
+
+To check whether the character decoder limits the system, we trained four models with a SentencePiece unigram
+vocabulary of 8,000 pieces on the Arabic side (`scripts/encode_pieces.py`; Franco input still read as characters).
+Each kept the shape of one character model and started from its encoder weights, and was trained on the cleaned
+pairs of Section 9.2 with EMA weights, one model per NVIDIA L40S GPU. We then combined them with the character
+ensemble in two ways: pooling both systems' beam candidates into one MBR choice (`scripts/nbest.py`,
+`scripts/combine.py`), and rescoring the pooled candidates with both ensembles (`scripts/rescore.py`).
+
+| System (held-out, 1,835 records) | CER |
+|---|---|
+| **Character ensemble (final system)** | **6.40%** |
+| Word-piece ensemble, 4 models, beam 4 + MBR | 6.81% |
+| Pooled MBR, word-piece candidates weighted 0.1 | 6.40% |
+| Pooled MBR, word-piece candidates weighted 0.25 | 6.42% |
+| Candidates rescored by both ensembles, word-piece weight 0.15 | 6.42% |
+| same, word-piece weight 0.5 | 6.52% |
+
+The word-piece models are clearly weaker on their own (greedy CER 5.13% to 5.45% in the training-time dev check,
+against 4.64% to 4.83% for the character models), and every combination is equal to or worse than the character
+ensemble alone. The characters already capture the word context the pieces would add, and the remaining error is
+dominated by the missing text of Section 9.7, which no output vocabulary can fix.
+
 ## 10. Final model selection
 
 We submit the ensemble of four fine-tuned Transformers (Section 9.3): the big model (best checkpoint, 12.5K steps,
@@ -472,7 +599,7 @@ weighted 2:2:1:1. Decoding uses beam 4, MBR reranking and the Latin ban. Reasons
 1. It has the lowest test-like dev CER of everything we tried (5.465%), and also the best WER and mean per-record CER.
 2. The held-out split, which played no part in any decision, ranks it first as well (6.40%).
 3. Its members differ in size, depth and seed, which is what makes averaging useful. Every addition we tried beyond
-   these four (stage 1 models, right-to-left reranking) gave no gain or made it worse.
+   these four (stage 1 models, right-to-left reranking, word-piece models) gave no gain or made it worse.
 4. There is no limit on model size or prediction time (confirmed by the TA). The ensemble transliterates the 1,835
    held-out records in 54 minutes on one T4.
 
@@ -489,8 +616,14 @@ fallback submission.
 - **Prediction:** `python -m scripts.make_submissions --input test.csv --only ens_ft4_w2211` writes `ID,Egyptian` in
   input order for the final system, plus spelling variants; `kaggle/submit/` runs it on Kaggle with one system per GPU.
   `python -m scripts.predict` decodes any checkpoint list and can be split across GPUs (`--shard` and `--merge`).
+- **Hugging Face:** the four final checkpoints, `vocab.json`, the `franco/` package and a model card are in
+  [karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic) (private until the
+  competition ends; `scripts/publish_hf.py` uploads them).
 - **Demo:** `python -m scripts.demo ... --share` serves a web page that takes Arabizi text (one or more lines) and
-  shows the Arabic-script output.
+  shows the Arabic-script output. `hf/space/` is the same demo packaged as a Hugging Face Space, with a fast
+  single-model mode for CPU.
+- **Special-case analysis:** `python -m scripts.eda_special_cases` writes `results/eda/special_cases.json` and the
+  charts of Sections 3.5 and 9.7.
 
 ![Demo](results/demo_screenshot.png)
 
@@ -505,9 +638,10 @@ _(to be filled in by the team)_
 ## 13. Limitations and future work
 
 - Fine-tuning has saturated: a second big model, longer training of the medium models and right-to-left reranking
-  each moved test-like dev CER by 0.01 points or less.
-- About half the remaining error is reference text that is absent from the input, and much of the rest is hamza and
-  similar spelling the references are inconsistent about. Neither can be fixed by a better model trained on this data.
+  each moved test-like dev CER by 0.01 points or less, and word-piece decoders did not help (Section 9.8).
+- About half the remaining error is reference text that is absent from the input (5.4% of records, Section 9.7), and
+  much of the rest is hamza and similar spelling the references are inconsistent about. Neither can be fixed by a
+  better model trained on this data.
 - The noise filter is biased against short segments; thresholds per length bucket would keep more valid data.
 - English terms are sometimes translated and sometimes transliterated in the references; with no consistent rule in
   the data, the model cannot learn which to do.
