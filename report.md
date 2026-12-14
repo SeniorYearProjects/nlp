@@ -620,8 +620,9 @@ fallback submission.
   [karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic) (private until the
   competition ends; `scripts/publish_hf.py` uploads them).
 - **Demo:** `python -m scripts.demo ... --share` serves a web page that takes Arabizi text (one or more lines) and
-  shows the Arabic-script output. `hf/space/` is the same demo packaged as a Hugging Face Space, with a fast
-  single-model mode for CPU.
+  shows the Arabic-script output. The same demo runs on a free ZeroGPU Hugging Face Space,
+  [karimzakzouk/franco-egyptian-arabic-demo](https://huggingface.co/spaces/karimzakzouk/franco-egyptian-arabic-demo)
+  (`hf/space/`; float16 copies of the four models, private until the competition ends).
 - **Special-case analysis:** `python -m scripts.eda_special_cases` writes `results/eda/special_cases.json` and the
   charts of Sections 3.5 and 9.7.
 

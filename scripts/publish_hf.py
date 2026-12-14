@@ -17,6 +17,7 @@ def main() -> None:
     parser.add_argument("--model-repo", required=True, help="e.g. user/franco-egyptian-arabic")
     parser.add_argument("--space-repo", required=True, help="e.g. user/franco-egyptian-arabic-demo")
     parser.add_argument("--final-dir", default="final")
+    parser.add_argument("--space-dir", help="weights for the Space if different, e.g. float16 copies (Spaces hold 1 GB)")
     parser.add_argument("--public", action="store_true", help="default: both repos private")
     parser.add_argument("--hardware", default="zero-a10g",
                         help="Space hardware; free accounts can only create Gradio Spaces on ZeroGPU")
@@ -35,7 +36,8 @@ def main() -> None:
 
     api.create_repo(args.space_repo, repo_type="space", space_sdk="gradio", space_hardware=args.hardware,
                     private=not args.public, exist_ok=True)
-    ops = [CommitOperationAdd(f"models/{dst}", src) for src, dst in weights]
+    space_dir = args.space_dir or args.final_dir
+    ops = [CommitOperationAdd(f"models/{name}", os.path.join(space_dir, name)) for name in FINAL]
     ops += [CommitOperationAdd(dst, src) for src, dst in package_files()]
     ops += [CommitOperationAdd(name, f"hf/space/{name}") for name in ("app.py", "requirements.txt", "README.md")]
     api.create_commit(args.space_repo, ops, repo_type="space", commit_message="Demo")
