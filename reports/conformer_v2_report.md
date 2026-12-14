@@ -30,7 +30,7 @@ Evaluated on the exact same test-shaped splits used in [`README.md`](../README.m
 
 ## 2. What Changed: Conformer v2 Architecture & Data Pipeline
 
-All training still uses only `dataset.csv` from scratch with the exact same deterministic MD5 hash split (`seed=13`: 536,377 train / 3,357 dev / 3,213 test; 1,887 test-like dev / 1,835 test-like held-out). Five coordinated upgrades broke through the Stage 2 Transformer saturation described in Section 13 of `report.md`:
+All training still uses only `dataset.csv` from scratch with the exact same deterministic MD5 hash split (`seed=13`: 536,377 train / 3,357 dev / 3,213 test; 1,887 test-like dev / 1,835 test-like held-out). Five coordinated upgrades broke through the Stage 2 Transformer saturation described in Section 14 of `report.md`:
 
 | Component | v1 Transformer Final System (`ens_ft4_w2211`) | Conformer v2 (`conformer_phase2/best.pt`) |
 |---|---|---|

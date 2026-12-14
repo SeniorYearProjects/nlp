@@ -10,18 +10,19 @@ We built a system that converts Egyptian Arabizi (Latin letters and digits, e.g.
 script (`أنا عايز أقول`) while keeping the dialect. Everything is trained from scratch on the provided `dataset.csv`;
 no external data and no pretrained models are used.
 
-The work has two stages. Stage 1 (Sections 3 to 8) built and compared the representations and models on all records.
+The work has three stages. Stage 1 (Sections 3 to 8) built and compared the representations and models on all records.
 Stage 2 (Section 9) adapted the best models to the shape of the hidden test set once it was announced: Latin-script
-input only, Arabic-script output only, English words transliterated.
+input only, Arabic-script output only, English words transliterated. Stage 3 (Section 10) replaced the four
+Transformers with a character-level Conformer trained on longer, more strictly cleaned segments.
 
-The final system is an ensemble of four character-level Transformer encoder-decoders (two 123M-parameter models and two
-of about 43M), fine-tuned on test-shaped pairs, decoded with beam search, a ban on Latin output letters and
-minimum-Bayes-risk (MBR) reranking.
+The final system is an ensemble of two character-level Conformer encoder-decoders (127.4M parameters each, same
+recipe, different seeds), decoded with beam search, a ban on Latin output letters and minimum-Bayes-risk (MBR)
+reranking.
 
-| Final system, test-shaped records | CER | CER (mean per record) | WER |
-|---|---|---|---|
-| Dev split (1,887 records, used for all model selection) | 5.47% | 4.26% | 10.76% |
-| Held-out test split (1,835 records, never used for a decision) | **6.40%** | 4.56% | 11.79% |
+| Test-shaped records | Final system (two Conformers) CER | WER | Stage 2 system (four Transformers) CER | WER |
+|---|---|---|---|---|
+| Dev split (1,887 records, used for all model selection) | 5.10% | 9.79% | 5.47% | 10.76% |
+| Held-out test split (1,835 records, never used for a decision) | **6.00%** | **10.72%** | 6.40% | 11.79% |
 
 On all dev records, the stage 1 system cut character errors by 40% compared with the simplest working baseline (rules
 plus a word lexicon, 14.31% to 8.66% dev CER). Most of what remains is either orthographic variation the references
@@ -29,10 +30,11 @@ themselves are inconsistent about, or text that is present in the Arabic referen
 (Sections 8 and 9.5).
 
 A special-case analysis of all 542,947 records (Section 3.5) sorts the unusual records into 17 groups, measures how
-much of the data and of the final system's error each one is, and gives each a rule: keep it, normalize it, or leave
+much of the data and of the stage 2 system's error each one is, and gives each a rule: keep it, normalize it, or leave
 it out of training. The largest error source is not a transliteration problem: 5.4% of held-out records have an Arabic
 reference with text the Franco input never had, and they cause 53% of all character errors. On the other 94.6% the
-final system's CER is **3.42%** (Section 9.7).
+stage 2 system's CER is 3.47% (Section 9.7) and the final system's is **3.11%**, about one character error in 32
+(Section 10.2). A leakage check (Section 10.3) found no held-out record duplicated in training.
 
 ## 2. Pipeline
 
@@ -51,10 +53,12 @@ final system's CER is **3.42%** (Section 9.7).
 | 10 | Evaluation | full dev records, error analysis, model selection | `scripts/evaluate.py`, `scripts/analyze_errors.py` |
 | 11 | Test-shaped cleaning | drop pairs with Arabic in the source, Latin in the target, or a non-matching consonant skeleton | `scripts/clean_pairs.py` |
 | 12 | Fine-tuning | four Transformers fine-tuned on the cleaned pairs, float16 on T4 GPUs | `scripts/train.py`, `kaggle/ft*/` |
-| 13 | Submission | one CSV per candidate system plus spelling variants, Latin output banned | `scripts/make_submissions.py`, `kaggle/submit/` |
+| 13 | Line packing and stricter cleaning | consecutive sentences packed up to 512 characters; extended consonant skeleton; NLL filter per length bucket | `scripts/prepare_data.py --pack-lines`, `scripts/clean_pairs.py` |
+| 14 | Conformer | 12+4 Conformer, two training phases, second seed on 8 GPUs | `franco/models/conformer.py`, `scripts/train.py` |
+| 15 | Submission | two-Conformer ensemble, beam 4 + MBR, Latin output banned; single Conformer as fallback | `scripts/predict.py`, `kaggle/conformers/`, `kaggle/submit/` |
 
 Stage 1 training ran on single NVIDIA A100 40 GB GPUs on Google Colab; stage 2 ran on two NVIDIA T4 16 GB GPUs per
-Kaggle session.
+Kaggle session; stage 3 ran on an A100 (Conformer v2) and 8 A100s (second seed), with submissions on Kaggle T4s.
 
 ## 3. Data
 
@@ -71,7 +75,7 @@ independent of row order:
 | test (held out) | 3,213 | 60,907 | 5.9 M |
 
 Dev was used for every decision (checkpoints, architectures, decoding settings, ensembles). The internal test split was
-scored only once, with the final system, to get an unbiased estimate.
+scored only after each stage's choices had been made on dev, to get an unbiased estimate.
 
 ### 3.2 Observations that shaped the design
 
@@ -521,7 +525,7 @@ The internal test split (Section 3.1) played no part in any stage 2 decision. On
 |---|---|---|---|---|
 | Stage 1 final system, Latin banned | 6.47% | 4.63% | 12.01% | 0.16% |
 | Three fine-tuned models, 3:1:1 | 6.41% | 4.57% | 11.83% | 0.16% |
-| **Final four-model ensemble, 2:2:1:1** | **6.40%** | **4.56%** | **11.79%** | 0.22% |
+| **Stage 2 four-model ensemble, 2:2:1:1** | **6.40%** | **4.56%** | **11.79%** | 0.22% |
 
 The ranking of the systems is the same as on dev. Absolute CER is higher than on dev for every system, so the two
 random splits differ in difficulty; only differences within a split are comparable.
@@ -533,12 +537,12 @@ against `أنت عامل إيه؟`). A few common English nouns are still transl
 they are in many training references.
 
 Another team published a 10,000-passage held-out set with 3.78% CER for their model. 113 of those passages come from
-records in our own held-out split, which none of our models trained on; on these 113 the final ensemble scores 3.77%.
+records in our own held-out split, which none of our models trained on; on these 113 the stage 2 ensemble scores 3.77%.
 Their number covers all 10,000 passages, so this is a rough comparison only.
 
 ### 9.7 Where the held-out errors come from
 
-The special-case groups of Section 3.5 were also scored on the held-out split with the final system's output, adding
+The special-case groups of Section 3.5 were also scored on the held-out split with the stage 2 system's output, adding
 one group that only a system output can reveal: **cut-off records**, whose reference is more than 10% longer than the
 output. These are records where the Franco input stops early (or skips a title or paragraph) but the Arabic reference
 is complete.
@@ -547,7 +551,7 @@ is complete.
 |---|---|---|---|
 | All records | 100% | 100% | 6.40% |
 | **Cut-off records** | **5.4%** | **52.8%** | 26.0% |
-| All records except cut-off ones | 94.6% | 47.2% | **3.42%** |
+| All records except cut-off ones | 94.6% | 47.2% | **3.47%** |
 | Lines misaligned | 8.2% | 55.6% | 22.0% |
 | Lines match exactly | 76.4% | 32.5% | 3.01% |
 | Lines match without blanks | 15.4% | 11.9% | 5.16% |
@@ -563,7 +567,7 @@ reference that the input covers, the output has 1.0% CER; against the full refer
 reference has 171 more characters of text that is not in the input. The 26% CER of this group is therefore mostly
 missing text, not wrong transliteration. A human would not be able to produce the missing text either, so about half
 of the remaining error is out of reach for any system trained and tested on data like this. On the records whose
-reference matches the input, the final system makes about one character error in 30.
+reference matches the input, the stage 2 system makes about one character error in 29 (the final system of Section 10, one in 32).
 
 ![Share of held-out records and of character errors per group](results/eda/error_sources.png)
 
@@ -578,7 +582,7 @@ ensemble in two ways: pooling both systems' beam candidates into one MBR choice 
 
 | System (held-out, 1,835 records) | CER |
 |---|---|
-| **Character ensemble (final system)** | **6.40%** |
+| **Character ensemble (stage 2 system)** | **6.40%** |
 | Word-piece ensemble, 4 models, beam 4 + MBR | 6.81% |
 | Pooled MBR, word-piece candidates weighted 0.1 | 6.40% |
 | Pooled MBR, word-piece candidates weighted 0.25 | 6.42% |
@@ -590,45 +594,113 @@ against 4.64% to 4.83% for the character models), and every combination is equal
 ensemble alone. The characters already capture the word context the pieces would add, and the remaining error is
 dominated by the missing text of Section 9.7, which no output vocabulary can fix.
 
-## 10. Final model selection
+## 10. Stage 3: a Conformer, beam search and a second seed
 
-We submit the ensemble of four fine-tuned Transformers (Section 9.3): the big model (best checkpoint, 12.5K steps,
-EMA weights), a second big model trained with another seed (12.5K steps), the 8+4 (30K steps) and the 6+6 (20K steps),
-weighted 2:2:1:1. Decoding uses beam 4, MBR reranking and the Latin ban. Reasons:
+Fine-tuning the Transformers had saturated (Section 9.4). Stage 3 changed the model, the segmentation and the cleaning
+together, then reused the stage 2 decoding ideas on the new model. Every decision was again made on the 1,887
+test-shaped dev records; the held-out split was only scored afterwards.
 
-1. It has the lowest test-like dev CER of everything we tried (5.465%), and also the best WER and mean per-record CER.
-2. The held-out split, which played no part in any decision, ranks it first as well (6.40%).
-3. Its members differ in size, depth and seed, which is what makes averaging useful. Every addition we tried beyond
-   these four (stage 1 models, right-to-left reranking, word-piece models) gave no gain or made it worse.
-4. There is no limit on model size or prediction time (confirmed by the TA). The ensemble transliterates the 1,835
-   held-out records in 54 minutes on one T4.
+### 10.1 What changed
 
-The three-model ensemble (3:1:1, without the second big model) is within 0.01 CER points and 27% faster; it is the
-fallback submission.
+| | Stage 2 (Transformers) | Stage 3 (Conformer) |
+|---|---|---|
+| Model | 4 Transformers, 333.3M parameters in total | 1 Conformer encoder-decoder, 127.4M parameters |
+| Blocks | Pre-LN, sinusoidal positions, GELU feed-forward | Pre-RMSNorm, rotary positions (RoPE) in self- and cross-attention, SwiGLU feed-forward (2,048), depthwise convolution (kernel 7) in encoder layers 0 to 5 |
+| Shape | 12+4 and 8+4/6+6 layers | 12 encoder + 4 decoder layers, 768 wide, 12 heads, untied output layer |
+| Segments | sentences up to 400 characters (10.1M) | consecutive sentences of a line packed up to 512 characters (5.1M), so the model sees more context |
+| Cleaning | script filter + consonant skeleton at 0.4 (8.7M kept) | script filter + a skeleton with more Arabizi consonant equivalences at 0.35, checked only on segments with 12+ skeleton letters (4.29M kept) |
+| Training | inverse-square-root schedule, fine-tuning on T4s | Phase 1: 40K steps, cosine 6e-4 to 2e-4, label smoothing 0.1, EMA 0.9997. Phase 2: 14K steps on the 95% of Phase 1 data with the lowest loss per length bucket (4.07M), cosine 2e-4 to 1e-6, no label smoothing, dropout 0.05, EMA 0.9995 |
 
-## 11. Deliverables
+The convolution gives the encoder a local view of neighbouring characters, and rotary positions let attention work
+with relative distances, which suits long packed segments. Both phases used 44K target tokens per step; on one A100
+they took about 5.5 and 2 hours (`franco/models/conformer.py`, `scripts/clean_pairs.py --skeleton-v2`,
+`scripts/score_pairs.py --keep`).
+
+### 10.2 Decoding and a second seed
+
+With greedy decoding the single Conformer already beat the four-Transformer ensemble (6.15% against 6.40% held-out
+CER), but 5 of the 1,835 held-out records fell into a repetition loop (one letter generated hundreds of times),
+costing about 0.06 CER points. Beam search with 4 candidates removes all five loops.
+
+A second Conformer was trained with the same recipe and data and different seeds, data-parallel on 8 A100 GPUs
+(`torchrun`; the 44K-token batch is split across the GPUs, so steps and schedule are unchanged; about 80 and 30
+minutes). Its dev curve stayed within seed noise of the first model's (strided dev CER 3.73% against 3.71% after
+Phase 1, 3.58% against 3.55% after Phase 2). Averaging the two models' next-character log-probabilities (the same
+ensembling as Section 6) combines them.
+
+| System (test-shaped records) | Dev CER | Held-out CER | Held-out WER | Held-out CER, no cut-off records |
+|---|---|---|---|---|
+| **Two Conformers, beam 4 + MBR** | **5.10%** | **6.00%** | **10.72%** | **3.11%** |
+| Two Conformers, beam 4 | 5.11% | 6.00% | 10.72% | 3.11% |
+| Two Conformers, greedy | 5.17% | 6.05% | 10.79% | 3.19% |
+| One Conformer, beam 4 | 5.18% | 6.07% | 10.93% | 3.17% |
+| One Conformer, greedy | 5.26% | 6.15% | 11.02% | 3.27% |
+| Second Conformer alone, greedy | 5.25% | 6.16% | 11.03% | 3.28% |
+| Four Transformers, beam 4 + MBR (stage 2) | 5.47% | 6.40% | 11.79% | 3.47% |
+
+"No cut-off records" is the same 1,735-record subset as Section 9.7 for every system. Beam 8, MBR over plain beam 4,
+averaging checkpoints from the last 6K steps ("soups"), and ensembling Phase 1 with Phase 2 gave no gain (dev
+5.18% or worse for single-model variants, 5.19% to 5.20% for the other pairs). The two-Conformer system makes 6% fewer
+character errors than the stage 2 system overall and 10% fewer on the records whose reference matches the input.
+
+### 10.3 Leakage checks
+
+The split is by hashed record ID (Section 3.1), so no record is in two splits, but the dataset is not de-duplicated,
+so a copy of a held-out record under another ID could be in training. We checked all 536,377 training records:
+
+| Check against the 1,835 held-out records | Result |
+|---|---|
+| Whole Franco text, or whole Egyptian text, also a training record | 0 records |
+| Lines of 40+ characters that appear verbatim in training | 19 of 15,496 lines (0.12%), in 17 records |
+| Share of each record's 8-word Franco phrases found in training (letters only) | at most 14%; no record at 20% or more |
+| Same on the Arabic side (hamza and alef forms folded) | 37 records at 20% or more, 2 at 50%, none at 80% |
+
+The Arabic-side overlap without matching Franco overlap comes from common Arabic phrases, not copied records.
+Removing either group of records changes the final system's held-out CER from 6.00% to 6.03% or 6.04%, so overlap
+explains at most 0.05 points and changes no ranking.
+
+## 11. Final model selection
+
+We submit the ensemble of the two Conformers (Section 10), decoded with beam 4, MBR reranking and the Latin ban.
+Reasons:
+
+1. It has the lowest test-like dev CER of everything we tried (5.103%), and also the best WER.
+2. The held-out split, which played no part in any decision, ranks it first as well (6.00%, against 6.40% for the
+   stage 2 ensemble).
+3. Beam search removes the greedy repetition loops, and the two seeds make different mistakes, so averaging helps;
+   further additions (beam 8, soups, Phase 1 models) did not.
+4. There is no limit on model size or prediction time (confirmed by the TA). It has fewer parameters than the stage 2
+   ensemble (254.8M against 333.3M).
+
+The single Conformer with beam 4 (6.07%) is the fallback: it runs on the second Kaggle GPU at the same time.
+
+## 12. Deliverables
 
 - **Code:** this repository; `README.md` lists every command, from splitting the data to producing the submission.
-- **Weights:** PyTorch `.pt` files, each holding the architecture config and the `state_dict`, plus `vocab.json`.
-  Final system: `transformer_big_ft.pt`, `transformer_big2_ft.pt`, `transformer_e8d4_ft2.pt`, `transformer_base_ft.pt`.
-  Fallback: `transformer_e8d4_ft.pt` with `transformer_big_ft.pt` and `transformer_base_ft.pt`. Stage 1:
-  `transformer_big.pt`, `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`.
-- **Prediction:** `python -m scripts.make_submissions --input test.csv --only ens_ft4_w2211` writes `ID,Egyptian` in
-  input order for the final system, plus spelling variants; `kaggle/submit/` runs it on Kaggle with one system per GPU.
-  `python -m scripts.predict` decodes any checkpoint list and can be split across GPUs (`--shard` and `--merge`).
-- **Hugging Face:** the four final checkpoints, `vocab.json`, the `franco/` package and a model card are in
-  [karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic) (private until the
-  competition ends; `scripts/publish_hf.py` uploads them).
+- **Weights:** PyTorch `.pt` files, each holding the architecture config and the `state_dict`, plus a `vocab.json`.
+  Final system: the Conformer v2 Phase 2 checkpoint (team Drive folder `franco-nlp-v2`) and `conformer_seed2/best.pt`
+  (Hugging Face), with the Conformer vocabulary (753 symbols); `kaggle/conformers/` makes the float16 copies used on
+  Kaggle. Stage 2: `transformer_big_ft.pt`, `transformer_big2_ft.pt`, `transformer_e8d4_ft2.pt`,
+  `transformer_base_ft.pt` with the 550-symbol vocabulary. Stage 1: `transformer_big.pt`,
+  `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`.
+- **Prediction:** `python -m scripts.predict --checkpoint conformer_v2.pt conformer_seed2.pt --beam 4 --mbr
+  --arabic-only --pack-lines --max-len 512 ...` writes `ID,Egyptian` in input order (full command in `README.md`);
+  `kaggle/submit/` runs the final system and the fallback on Kaggle, one per GPU. `predict` decodes any checkpoint
+  list and can be split across GPUs (`--shard` and `--merge`). The stage 2 system is still available through
+  `python -m scripts.make_submissions --only ens_ft4_w2211`.
+- **Hugging Face:** both Conformers with their vocabulary, the stage 2 checkpoints, the `franco/` package and a model
+  card are in [karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic)
+  (private until the competition ends).
 - **Demo:** `python -m scripts.demo ... --share` serves a web page that takes Arabizi text (one or more lines) and
   shows the Arabic-script output. The same demo runs on a free ZeroGPU Hugging Face Space,
   [karimzakzouk/franco-egyptian-arabic-demo](https://huggingface.co/spaces/karimzakzouk/franco-egyptian-arabic-demo)
-  (`hf/space/`; float16 copies of the four models, private until the competition ends).
+  (`hf/space/`; float16 copies of the two Conformers, private until the competition ends).
 - **Special-case analysis:** `python -m scripts.eda_special_cases` writes `results/eda/special_cases.json` and the
   charts of Sections 3.5 and 9.7.
 
 ![Demo](results/demo_screenshot.png)
 
-## 12. Workload division
+## 13. Workload division
 
 _(to be filled in by the team)_
 
@@ -636,10 +708,14 @@ _(to be filled in by the team)_
 |---|---|
 | | |
 
-## 13. Limitations and future work
+## 14. Limitations and future work
 
-- Fine-tuning has saturated: a second big model, longer training of the medium models and right-to-left reranking
-  each moved test-like dev CER by 0.01 points or less, and word-piece decoders did not help (Section 9.8).
+- Transformer fine-tuning had saturated: a second big model, longer training of the medium models and right-to-left
+  reranking each moved test-like dev CER by 0.01 points or less, and word-piece decoders did not help (Section 9.8).
+  The gain in stage 3 came from changing the architecture, the segment length and the cleaning together; we did not
+  measure each change on its own, so we cannot say how much each one contributes.
+- More Conformer seeds would likely help a little more (the second one gave 0.07 points), at about 2 hours on
+  8 A100s each.
 - About half the remaining error is reference text that is absent from the input (5.4% of records, Section 9.7), and
   much of the rest is hamza and similar spelling the references are inconsistent about. Neither can be fixed by a
   better model trained on this data.

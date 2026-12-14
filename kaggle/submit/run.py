@@ -1,7 +1,7 @@
-"""GPU kernel (T4 x2): write submission CSVs with the final systems, one system per GPU. Checkpoints come from the
-attached fine-tuning kernel outputs and are linked under final/ with the names make_submissions.py expects. Each CSV
-in INPUTS gets every candidate plus the post-processed variants (indic digits, plain alef); a CSV with an Egyptian
-column is also scored. On test day: attach the competition's test CSV and put its file name first in INPUTS."""
+"""GPU kernel (T4 x2): write submission CSVs, one system per GPU. The Conformer checkpoints come from the attached
+franco-conformers kernel output; the Transformer ones (legacy system) from the fine-tuning kernel outputs, linked under
+final/ with the names make_submissions.py expects. A CSV with an Egyptian column is also scored. On test day: attach
+the competition's test CSV and set INPUTS to its file name only."""
 import glob
 import os
 import subprocess
@@ -12,8 +12,15 @@ for root, _, files in os.walk("/kaggle/input"):
         sys.path.insert(0, root)
 from common import WORK, find, sh, unpack_code  # noqa: E402
 
-INPUTS = ["heldout_testlike.csv", "probe_mixed.csv"]
-GPU_JOBS = {0: "ens_ft4_w2211", 1: "ens_ft3_w311"}
+INPUTS = ["heldout_testlike.csv"]
+GPU_JOBS = {0: "conformer2_beam4_mbr", 1: "conformer_v2_beam4"}
+CONFORMER = "--arabic-only --pack-lines --max-len 512 --batch-tokens 80000"
+SYSTEMS = {  # name: (checkpoints, decoding flags); ens_ft4_w2211 is the previous 4-Transformer system
+    "conformer2_beam4_mbr": (["conformer_v2.pt", "conformer_seed2.pt"], f"--beam 4 --alpha 0.6 --mbr {CONFORMER}"),
+    "conformer_v2_beam4": (["conformer_v2.pt"], f"--beam 4 --alpha 0.6 {CONFORMER}"),
+    "conformer2_greedy": (["conformer_v2.pt", "conformer_seed2.pt"], f"--beam 1 {CONFORMER}"),
+    "ens_ft4_w2211": None,
+}
 LINKS = {  # final/ name: (kernel whose output holds it, path under ft/)
     "transformer_big_ft.pt": ("franco-ft-b", "big/best.pt"),
     "transformer_e8d4_ft.pt": ("franco-ft-b", "e8d4/last.pt"),
@@ -25,24 +32,34 @@ LINKS = {  # final/ name: (kernel whose output holds it, path under ft/)
 code = unpack_code()
 sh("pip install -q rapidfuzz")
 os.makedirs(f"{code}/final", exist_ok=True)
-os.symlink(find("vocab.json"), f"{code}/final/vocab.json")
-for name in ("transformer_big.pt", "transformer_e8d4_clean.pt", "transformer_base_clean.pt"):  # pre-fine-tuning models
-    os.symlink(find(name), f"{code}/final/{name}")
-for name, (kernel, rel) in LINKS.items():
-    hits = [h for h in glob.glob(f"/kaggle/input/**/ft/{rel}", recursive=True) if kernel in h]
-    if not hits:
-        raise FileNotFoundError(f"{kernel}: ft/{rel}")
-    os.symlink(hits[0], f"{code}/final/{name}")
-    print(name, "<-", hits[0], flush=True)
+if "ens_ft4_w2211" in GPU_JOBS.values():
+    os.symlink(find("vocab.json"), f"{code}/final/vocab.json")
+    for name in ("transformer_big.pt", "transformer_e8d4_clean.pt", "transformer_base_clean.pt"):
+        os.symlink(find(name), f"{code}/final/{name}")
+    for name, (kernel, rel) in LINKS.items():
+        hits = [h for h in glob.glob(f"/kaggle/input/**/ft/{rel}", recursive=True) if kernel in h]
+        if not hits:
+            raise FileNotFoundError(f"{kernel}: ft/{rel}")
+        os.symlink(hits[0], f"{code}/final/{name}")
+        print(name, "<-", hits[0], flush=True)
+
+
+def command(system: str, path: str, out_dir: str) -> str:
+    if SYSTEMS[system] is None:
+        return f"python -m scripts.make_submissions --input {path} --out-dir {out_dir} --only {system} --batch-tokens 80000"
+    checkpoints, flags = SYSTEMS[system]
+    os.makedirs(out_dir, exist_ok=True)
+    return (f"python -m scripts.predict --input {path} --output {out_dir}/{system}.csv --vocab {find('conformer_vocab.json')} "
+            f"--checkpoint {' '.join(find(c) for c in checkpoints)} {flags}")
+
 
 for csv_name in INPUTS:
     path = find(csv_name)
     stem = os.path.splitext(csv_name)[0]
     procs = []
     for gpu, system in GPU_JOBS.items():
-        out = f"{WORK}/submissions/{stem}"
-        cmd = (f"python -m scripts.make_submissions --input {path} --out-dir {out}/{system} --only {system} "
-               f"--batch-tokens 80000 > {WORK}/{stem}_{system}.log 2>&1")
+        cmd = f"{command(system, path, f'{WORK}/submissions/{stem}/{system}')} > {WORK}/{stem}_{system}.log 2>&1"
+        print("+", cmd, flush=True)
         procs.append(subprocess.Popen(cmd, shell=True, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))))
     for p in procs:
         p.wait()

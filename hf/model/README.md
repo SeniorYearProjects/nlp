@@ -13,31 +13,30 @@ tags:
 pipeline_tag: text2text-generation
 ---
 
-# Franco (Arabizi) to Egyptian Arabic: character Transformer ensemble
+# Franco (Arabizi) to Egyptian Arabic: character Conformer ensemble
 
-Four character-level Transformer encoder-decoders that convert Egyptian Arabizi (Latin letters and digits,
-`ana 3ayez a2ol`) into Egyptian Arabic script (`أنا عايز أقول`), keeping the dialect. Built for the Cairo University
-CMP 4019 NLP course competition (Fall 2026), trained from scratch on the course dataset only.
+Character-level encoder-decoders that convert Egyptian Arabizi (Latin letters and digits, `ana 3ayez a2ol`) into
+Egyptian Arabic script (`أنا عايز أقول`), keeping the dialect. Built for the Cairo University CMP 4019 NLP course
+competition (Fall 2026), trained from scratch on the course dataset only.
 
-| File | Model | Parameters | Ensemble weight |
-|---|---|---|---|
-| `transformer_big_ft.pt` | 12 encoder + 4 decoder layers, width 768 | 123.3M | 2 |
-| `transformer_big2_ft.pt` | same, second seed | 123.3M | 2 |
-| `transformer_e8d4_ft2.pt` | 8 + 4 layers, width 512 | 42.3M | 1 |
-| `transformer_base_ft.pt` | 6 + 6 layers, width 512 | 44.4M | 1 |
-| `vocab.json` | shared character vocabulary (550 symbols) | | |
+## Final system: two Conformers
 
-Each `.pt` holds `{"kind", "config", "state"}` for `franco.models.load_model`. Decoding: beam 4, length
-normalization 0.6, minimum-Bayes-risk reranking over the beam, Latin letters banned at every step.
+| File | Model | Parameters |
+|---|---|---|
+| `conformer_v2/conformer_v2_fp16.pt` | Conformer, 12 encoder + 4 decoder layers, width 768, float16 copy | 127.4M |
+| `conformer_seed2/best.pt` | same recipe, second seed (float32) | 127.4M |
+| `conformer_v2/vocab.json` | shared character vocabulary for both Conformers (753 symbols) | |
+
+Decoding: the two models' log-probabilities averaged, beam 4, length normalization 0.6, minimum-Bayes-risk reranking
+over the beam, Latin letters banned at every step, sentences of a line packed up to 512 characters.
 
 ## Results (held-out split, 1,835 test-shaped records, never used for any decision)
 
-| Metric | Value |
-|---|---|
-| CER (pooled) | 6.40% |
-| CER on records whose Arabic reference matches the input | 3.42% |
-| CER (mean per record) | 4.56% |
-| WER | 11.79% |
+| Metric | Two Conformers (final) | Four Transformers (previous) |
+|---|---|---|
+| CER (pooled) | **6.00%** | 6.40% |
+| CER on records whose Arabic reference matches the input | **3.11%** | 3.47% |
+| WER | **10.72%** | 11.79% |
 
 About half of the remaining error comes from 5.4% of records whose Arabic reference contains text (titles,
 paragraphs) that is missing from the Franco input.
@@ -49,11 +48,19 @@ from franco.inference import Transliterator
 from franco.models import load_model
 from franco.vocab import CharVocab
 
-files = ["transformer_big_ft.pt", "transformer_big2_ft.pt", "transformer_e8d4_ft2.pt", "transformer_base_ft.pt"]
+files = ["conformer_v2/conformer_v2_fp16.pt", "conformer_seed2/best.pt"]
 models = [load_model(f, "cuda")[0] for f in files]
-t = Transliterator(models, CharVocab.load("vocab.json"), device="cuda", beam=4, alpha=0.6,
-                   weights=[2, 2, 1, 1], mbr=True, arabic_only=True)
+t = Transliterator(models, CharVocab.load("conformer_v2/vocab.json"), device="cuda", beam=4, alpha=0.6, mbr=True,
+                   max_len=512, pack_lines=True, arabic_only=True)
 print(t.records(["ezayak ya basha? 3amel eh el naharda?"])[0])
 ```
 
-The `franco/` package needed to load and decode the models is included in this repository.
+Each `.pt` holds `{"kind", "config", "state"}` for `franco.models.load_model`. The `franco/` package needed to load
+and decode the models is included in this repository.
+
+## Previous system: four Transformers
+
+`transformer_big_ft.pt` (12 + 4 layers, width 768, 123.3M, weight 2), `transformer_big2_ft.pt` (second seed, weight
+2), `transformer_e8d4_ft2.pt` (8 + 4, width 512, 42.3M, weight 1) and `transformer_base_ft.pt` (6 + 6, width 512,
+44.4M, weight 1), with `vocab.json` (550 symbols); pass `weights=[2, 2, 1, 1]` and leave out `max_len` and
+`pack_lines`.

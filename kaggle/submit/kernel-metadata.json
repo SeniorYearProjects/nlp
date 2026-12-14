@@ -2,4 +2,4 @@
  "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_tpu": false, "enable_internet": true,
  "machine_shape": "NvidiaTeslaT4",
  "dataset_sources": ["karimfaridzakzouk/franco-nlp-data", "karimfaridzakzouk/franco-nlp-code", "karimfaridzakzouk/franco-sub-inputs"],
- "competition_sources": [], "kernel_sources": ["karimfaridzakzouk/franco-ft-b", "karimfaridzakzouk/franco-ft-c"], "model_sources": []}
+ "competition_sources": [], "kernel_sources": ["karimfaridzakzouk/franco-ft-b", "karimfaridzakzouk/franco-ft-c", "karimfaridzakzouk/franco-conformers"], "model_sources": []}

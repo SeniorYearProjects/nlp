@@ -17,14 +17,11 @@ ZERO_GPU = spaces is not None and os.environ.get("SPACES_ZERO_GPU") is not None
 DEVICE = "cuda" if ZERO_GPU or torch.cuda.is_available() else "cpu"
 MAX_CHARS = 3000
 
-ENSEMBLE = [("models/transformer_big_ft.pt", 2.0), ("models/transformer_big2_ft.pt", 2.0),
-            ("models/transformer_e8d4_ft2.pt", 1.0), ("models/transformer_base_ft.pt", 1.0)]
-VOCAB = CharVocab.load("models/vocab.json")
-MODELS = [load_model(path, "cpu")[0].to(DEVICE) for path, _ in ENSEMBLE]
-WEIGHTS = [w for _, w in ENSEMBLE]
+VOCAB = CharVocab.load("models/conformer_vocab.json")
+MODELS = [load_model(path, "cpu")[0].to(DEVICE) for path in ("models/conformer_v2.pt", "models/conformer_seed2.pt")]
 
-BEST = "Best: 4-model ensemble, beam 4 + MBR (the competition system)"
-FAST = "Fast: big model only, greedy"
+BEST = "Best: two Conformers, beam 4 + MBR (the competition system)"
+FAST = "Fast: one Conformer, greedy"
 
 EXAMPLES = [
     ["ezayak ya basha? 3amel eh el naharda?", BEST],
@@ -36,10 +33,10 @@ EXAMPLES = [
 
 def _decode(text: str, mode: str) -> str:
     if mode == BEST:
-        t = Transliterator(MODELS, VOCAB, device=DEVICE, beam=4, alpha=0.6, weights=WEIGHTS, mbr=True,
+        t = Transliterator(MODELS, VOCAB, device=DEVICE, beam=4, alpha=0.6, mbr=True, max_len=512, pack_lines=True,
                            arabic_only=True)
     else:
-        t = Transliterator(MODELS[:1], VOCAB, device=DEVICE, beam=1, arabic_only=True)
+        t = Transliterator(MODELS[:1], VOCAB, device=DEVICE, beam=1, max_len=512, pack_lines=True, arabic_only=True)
     with torch.inference_mode():
         return t.records([text])[0]
 
@@ -59,7 +56,7 @@ def transliterate(text: str, mode: str) -> tuple[str, str]:
 
 with gr.Blocks(title="Franco to Egyptian Arabic") as demo:
     gr.Markdown("# Franco (Arabizi) to Egyptian Arabic\n"
-                "Character-level Transformers trained from scratch on the course dataset (Cairo University, "
+                "Character-level Conformers trained from scratch on the course dataset (Cairo University, "
                 "CMP 4019 NLP, Fall 2026). English words are transliterated into Arabic letters, not translated. "
                 f"Input is cut at {MAX_CHARS} characters.")
     with gr.Row():

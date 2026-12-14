@@ -313,19 +313,24 @@ Tip for Colab / Kaggle T4 GPUs (16 GB): pass `--max-tokens 11000 --accum 4` to `
 
 ## Predicting the hidden test set
 
-The final system's checkpoints go in `final/`: `transformer_big_ft.pt`, `transformer_big2_ft.pt`,
-`transformer_e8d4_ft2.pt`, `transformer_base_ft.pt` and `vocab.json` (also on Hugging Face,
-[karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic), private until the
-competition ends).
+The final system is the two Conformers with beam 4 + MBR. Their checkpoints: the Conformer v2 Phase 2 checkpoint
+(Drive folder above, or `conformer_v2/conformer_v2_fp16.pt` on Hugging Face), `conformer_seed2/best.pt`, and the
+Conformer vocabulary `conformer_v2/vocab.json` (753 symbols; the Transformers' `final/vocab.json` does not fit them).
 
 ```
-python -m scripts.make_submissions --input test.csv --out-dir submissions --only ens_ft4_w2211
+python -m scripts.predict --input test.csv --output submission.csv --vocab conformer_vocab.json \
+    --checkpoint conformer_v2.pt conformer_seed2.pt --beam 4 --alpha 0.6 --mbr \
+    --arabic-only --pack-lines --max-len 512
 ```
 
-writes `submissions/ens_ft4_w2211/ens_ft4_w2211.csv` (`ID,Egyptian`, input order) plus two spelling variants that
-scored worse and should not be submitted. `ens_ft3_w311` is the fallback (3 models, 27% faster, within 0.01 CER).
-On test day this runs on Kaggle's two T4s with `kaggle/submit`, one system per GPU; the steps are in
-[`reports/test_day_checklist.md`](reports/test_day_checklist.md). The held-out split (1,835 records) took 54 minutes.
+On test day this runs on Kaggle's two T4s with `kaggle/submit` (final system on one GPU, single Conformer with beam 4
+as the fallback on the other); the steps are in [`reports/test_day_checklist.md`](reports/test_day_checklist.md).
+`kaggle/conformers` makes the float16 copies it reads (the two Conformers' weights are only on Drive and Hugging Face,
+so the kernel fetches them). _KAGGLE_TIME_
+
+The previous four-Transformer system is still available:
+`python -m scripts.make_submissions --input test.csv --out-dir submissions --only ens_ft4_w2211` (54 minutes for the
+held-out split on one T4).
 
 `scripts.predict` decodes any list of checkpoints:
 
@@ -352,9 +357,9 @@ python -m scripts.demo --checkpoint $F/transformer_big_ft.pt $F/transformer_big2
 Opens a web page (and with `--share` a public link, needed on Colab) that takes Arabizi text, possibly several lines,
 and shows the Arabic-script output.
 
-The same demo runs as a Hugging Face Space on ZeroGPU (`hf/space/`, float16 copies of the four models because a
-Space holds at most 1 GB). `scripts/publish_hf.py` uploads the model repo and the Space; both are private until the
-competition ends.
+The same demo runs as a Hugging Face Space on ZeroGPU (`hf/space/`, float16 copies of the two Conformers because a
+Space holds at most 1 GB); `kaggle/hf_push` uploads them with the app. Both repos are private until the competition
+ends. (`scripts/publish_hf.py` uploaded the earlier four-Transformer version.)
 
 ## Report PDF
 
