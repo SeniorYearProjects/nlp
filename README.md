@@ -7,13 +7,20 @@ Arabizi (`ana 3ayez a2ol`) into Egyptian Arabic script (`أنا عايز أقو�
 Transformers fine-tuned on test-shaped pairs (Latin-only input, Arabic-only output), weighted 2:2:1:1 and decoded with
 beam search, minimum-Bayes-risk reranking and Latin output letters banned.
 
-**Final system, test-shaped records**
+**Conformer v2 vs. 4-Transformer Final System, test-shaped records**
 
-| Split | CER | WER |
-|---|---|---|
-| Dev (1,887 records, used for every decision) | 5.47% | 10.76% |
-| Held-out (1,835 records, never used for a decision) | **6.40%** | 11.79% |
-| Held-out, without the 5.4% of records whose reference has text missing from the input | **3.42%** | |
+On this branch (`conformer-v2`), a single **127.4M-parameter Pre-RMSNorm Conformer** (`--pack-lines --max-len 512`, `--skeleton-v2`, length-bucketed self-NLL filtering, two-phase cosine training with a zero-label-smoothing cooldown) decoded with **greedy search** beats the 4-Transformer ensemble (333.3M parameters, beam 4 + MBR) on every overall metric while running **10.2× faster** on an NVIDIA T4 GPU.
+
+| Split | 4-Transformer Ensemble (beam 4 + MBR) CER | 4-Transformer Ensemble WER | **Conformer v2 Single (greedy) CER** | **Conformer v2 Single WER** | Delta (CER / WER) |
+|---|---|---|---|---|---|
+| Dev (1,887 records, used for every decision) | 5.47% | 10.76% | **5.26%** | **10.08%** | **-0.21 pp / -0.68 pp** |
+| Held-out (1,835 records, never used for a decision) | 6.40% | 11.79% | **6.15%** | **11.02%** | **-0.25 pp / -0.77 pp** |
+| Held-out, without the 5.4% cut-off records (own mask: 1,735 / 1,736 recs) | 3.47% *(3.42% in v1 README)* | 8.73% | **3.28%** | **8.04%** | **-0.19 pp / -0.69 pp** |
+| Held-out, without the 5.4% cut-off records (shared 1,735-rec mask) | 3.47% | 8.73% | **3.27%** | **8.03%** | **-0.20 pp / -0.69 pp** |
+
+Full head-to-head report, architecture details, and held-out error analysis: [`reports/conformer_v2_report.md`](reports/conformer_v2_report.md).
+Structured metrics and logs: [`results/conformer_v2/`](results/conformer_v2/).
+Checkpoints, vocab, and full predictions on Google Drive: [franco-nlp-v2](https://drive.google.com/drive/folders/1YtLAcmgI5VkvgQcC_vI8jAApXufKXVcn?usp=drive_link) (`MyDrive/franco-nlp-v2/`).
 
 **Stage 1, all dev records** (before the test shape was announced)
 
@@ -39,16 +46,17 @@ franco/                 library code
   metrics.py            CER / WER (pooled and per-record mean) and exact match
   baselines.py          rule-based and lexicon baselines
   models/transformer.py pre-LN Transformer encoder-decoder with tied embeddings and KV-cached decoding
+  models/conformer.py   Pre-RMSNorm Conformer encoder-decoder with RoPE, SwiGLU, depthwise Conv1d, and pre-allocated KV cache
   models/lstm.py        BiLSTM encoder + LSTM decoder with Luong attention; four input-feature variants
-  decoding.py           batched beam search over one model or a weighted ensemble; n-best output
-  inference.py          record-level transliteration: line / sentence splitting, layout preservation, MBR
-scripts/                command-line entry points (see below)
+  decoding.py           batched beam search over one model or a weighted ensemble (log-prob or prob averaging); n-best output
+  inference.py          record-level transliteration: line / sentence splitting, --pack-lines, layout preservation, MBR
+scripts/                command-line entry points (see below, including compare_conformer_vs_transformer.py)
 colab/                  scripts used to run stage 1 on Google Colab GPUs
 kaggle/                 Kaggle kernels for stage 2: data prep, fine-tuning, evaluation, submission (kaggle/submit)
 hf/                     Hugging Face model card (hf/model) and Gradio demo Space (hf/space)
-reports/                test-day checklist and discussion cheat sheet
+reports/                Conformer v2 comparison report (conformer_v2_report.md), test-day checklist and discussion cheat sheet
 tests/                  python -m tests.test_models, python -m tests.test_vocab, python -m tests.test_text
-results/                metrics of every experiment (JSON), error analyses, results/eda (special cases)
+results/                metrics of every experiment (JSON), Conformer v2 results (results/conformer_v2/), error analyses, results/eda (special cases)
 ```
 
 ## Setup
@@ -153,6 +161,34 @@ python -m scripts.combine --nbest nb/char.pkl nb/piece.pkl --sweep 0 0.1 0.25
 scratch on the clean pairs.
 
 `train.py` resumes from `last.pt` in the run directory, saves `best.pt` by dev CER and writes `metrics.jsonl`.
+
+## Conformer v2 Evaluation & Prediction
+
+Download `conformer_phase2/best.pt` and `vocab.json` from [Google Drive (`franco-nlp-v2`)](https://drive.google.com/drive/folders/1YtLAcmgI5VkvgQcC_vI8jAApXufKXVcn?usp=drive_link), then evaluate or predict with `--pack-lines --max-len 512 --arabic-only`:
+
+```
+# Held-out test evaluation (1,835 test-shaped records, ~5.3 min on one T4)
+python -u -m scripts.evaluate \
+    --vocab vocab.json --records test_records.parquet \
+    --checkpoint conformer_phase2/best.pt \
+    --beam 1 --arabic-only --testlike --pack-lines --max-len 512 --batch-tokens 80000 \
+    --out eval_phase2_best_test_greedy.json --hyps hyps_phase2_best_test_greedy.jsonl
+
+# Reproduce head-to-head comparison against the 4-Transformer final ensemble
+python -u -m scripts.compare_conformer_vs_transformer \
+    --records test_records.parquet \
+    --transformer-csv results/submit_test/submissions/heldout_testlike/ens_ft4_w2211/ens_ft4_w2211.csv \
+    --conformer-hyps hyps_phase2_best_test_greedy.jsonl \
+    --transformer-dev-json results/eval_main3/eval_dev_big_big2_e8c_baseb_w2211.json \
+    --transformer-test-summary results/submit_test/submissions/heldout_testlike/ens_ft4_w2211/summary.json \
+    --conformer-dev-json results/conformer_v2/eval_phase2_best_dev_greedy.json \
+    --conformer-test-json eval_phase2_best_test_greedy.json \
+    --out results/conformer_v2/conformer_vs_transformer_comparison.json
+
+# Predict on a hidden test CSV (ID, Franco -> ID, Egyptian)
+python -m scripts.predict --input test.csv --output submission.csv --vocab vocab.json \
+    --checkpoint conformer_phase2/best.pt --beam 1 --arabic-only --pack-lines --max-len 512 --batch-tokens 80000
+```
 
 ## Predicting the hidden test set
 

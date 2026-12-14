@@ -1,0 +1,537 @@
+{
+  "counts": {
+    "dev_testlike": 1887,
+    "test_testlike": 1835,
+    "test_total_src_chars": 3832077,
+    "tf_cutoff_count": 100,
+    "cf_cutoff_count": 99,
+    "cutoff_overlap_count": 97,
+    "shared_noncut_count": 1733
+  },
+  "dev": {
+    "transformer_ens4": {
+      "cer_pooled": 0.05465466863056103,
+      "cer_mean": 0.042575233259419816,
+      "wer_pooled": 0.10763628574488594,
+      "wer_mean": 0.09697220234755344,
+      "exact_match": 0.0037095919448860626,
+      "seconds": 2994.5
+    },
+    "conformer_p2_best": {
+      "cer_pooled": 0.05256195134959039,
+      "cer_mean": 0.04075619260112418,
+      "wer_pooled": 0.10082177159215296,
+      "wer_mean": 0.09046494735243098,
+      "exact_match": 0.0037095919448860626,
+      "seconds": 289.5
+    }
+  },
+  "heldout_all": {
+    "transformer_ens4": {
+      "cer_pooled": 0.0639737243375837,
+      "cer_mean": 0.04556748668532583,
+      "wer_pooled": 0.11787299571022555,
+      "wer_mean": 0.10042070634115983,
+      "exact_match": 0.0021798365122615805,
+      "records": 1835,
+      "seconds": 3209.1,
+      "chars_per_second": 1194.1
+    },
+    "conformer_p2_best": {
+      "cer_pooled": 0.06146150238545987,
+      "cer_mean": 0.043598380172489556,
+      "wer_pooled": 0.1102035602644119,
+      "wer_mean": 0.09310784794486614,
+      "exact_match": 0.0027247956403269754,
+      "records": 1835,
+      "seconds": 315.6,
+      "chars_per_second": 12142.2
+    }
+  },
+  "heldout_non_cutoff_own": {
+    "transformer_ens4": {
+      "cer_pooled": 0.0347012032844679,
+      "cer_mean": 0.033124380757844185,
+      "wer_pooled": 0.08726135983030033,
+      "wer_mean": 0.08702513040607447,
+      "exact_match": 0.0023054755043227667,
+      "records": 1735
+    },
+    "conformer_p2_best": {
+      "cer_pooled": 0.03284793075302985,
+      "cer_mean": 0.031399006338220535,
+      "wer_pooled": 0.08037420640062193,
+      "wer_mean": 0.07996495753563657,
+      "exact_match": 0.002880184331797235,
+      "records": 1736
+    }
+  },
+  "heldout_non_cutoff_tf_mask_1735": {
+    "transformer_ens4": {
+      "cer_pooled": 0.0347012032844679,
+      "cer_mean": 0.033124380757844185,
+      "wer_pooled": 0.08726135983030033,
+      "wer_mean": 0.08702513040607447,
+      "exact_match": 0.0023054755043227667,
+      "records": 1735
+    },
+    "conformer_p2_best": {
+      "cer_pooled": 0.03271242284173766,
+      "cer_mean": 0.03139542499645885,
+      "wer_pooled": 0.08032113024856131,
+      "wer_mean": 0.08005452321895701,
+      "exact_match": 0.002881844380403458,
+      "records": 1735
+    }
+  },
+  "heldout_non_cutoff_shared": {
+    "transformer_ens4": {
+      "cer_pooled": 0.034526002923490236,
+      "cer_mean": 0.03299982863453458,
+      "wer_pooled": 0.08691083514562713,
+      "wer_mean": 0.08676961512809656,
+      "exact_match": 0.002308136180034622,
+      "records": 1733
+    },
+    "conformer_p2_best": {
+      "cer_pooled": 0.03254334114884902,
+      "cer_mean": 0.03127288583475918,
+      "wer_pooled": 0.07996991931058312,
+      "wer_mean": 0.0797831148383009,
+      "exact_match": 0.0028851702250432777,
+      "records": 1733
+    }
+  },
+  "special_cases": {
+    "transformer_ens4": {
+      "test_like": {
+        "rows": 1835,
+        "row_share": 1.0,
+        "error_share": 1.0,
+        "cer": 0.06397495205753587
+      },
+      "lines_match_without_blanks": {
+        "rows": 282,
+        "row_share": 0.1536784741144414,
+        "error_share": 0.11940413078417732,
+        "cer": 0.05159343017121108
+      },
+      "bullets_or_numbered_lists": {
+        "rows": 344,
+        "row_share": 0.1874659400544959,
+        "error_share": 0.28259169525271666,
+        "cer": 0.08860481488390004
+      },
+      "non_cut_off": {
+        "rows": 1735,
+        "row_share": 0.9455040871934605,
+        "error_share": 0.47206083431285534,
+        "cer": 0.034701908650824606
+      },
+      "all": {
+        "rows": 1835,
+        "row_share": 1.0,
+        "error_share": 1.0,
+        "cer": 0.06397495205753587
+      },
+      "lines_match_exactly": {
+        "rows": 1402,
+        "row_share": 0.7640326975476839,
+        "error_share": 0.3245424232974308,
+        "cer": 0.03009092757154747
+      },
+      "standalone_numbers": {
+        "rows": 1287,
+        "row_share": 0.7013623978201635,
+        "error_share": 0.8528654016839782,
+        "cer": 0.07218674254314243
+      },
+      "diacritics_in_egyptian": {
+        "rows": 1538,
+        "row_share": 0.8381471389645777,
+        "error_share": 0.8985918871590663,
+        "cer": 0.06486003173431275
+      },
+      "lines_misaligned": {
+        "rows": 151,
+        "row_share": 0.08228882833787465,
+        "error_share": 0.5560534459183918,
+        "cer": 0.21966256785031993
+      },
+      "arabic_lines_added": {
+        "rows": 141,
+        "row_share": 0.0768392370572207,
+        "error_share": 0.5349581404274714,
+        "cer": 0.2208183650917502
+      },
+      "indic_digits": {
+        "rows": 232,
+        "row_share": 0.12643051771117167,
+        "error_share": 0.0855182670856622,
+        "cer": 0.0485796747546488
+      },
+      "cut_off": {
+        "rows": 100,
+        "row_share": 0.05449591280653951,
+        "error_share": 0.5279391656871447,
+        "cer": 0.2603497797315138
+      },
+      "emoji_or_symbols": {
+        "rows": 24,
+        "row_share": 0.013079019073569483,
+        "error_share": 0.0029649531028857917,
+        "cer": 0.018201631667304805
+      },
+      "arabic_lines_missing": {
+        "rows": 10,
+        "row_share": 0.005449591280653951,
+        "error_share": 0.02109530549092043,
+        "cer": 0.19392255446767223
+      },
+      "numbers_as_words": {
+        "rows": 24,
+        "row_share": 0.013079019073569483,
+        "error_share": 0.02065871854534987,
+        "cer": 0.11054347547043873
+      },
+      "english_sentences": {
+        "rows": 4,
+        "row_share": 0.0021798365122615805,
+        "error_share": 0.01853815338115,
+        "cer": 0.30644777539852486
+      }
+    },
+    "conformer_p2_best": {
+      "test_like": {
+        "rows": 1835,
+        "row_share": 1.0,
+        "error_share": 1.0,
+        "cer": 0.06146273010541203
+      },
+      "lines_match_without_blanks": {
+        "rows": 282,
+        "row_share": 0.1536784741144414,
+        "error_share": 0.1154107365792759,
+        "cer": 0.047909665890664546
+      },
+      "bullets_or_numbered_lists": {
+        "rows": 344,
+        "row_share": 0.1874659400544959,
+        "error_share": 0.285103620474407,
+        "cer": 0.08588207686244306
+      },
+      "non_cut_off": {
+        "rows": 1736,
+        "row_share": 0.9460490463215259,
+        "error_share": 0.46646192259675406,
+        "cer": 0.03284863408213266
+      },
+      "all": {
+        "rows": 1835,
+        "row_share": 1.0,
+        "error_share": 1.0,
+        "cer": 0.06146273010541203
+      },
+      "lines_match_exactly": {
+        "rows": 1402,
+        "row_share": 0.7640326975476839,
+        "error_share": 0.32035955056179777,
+        "cer": 0.028536693752327015
+      },
+      "standalone_numbers": {
+        "rows": 1287,
+        "row_share": 0.7013623978201635,
+        "error_share": 0.8553558052434457,
+        "cer": 0.06955456410077321
+      },
+      "diacritics_in_egyptian": {
+        "rows": 1538,
+        "row_share": 0.8381471389645777,
+        "error_share": 0.898936329588015,
+        "cer": 0.06233693916943644
+      },
+      "lines_misaligned": {
+        "rows": 151,
+        "row_share": 0.08228882833787465,
+        "error_share": 0.5642297128589263,
+        "cer": 0.2141397792400764
+      },
+      "arabic_lines_added": {
+        "rows": 141,
+        "row_share": 0.0768392370572207,
+        "error_share": 0.5425318352059925,
+        "cer": 0.21515056697784765
+      },
+      "indic_digits": {
+        "rows": 232,
+        "row_share": 0.12643051771117167,
+        "error_share": 0.08495880149812735,
+        "cer": 0.046366676387143896
+      },
+      "cut_off": {
+        "rows": 99,
+        "row_share": 0.05395095367847411,
+        "error_share": 0.533538077403246,
+        "cer": 0.25778797595867325
+      },
+      "emoji_or_symbols": {
+        "rows": 24,
+        "row_share": 0.013079019073569483,
+        "error_share": 0.004853932584269663,
+        "cer": 0.028627809030129885
+      },
+      "arabic_lines_missing": {
+        "rows": 10,
+        "row_share": 0.005449591280653951,
+        "error_share": 0.021697877652933833,
+        "cer": 0.1916291787950957
+      },
+      "numbers_as_words": {
+        "rows": 24,
+        "row_share": 0.013079019073569483,
+        "error_share": 0.02114856429463171,
+        "cer": 0.10872076605139527
+      },
+      "english_sentences": {
+        "rows": 4,
+        "row_share": 0.0021798365122615805,
+        "error_share": 0.01886641697877653,
+        "cer": 0.29962725037671506
+      }
+    }
+  },
+  "error_analysis": {
+    "transformer_ens4": {
+      "cer_pooled": 0.0639737243375837,
+      "cer_pooled_orthography_folded": 0.05990618238226111,
+      "by_alignment": {
+        "exact": {
+          "records": 1402,
+          "cer_pooled": 0.03009092757154747,
+          "share_of_edits": 0.3245486515921336,
+          "share_of_ref_chars": 0.6899948804077994
+        },
+        "misaligned": {
+          "records": 151,
+          "cer_pooled": 0.2196549868089881,
+          "share_of_edits": 0.5560449261386262,
+          "share_of_ref_chars": 0.1619460834505806
+        },
+        "nonblank": {
+          "records": 282,
+          "cer_pooled": 0.05159343017121108,
+          "share_of_edits": 0.11940642226924018,
+          "share_of_ref_chars": 0.14805903614161994
+        }
+      },
+      "aligned_lines": {
+        "lines": 15036,
+        "exact_match": 0.3194998669859005,
+        "cer_pooled": 0.03768901191558988
+      },
+      "edit_types_aligned_records": {
+        "substitutions": 37830,
+        "insertions": 34859,
+        "deletions": 19845,
+        "involving_newline": 1966
+      },
+      "top_substitutions_hyp_to_ref": [
+        [
+          "'أ'->'ا'",
+          1354
+        ],
+        [
+          "'إ'->'ا'",
+          1258
+        ],
+        [
+          "'ي'->'ى'",
+          649
+        ],
+        [
+          "'0'->'٠'",
+          524
+        ],
+        [
+          "'1'->'١'",
+          493
+        ],
+        [
+          "'ا'->'ي'",
+          441
+        ],
+        [
+          "'2'->'٢'",
+          398
+        ],
+        [
+          "'ي'->'ا'",
+          397
+        ],
+        [
+          "'ا'->'ة'",
+          339
+        ],
+        [
+          "'ة'->'ه'",
+          323
+        ],
+        [
+          "'ا'->'إ'",
+          245
+        ],
+        [
+          "'ي'->'ت'",
+          232
+        ],
+        [
+          "'ه'->'ا'",
+          230
+        ],
+        [
+          "'م'->'ا'",
+          216
+        ],
+        [
+          "'ة'->'ا'",
+          215
+        ]
+      ]
+    },
+    "conformer_p2_best": {
+      "cer_pooled": 0.06146150238545987,
+      "cer_pooled_orthography_folded": 0.05745813757230377,
+      "by_alignment": {
+        "exact": {
+          "records": 1402,
+          "cer_pooled": 0.028536693752327015,
+          "share_of_edits": 0.3203659498816456,
+          "share_of_ref_chars": 0.6899948804077994
+        },
+        "misaligned": {
+          "records": 151,
+          "cer_pooled": 0.21413219819874457,
+          "share_of_edits": 0.5642210081599632,
+          "share_of_ref_chars": 0.1619460834505806
+        },
+        "nonblank": {
+          "records": 282,
+          "cer_pooled": 0.047909665890664546,
+          "share_of_edits": 0.11541304195839118,
+          "share_of_ref_chars": 0.14805903614161994
+        }
+      },
+      "aligned_lines": {
+        "lines": 15036,
+        "exact_match": 0.3445730247406225,
+        "cer_pooled": 0.03576041107107582
+      },
+      "edit_types_aligned_records": {
+        "substitutions": 34788,
+        "insertions": 31475,
+        "deletions": 21000,
+        "involving_newline": 1964
+      },
+      "top_substitutions_hyp_to_ref": [
+        [
+          "'أ'->'ا'",
+          1260
+        ],
+        [
+          "'إ'->'ا'",
+          1168
+        ],
+        [
+          "'ي'->'ى'",
+          631
+        ],
+        [
+          "'0'->'٠'",
+          512
+        ],
+        [
+          "'1'->'١'",
+          487
+        ],
+        [
+          "'ا'->'ي'",
+          440
+        ],
+        [
+          "'2'->'٢'",
+          388
+        ],
+        [
+          "'ا'->'ة'",
+          350
+        ],
+        [
+          "'ي'->'ا'",
+          327
+        ],
+        [
+          "'ة'->'ه'",
+          324
+        ],
+        [
+          "'ا'->'إ'",
+          303
+        ],
+        [
+          "'ا'->' '",
+          220
+        ],
+        [
+          "'ا'->'م'",
+          215
+        ],
+        [
+          "'ي'->'ت'",
+          213
+        ],
+        [
+          "'ا'->'أ'",
+          211
+        ]
+      ]
+    }
+  },
+  "paired": {
+    "all_1835": {
+      "records": 1835,
+      "conformer_wins": 1164,
+      "ties": 177,
+      "transformer_wins": 494,
+      "conformer_win_rate": 0.6343324250681199,
+      "conformer_win_rate_ex_ties": 0.7020506634499397,
+      "edits_saved": 8185,
+      "base_edits": 208431,
+      "new_edits": 200246,
+      "ref_chars": 3258072
+    },
+    "tf_noncut_1735": {
+      "records": 1735,
+      "conformer_wins": 1086,
+      "ties": 171,
+      "transformer_wins": 478,
+      "conformer_win_rate": 0.6259365994236311,
+      "conformer_win_rate_ex_ties": 0.6943734015345269,
+      "edits_saved": 5639,
+      "base_edits": 98392,
+      "new_edits": 92753,
+      "ref_chars": 2835406
+    },
+    "shared_noncut": {
+      "records": 1733,
+      "conformer_wins": 1085,
+      "ties": 170,
+      "transformer_wins": 478,
+      "conformer_win_rate": 0.6260819388343912,
+      "conformer_win_rate_ex_ties": 0.6941778630838131,
+      "edits_saved": 5614,
+      "base_edits": 97762,
+      "new_edits": 92148,
+      "ref_chars": 2831547
+    }
+  }
+}

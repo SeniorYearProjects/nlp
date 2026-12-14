@@ -52,17 +52,23 @@ def test_lstm_feature_variants() -> None:
 
 
 def test_incremental_decoding_matches_full_pass() -> None:
-    model = tiny("transformer").eval()
-    src = torch.randint(4, VOCAB, (2, 9), device=DEVICE)
-    src[1, 6:] = PAD
-    dec_in = torch.randint(4, VOCAB, (2, 7), device=DEVICE)
-    dec_in[:, 0] = BOS
-    with torch.no_grad():
-        full = model(src, dec_in)
-        memory, src_pad = model.encode(src)
-        cache = [{"self": {}, "cross": {}} for _ in model.decoder]
-        steps = [model.decode(dec_in[:, t:t + 1], memory, src_pad, cache, offset=t) for t in range(dec_in.shape[1])]
-    assert torch.allclose(full, torch.cat(steps, 1), atol=1e-4), (full - torch.cat(steps, 1)).abs().max()
+    for kind, cfg in (
+        ("transformer", dict(dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128, dropout=0.0)),
+        ("conformer", dict(dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128, conv_kernel=5, conv_layers=1, dropout=0.0)),
+    ):
+        model = build_model(kind, vocab_size=VOCAB, **cfg).to(DEVICE).eval()
+        src = torch.randint(4, VOCAB, (2, 9), device=DEVICE)
+        src[1, 6:] = PAD
+        dec_in = torch.randint(4, VOCAB, (2, 7), device=DEVICE)
+        dec_in[:, 0] = BOS
+        with torch.no_grad():
+            full = model(src, dec_in)
+            memory, src_pad = model.encode(src)
+            cache = [{"self": {}, "cross": {}} for _ in model.decoder]
+            steps = [model.decode(dec_in[:, t:t + 1], memory, src_pad, cache, offset=t) for t in range(dec_in.shape[1])]
+        assert torch.allclose(full, torch.cat(steps, 1), atol=1e-4), (kind, (full - torch.cat(steps, 1)).abs().max())
+        greedy = [[t for t in row if t not in (EOS, PAD)] for row in model.greedy(src).tolist()]
+        assert beam_search([model], src, beam=1) == greedy, f"{kind}: beam=1 differs from greedy"
 
 
 def train_copy_model(kind: str, corpus: EncodedCorpus, steps: int = 1500) -> torch.nn.Module:

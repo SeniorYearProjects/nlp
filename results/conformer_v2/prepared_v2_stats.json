@@ -1,0 +1,28 @@
+{
+  "records": {
+    "train": 536377,
+    "test": 3213,
+    "dev": 3357
+  },
+  "alignment": {
+    "exact": 375533,
+    "misaligned": 61598,
+    "nonblank": 105816
+  },
+  "segments_kept": {
+    "train": 5109538,
+    "test": 30901,
+    "dev": 31950
+  },
+  "segments_rejected": {
+    "empty_side": 3591,
+    "length_ratio": 12213,
+    "too_long": 5801
+  },
+  "src_chars_kept": {
+    "train": 997912283,
+    "test": 5992125,
+    "dev": 6132097
+  },
+  "seconds": 196.4
+}

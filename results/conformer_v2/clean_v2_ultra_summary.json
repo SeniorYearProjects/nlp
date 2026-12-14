@@ -1,0 +1,24 @@
+{
+  "train": {
+    "segments": 5109538,
+    "arabic_in_source": 335551,
+    "latin_in_target": 430087,
+    "script_clean": 4375309,
+    "skeleton_dropped": 89781,
+    "loss_dropped": 214281,
+    "kept": 4071247
+  },
+  "dev": {
+    "segments": 31950,
+    "arabic_in_source": 2162,
+    "latin_in_target": 2857,
+    "script_clean": 27128,
+    "kept": 27128
+  },
+  "scores": "/content/nll_filter_v2/scores.npy",
+  "drop": 0.05,
+  "buckets": 10,
+  "skeleton_max": 0.35,
+  "skeleton_v2": true,
+  "min_skeleton_len": 12
+}

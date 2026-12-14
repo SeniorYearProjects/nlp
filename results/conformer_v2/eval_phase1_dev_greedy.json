@@ -1,0 +1,27 @@
+{
+  "cer_pooled": 0.05330029848343247,
+  "cer_mean": 0.041754456700696475,
+  "wer_pooled": 0.1034212346360298,
+  "wer_mean": 0.09315216038904688,
+  "exact_match": 0.0047694753577106515,
+  "records": 1887,
+  "seconds": 134.0,
+  "beam": 1,
+  "alpha": 0.0,
+  "mbr": false,
+  "mbr_temp": 1.0,
+  "prob_avg": false,
+  "pack_lines": true,
+  "max_len": 512,
+  "arabic_only": true,
+  "testlike": true,
+  "steps": [
+    40000
+  ],
+  "checkpoints": [
+    "/content/runs_v2/conformer_phase1/best.pt"
+  ],
+  "weights": null,
+  "rerank": null,
+  "rerank_weight": null
+}
