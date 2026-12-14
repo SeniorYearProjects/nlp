@@ -680,7 +680,8 @@ Arabic-Indic digits only, 2% mix both), and the model follows that majority. The
 test's target column are Arabic, so the submission converts every digit in the output to `٠-٩`
 (`scripts/predict.py --arabic-digits`). The conversion is one-to-one, so no retraining is needed. With the held-out
 references converted the same way, the final system scores 5.91% CER (10.53% WER); without the conversion the same
-output would score 6.52% against such references. Both systems take 55 and 26 minutes on one Kaggle T4.
+output would score 6.52% against such references. On one Kaggle T4 the final system takes 55 minutes for the 1,835
+held-out records and the fallback 26.
 
 ## 12. Deliverables
 
