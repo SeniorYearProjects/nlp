@@ -35,6 +35,52 @@ CER and WER are pooled over records (total edits / total reference characters or
 [`report.md`](report.md) ([PDF](report.pdf)); the special-case analysis is in Section 3.5 and the error breakdown in
 Section 9.7. `reports/` has the test-day checklist and a discussion cheat sheet.
 
+## What Changed vs. `arabic-only-transliteration`
+
+This branch (`conformer-v2`) diverges from `arabic-only-transliteration` (`d62a141`) with architecture, data-pipeline, training, and decoding upgrades while keeping **full backwards compatibility** with all existing Transformer/LSTM checkpoints and v1 commands.
+
+### High-level differences
+
+| Area | `arabic-only-transliteration` (`d62a141`) | `conformer-v2` (this branch) |
+|---|---|---|
+| **Architecture** | 4 Pre-LN Transformers (2× 12+4 @ 768d, 8+4 @ 512d, 6+6 @ 512d), sinusoidal PE, GELU FFN, tied embeddings (**333.3M** total params) | 1 Pre-RMSNorm **Conformer** (`12+4` @ 768d, 12 heads), RoPE in self- & cross-attention, SwiGLU (`ff=2048`), depthwise Conv1d (`k=7`, SiLU) in encoder layers 0–5, untied LM head (**127.4M** params, **2.62× smaller**) |
+| **Segmentation** | Sentence-split, `--max-len 400` (10.12M train segments) | Line-packed `--pack-lines --max-len 512` (5.11M train segments, ~2× longer context per segment) |
+| **Rule cleaning** | Script-clean + `--skeleton-max 0.4` (8.70M kept) | Script-clean + expanded Egyptian Arabizi consonant equivalences (`--skeleton-v2 --skeleton-max 0.35 --min-skeleton-len 12`, 4.29M kept) |
+| **Self-NLL filtering** | Scored all 10.1M pairs with global 5% cutoff (v1 stage 1) | `--keep` subset scoring (`score_pairs.py`) + skeleton-first then 10-bucket length-aware 5% NLL drop (`clean_pairs.py`, 4.07M kept) |
+| **Training schedule** | Inverse-sqrt LR, label smoothing `0.1`, multi-stage A100 + Kaggle T4 fine-tuning | Two-phase cosine schedule on 1× A100 (~7.5 h total): 40k steps (`6e-4 -> 2e-4`, LS `0.1`, EMA `0.9997`) + 14k ultra-clean cooldown (`2e-4 -> 1e-6`, **LS `0.0`**, dropout `0.05`, EMA `0.9995`), plus `--keep-last-k` snapshots & `soup_checkpoints.py` |
+| **Validation & backup** | First-N dev segments, manual syncing | `--strided-dev`, `--arabic-only-eval`, `--best-metric`, automatic Drive mirroring (`--sync-dir`), optional `--compile` |
+| **Decoding & speed (T4)** | 4-model ensemble, beam 4 + MBR, 53.5 min on 1,835 held-out records (`1,194` ch/s) | Single-model pre-allocated KV-cache greedy (`--pack-lines --max-len 512`), **5.3 min** on 1,835 held-out records (**`12,142` ch/s, 10.2× faster**) |
+| **Held-out accuracy** | `6.40%` CER / `11.79%` WER (`3.47%` / `8.73%` non-cut-off) | **`6.15%` CER / `11.02%` WER** (**`3.27%` / `8.03%`** on the same 1,735 non-cut-off records) |
+
+### File-by-file changelog (`git diff --stat arabic-only-transliteration..conformer-v2`)
+
+**Model architecture**
+- `franco/models/conformer.py` *(new)* — Implements `ConformerSeq2Seq` (`RMSNorm`, `rope_tables`/`apply_rope`, `RoPEAttention` with optional `--qk-norm`, `DepthwiseConvModule` in lower encoder layers, `SwiGLU`, untied `lm_head`, and pre-allocated KV-cache `greedy()` with `banned` token masking).
+- `franco/models/__init__.py` *(modified)* — Registers `"conformer": ConformerSeq2Seq` in `MODELS`.
+- `franco/models/transformer.py` *(modified)* — Adds optional `banned` token masking to `TransformerSeq2Seq.greedy()` for `--arabic-only-eval`.
+
+**Data preparation, cleaning & NLL scoring**
+- `franco/data.py` *(modified)* — Adds `pack_lines=True` mode to `segment_pair()` (keeps short lines whole and packs consecutive sentences/comma clauses up to `max_len` without crossing comma boundaries).
+- `scripts/prepare_data.py` *(modified)* — Adds `--pack-lines` CLI flag forwarding to `D.segment_pair()`.
+- `scripts/clean_pairs.py` *(modified)* — Adds `--skeleton-v2` (Egyptian Arabizi consonant equivalence folding) and `--min-skeleton-len`; applies skeleton filtering before length-bucketed NLL filtering and records `loss_dropped`, `skeleton_v2`, and `min_skeleton_len` in `summary.json`.
+- `scripts/score_pairs.py` *(modified)* — Adds `--keep` flag to score only a pre-filtered index subset while keeping `scores.npy` aligned to full corpus length (with NaN-safe quantiles/medians).
+
+**Training & checkpoint souping**
+- `scripts/train.py` *(modified)* — Adds Conformer model support and v2 training flags: `--model conformer`, `--conv-kernel`, `--conv-layers`, `--qk-norm`, `--model-max-len`, `--weight-decay`, `--schedule {invsqrt,cosine,wsd}`, `--min-lr`, `--cooldown-steps`, `--strided-dev`, `--arabic-only-eval`, `--best-metric {cer,wer,loss}`, `--compile`, `--keep-last-k`, and `--sync-dir`; logs `lr` and `dev_loss` in eval metrics and checkpoints.
+- `scripts/soup_checkpoints.py` *(new)* — Uniform or weighted averaging of same-architecture checkpoints into a single `soup.pt` with `steps` and `soup_sources` metadata.
+
+**Decoding, inference & evaluation**
+- `franco/decoding.py` *(modified)* — Extends `stepper()` to support `ConformerSeq2Seq` and adds `--prob-avg` (probability-space ensemble averaging via `logsumexp`) to `beam_nbest()` and `beam_search()`.
+- `franco/inference.py` *(modified)* — Adds `pack_lines`, `mbr_temp`, and `prob_avg` to `split_for_model()`, `layout_records()`, `mbr_choice()`, and `Transliterator`, plus a fast single-model `ConformerSeq2Seq.greedy()` path.
+- `scripts/evaluate.py` & `scripts/predict.py` *(modified)* — Expose `--pack-lines`, `--mbr-temp`, and `--prob-avg` CLI flags and record them in evaluation JSON outputs.
+- `scripts/compare_conformer_vs_transformer.py` *(new)* — Reproducible head-to-head comparison against `ens_ft4_w2211` across dev, held-out, non-cut-off subsets, special-case groups, orthography-folded CER, aligned-line exact match, and paired record wins.
+
+**Tests, reports & saved results**
+- `tests/test_models.py` & `tests/test_text.py` *(modified)* — Add unit tests for `ConformerSeq2Seq` incremental/greedy decoding parity and `segment_pair(..., pack_lines=True)`.
+- `reports/conformer_v2_report.md` *(new)* — Full Conformer v2 vs. 4-Transformer held-out evaluation report and error analysis.
+- `results/conformer_v2/` *(new, 13 JSON/JSONL files)* — Data prep/cleaning summaries, Phase 1 & 2 training args and metrics curves, dev/held-out evaluation JSONs, held-out error analysis, and head-to-head comparison JSON.
+- `README.md` *(modified)* — Adds headline comparison table, Google Drive checkpoint link, end-to-end Conformer v2 training/eval guide, and this branch diff summary.
+
 ## Layout
 
 ```
