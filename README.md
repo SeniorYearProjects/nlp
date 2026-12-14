@@ -11,6 +11,47 @@ asked. The submission is a CSV with the header `ID,Egyptian`, one row per test r
 (5.909% against answers with Arabic digits). Before it, the submitted system was an ensemble of four Transformers;
 both are compared below.
 
+## Quick start: run the final model
+
+The trained models are in the private Hugging Face repo
+[`karimzakzouk/franco-egyptian-arabic`](https://huggingface.co/karimzakzouk/franco-egyptian-arabic). Ask Karim to add
+your Hugging Face account to it, then create a read token at <https://huggingface.co/settings/tokens>.
+
+```
+git clone https://github.com/SeniorYearProjects/nlp && cd nlp
+pip install torch -r requirements.txt gradio
+
+hf auth login                       # paste the read token
+hf download karimzakzouk/franco-egyptian-arabic conformer_v2/conformer_v2_fp16.pt conformer_seed2/best.pt \
+    conformer_v2/vocab.json --local-dir hf_model      # about 765 MB
+M=hf_model
+```
+
+**Transliterate a CSV** (the test file: an ID column and a Franco column, any capitalization). The output is
+`ID,Egyptian`, one row per input row, in the same order. If the CSV also has an Egyptian column, CER/WER are printed.
+
+```
+python -m scripts.predict --input test.csv --output submission.csv --vocab $M/conformer_v2/vocab.json \
+    --checkpoint $M/conformer_v2/conformer_v2_fp16.pt $M/conformer_seed2/best.pt --beam 4 --alpha 0.6 --mbr \
+    --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512
+```
+
+This is the competition system. It needs a GPU to be practical: about 55 minutes for 1,835 long records on one
+Kaggle T4. For the test day, use Kaggle instead (two T4s, nothing to install):
+[`reports/test_day_checklist.md`](reports/test_day_checklist.md). A faster run, one model and greedy decoding
+(6.15% instead of 6.00% held-out CER): `--checkpoint $M/conformer_v2/conformer_v2_fp16.pt --beam 1` and drop
+`--alpha 0.6 --mbr`.
+
+**Web demo** (type Franco, get Arabic; `--share` also gives a public link):
+
+```
+python -m scripts.demo --checkpoint $M/conformer_v2/conformer_v2_fp16.pt $M/conformer_seed2/best.pt \
+    --vocab $M/conformer_v2/vocab.json --pack-lines --max-len 512
+```
+
+The same demo is hosted as a private Hugging Face Space:
+[`karimzakzouk/franco-egyptian-arabic-demo`](https://huggingface.co/spaces/karimzakzouk/franco-egyptian-arabic-demo).
+
 **Conformer v2 vs. 4-Transformer Final System, test-shaped records**
 
 A single **127.4M-parameter Pre-RMSNorm Conformer** (`--pack-lines --max-len 512`, `--skeleton-v2`, length-bucketed self-NLL filtering, two-phase cosine training with a zero-label-smoothing cooldown) decoded with **greedy search** beats the 4-Transformer ensemble (333.3M parameters, beam 4 + MBR) on every overall metric while running **10.2× faster** on an NVIDIA T4 GPU.
@@ -361,9 +402,12 @@ model alone with greedy decoding is about 10 times faster and 0.06 CER points wo
 ## Demo
 
 ```
-python -m scripts.demo --checkpoint $F/transformer_big_ft.pt $F/transformer_big2_ft.pt $F/transformer_e8d4_ft2.pt \
-    $F/transformer_base_ft.pt --vocab $F/vocab.json --share
+python -m scripts.demo --checkpoint $M/conformer_v2/conformer_v2_fp16.pt $M/conformer_seed2/best.pt \
+    --vocab $M/conformer_v2/vocab.json --pack-lines --max-len 512 --share
 ```
+
+(`$M` is the download folder from the quick start. For the four Transformers, pass their checkpoints and
+`$F/vocab.json` and leave out `--pack-lines --max-len 512`.)
 
 Opens a web page (and with `--share` a public link, needed on Colab) that takes Arabizi text, possibly several lines,
 and shows the Arabic-script output.

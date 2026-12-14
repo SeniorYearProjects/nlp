@@ -2,3 +2,4 @@ gdown
 numpy
 pyarrow
 rapidfuzz
+huggingface_hub
