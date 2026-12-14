@@ -35,8 +35,9 @@ decoded with beam 4 + MBR is the best system so far. It was selected on dev; the
 
 Checkpoint soups, beam 8, and ensembling Phase 1 with Phase 2 did not help (all rows in
 [`results/conformer_seed2/summary.json`](results/conformer_seed2/summary.json)). The seed 2 checkpoint is
-`conformer_seed2/best.pt` in the Hugging Face model repo. The two-model beam search has not been timed on Kaggle T4s
-yet; on an A100 shared with seven other jobs the held-out split took about 25 minutes.
+`conformer_seed2/best.pt` in the Hugging Face model repo. On one Kaggle T4 the two-model beam search + MBR takes
+55 minutes for the 1,835 held-out records (the single Conformer with beam 4, 26 minutes), with the same scores as on
+the A100.
 
 Full head-to-head report, architecture details, and held-out error analysis: [`reports/conformer_v2_report.md`](reports/conformer_v2_report.md).
 Structured metrics and logs: [`results/conformer_v2/`](results/conformer_v2/).
@@ -326,7 +327,7 @@ python -m scripts.predict --input test.csv --output submission.csv --vocab confo
 On test day this runs on Kaggle's two T4s with `kaggle/submit` (final system on one GPU, single Conformer with beam 4
 as the fallback on the other); the steps are in [`reports/test_day_checklist.md`](reports/test_day_checklist.md).
 `kaggle/conformers` makes the float16 copies it reads (the two Conformers' weights are only on Drive and Hugging Face,
-so the kernel fetches them).
+so the kernel fetches them). On the held-out split it took 55 minutes on one T4 and reproduced the 5.997% CER.
 
 The previous four-Transformer system is still available:
 `python -m scripts.make_submissions --input test.csv --out-dir submissions --only ens_ft4_w2211` (54 minutes for the

@@ -7,9 +7,10 @@ Conformer, beam 4 (`conformer_v2_beam4`, 6.07%). The submit kernel `franco-submi
 per GPU. Its weights are the float16 copies in the output of the `franco-conformers` kernel, which is attached as an
 input; that kernel only needs to run again if a checkpoint changes.
 
-**Status on Dec 15:** `franco-conformers` is COMPLETE (both float16 checkpoints in its output, dev CER in the log
-matches the originals: 3.553% and 3.580%). The first T4 run of the new submit kernel waited over 30 minutes in
-Kaggle's GPU queue before starting, so push early on test day.
+**Status on Dec 15:** `franco-submit` finished COMPLETE on the 1,835 held-out records and reproduced the A100
+scores exactly (final system 5.997% CER, fallback 6.067%). On the T4s the final system took **55 minutes** and the
+fallback 26 minutes, running at the same time. The run waited about 35 minutes in Kaggle's GPU queue before it
+started, so push early on test day: allow about 1.5 hours from push to download.
 
 ## Steps
 
