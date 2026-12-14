@@ -37,7 +37,8 @@ started, so push early on test day: allow about 1.5 hours from push to download.
 6. **Check the file before submitting** (`runs/submit_test_day/submissions/test/conformer2_beam4_mbr/conformer2_beam4_mbr.csv`):
    - header is exactly `ID,Egyptian`;
    - same number of rows as the test CSV, same IDs, same order;
-   - no empty outputs and no Latin letters in the output.
+   - no empty outputs, no Latin letters and no Western digits (`0-9`) in the output: the TA confirmed every number
+     in the test answers is written with Arabic digits (`٠-٩`), and `--arabic-digits` converts them.
 7. **Submit `conformer2_beam4_mbr.csv`.** Keep `conformer_v2_beam4.csv` as the backup.
 
 ## If something goes wrong

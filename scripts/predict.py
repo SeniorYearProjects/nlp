@@ -11,6 +11,7 @@ from franco.models import load_model
 from franco.vocab import CharVocab
 
 csv.field_size_limit(sys.maxsize)
+ARABIC_DIGITS = str.maketrans("0123456789۰۱۲۳۴۵۶۷۸۹", "٠١٢٣٤٥٦٧٨٩" * 2)
 
 
 def find_column(header: list[str], wanted: str, fallback: int) -> int:
@@ -65,6 +66,9 @@ def main() -> None:
     parser.add_argument("--prob-avg", action="store_true", help="average ensemble probabilities instead of log-probabilities")
     parser.add_argument("--pack-lines", action="store_true", help="pack consecutive sentences within a line up to --max-len")
     parser.add_argument("--arabic-only", action="store_true", help="never emit Latin letters")
+    parser.add_argument("--arabic-digits", action="store_true",
+                        help="write every digit as Arabic-Indic (٠-٩), as the test answers do; references are "
+                             "converted the same way before scoring")
     parser.add_argument("--max-len", type=int, default=400)
     parser.add_argument("--batch-tokens", type=int, default=240_000)
     parser.add_argument("--id-col", default="id")
@@ -92,6 +96,9 @@ def main() -> None:
     start = time.time()
     outputs = [unicodedata.normalize("NFC", h) for h in transliterator.records([texts[r] for r in rows])]
     elapsed = time.time() - start
+    if args.arabic_digits:
+        outputs = [out.translate(ARABIC_DIGITS) for out in outputs]
+        refs = [ref.translate(ARABIC_DIGITS) for ref in refs] if refs is not None else None
 
     empty = sum(1 for r, out in zip(rows, outputs) if texts[r].strip() and not out.strip())
     if args.shard:

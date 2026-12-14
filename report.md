@@ -153,7 +153,7 @@ in the test set. Full counts, one example record per group and the charts are in
 | URL or e-mail | links in the input | 5.1% | 0.0% | none needed: references keep links in Latin, so no test-shaped record has one |
 | Real numbers in the input | digits that are numbers, not letters | 76.8% | 70.6% | keep digits as characters; the model tells `3` the number from `3` the letter |
 | Numbers written as words | input has a number, reference has no digit at all (`4 ayam` to `أربعة أيام`) | 1.0% | 1.2% | no special rule: the model follows the majority and keeps digits |
-| Arabic-Indic digits | reference writes `٢٠٢١` instead of `2021` | 11.8% | 13.5% | output Western digits, the majority (Section 9.5) |
+| Arabic-Indic digits | reference writes `٢٠٢١` instead of `2021` | 11.8% | 13.5% | the TA confirmed the test answers write every number this way, so the submission converts all digits (Section 11) |
 | English sentences | 3 or more English function words in the input | 1.0% | 0.3% | keep; English is spelled out in Arabic letters as the task requires |
 | Bullets and numbered lists | lines starting with `-`, `*` or `1.` | 23.1% | 19.8% | keep; markers are copied |
 | Emoji and symbols | `☛`, `➔`, emoji | 1.1% | 1.3% | keep; copied back through `<unk>` (Section 3.3) |
@@ -515,7 +515,8 @@ Because hamza is the top confusion, we tested blanket rewrites of the output (`s
 
 Every rewrite is worse: the references use hamza and taa marbuta most of the time, and the model already writes them
 per word the way the references usually do. The errors are per-word inconsistency in the references, not a bias the
-output could be corrected for.
+output could be corrected for. (The digit rewrite was later adopted for the submission, not because it helps on
+this data but because the TA confirmed that the test answers use Arabic-Indic digits throughout; see Section 11.)
 
 ### 9.6 Held-out check
 
@@ -674,6 +675,13 @@ Reasons:
 
 The single Conformer with beam 4 (6.07%) is the fallback: it runs on the second Kaggle GPU at the same time.
 
+**Digits.** The dataset writes numbers mostly with Western digits (85% of the records that contain digits; 13% use
+Arabic-Indic digits only, 2% mix both), and the model follows that majority. The TA confirmed that all numbers in the
+test's target column are Arabic, so the submission converts every digit in the output to `٠-٩`
+(`scripts/predict.py --arabic-digits`). The conversion is one-to-one, so no retraining is needed. With the held-out
+references converted the same way, the final system scores 5.91% CER (10.53% WER); without the conversion the same
+output would score 6.52% against such references. Both systems take 55 and 26 minutes on one Kaggle T4.
+
 ## 12. Deliverables
 
 - **Code:** this repository; `README.md` lists every command, from splitting the data to producing the submission.
@@ -684,7 +692,7 @@ The single Conformer with beam 4 (6.07%) is the fallback: it runs on the second 
   `transformer_base_ft.pt` with the 550-symbol vocabulary. Stage 1: `transformer_big.pt`,
   `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`.
 - **Prediction:** `python -m scripts.predict --checkpoint conformer_v2.pt conformer_seed2.pt --beam 4 --mbr
-  --arabic-only --pack-lines --max-len 512 ...` writes `ID,Egyptian` in input order (full command in `README.md`);
+  --arabic-only --arabic-digits --pack-lines --max-len 512 ...` writes `ID,Egyptian` in input order (full command in `README.md`);
   `kaggle/submit/` runs the final system and the fallback on Kaggle, one per GPU. `predict` decodes any checkpoint
   list and can be split across GPUs (`--shard` and `--merge`). The stage 2 system is still available through
   `python -m scripts.make_submissions --only ens_ft4_w2211`.

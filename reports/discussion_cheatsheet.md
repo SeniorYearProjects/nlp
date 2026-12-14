@@ -61,6 +61,10 @@ them, the model would learn to invent text. They are still in our evaluation, so
 are rare. The word dictionary got 14.31%; character models reach 8.66% on the same dev. We also tried word-piece
 (SentencePiece, 8,000 pieces) decoders: 6.81% alone, and no gain when combined with the character models.
 
+**Why are your numbers written as `٢٠٢١` and not `2021`?** The TA confirmed every number in the test answers uses
+Arabic digits. The data mostly uses `2021`, so the model writes that, and we swap each digit for its Arabic twin after
+decoding (one-to-one, no retraining). Against answers written that way, the swap takes us from 6.52% to 5.91%.
+
 **What about English words?** The task says transliterate, not translate. We removed training pairs that keep Latin
 letters in the Arabic and banned Latin letters at every decoding step, so `el meeting` becomes `الميتنج`.
 
