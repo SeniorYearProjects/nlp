@@ -7,6 +7,7 @@ from rapidfuzz.distance import Levenshtein
 
 from franco import text as T
 from franco.decoding import beam_nbest, beam_search, score_targets
+from franco.models import ConformerSeq2Seq
 from franco.precision import amp_dtype
 from franco.vocab import EOS, PAD, SPECIALS, CharVocab, PieceVocab
 
@@ -30,8 +31,11 @@ def _pack(pieces: list[str], seps: list[str], max_len: int) -> tuple[list[str], 
     return out_pieces, out_seps
 
 
-def split_for_model(text: str, max_len: int) -> tuple[list[str], list[str]]:
-    """Sentence pieces of at most max_len characters; seps[i] is the whitespace that followed pieces[i]."""
+def split_for_model(text: str, max_len: int, pack_lines: bool = False) -> tuple[list[str], list[str]]:
+    """Sentence pieces of at most max_len characters; seps[i] is the whitespace that followed pieces[i].
+    With pack_lines=True, consecutive pieces within a line are packed up to max_len characters."""
+    if pack_lines and len(text) <= max_len:
+        return [text], [""]
     out_pieces, out_seps = [], []
     for piece, sep in zip(*_split(text, T.SENTENCE_BREAK)):
         if len(piece) <= max_len:
@@ -50,13 +54,13 @@ def split_for_model(text: str, max_len: int) -> tuple[list[str], list[str]]:
                     chunk = chunk[max_len:]
                 out_pieces.append(chunk)
                 out_seps.append(chunk_sep)
-    return out_pieces, out_seps
+    return _pack(out_pieces, out_seps, max_len) if pack_lines else (out_pieces, out_seps)
 
 
-def mbr_choice(candidates: list[str], logprobs: list[float]) -> str:
+def mbr_choice(candidates: list[str], logprobs: list[float], temp: float = 1.0) -> str:
     """The candidate with the lowest expected edit distance to the others under their renormalized probabilities."""
     top = max(logprobs)
-    return mbr_weighted(candidates, [math.exp(lp - top) for lp in logprobs])
+    return mbr_weighted(candidates, [math.exp((lp - top) / temp) for lp in logprobs])
 
 
 def mbr_weighted(candidates: list[str], weights: list[float]) -> str:
@@ -81,7 +85,7 @@ def pooled_choice(nbests: list[tuple[list[str], list[float]]], system_weights: l
     return mbr_weighted(candidates, [pool[c] for c in candidates]) if candidates else ""
 
 
-def layout_records(records: list[str], max_len: int) -> tuple[list, list[str]]:
+def layout_records(records: list[str], max_len: int, pack_lines: bool = False) -> tuple[list, list[str]]:
     """Model-sized pieces of multi-line records, plus what assemble_records needs to put outputs back in place."""
     layout, texts = [], []
     for record in records:
@@ -92,7 +96,7 @@ def layout_records(records: list[str], max_len: int) -> tuple[list, list[str]]:
                 lines.append((line, "", [], []))
                 continue
             lead, trail = line[:len(line) - len(line.lstrip())], line[len(line.rstrip()):]
-            pieces, seps = split_for_model(core, max_len)
+            pieces, seps = split_for_model(core, max_len, pack_lines=pack_lines)
             lines.append((lead, trail, list(range(len(texts), len(texts) + len(pieces))), seps))
             texts.extend(pieces)
         layout.append(lines)
@@ -116,7 +120,8 @@ class Transliterator:
 
     def __init__(self, models: list[torch.nn.Module], vocab: CharVocab, device: str = "cuda", beam: int = 1,
                  alpha: float = 0.0, max_len: int = 400, batch_tokens: int = 60_000, weights: list[float] | None = None,
-                 mbr: bool = False, arabic_only: bool = False, rerankers: list[torch.nn.Module] | None = None,
+                 mbr: bool = False, mbr_temp: float = 1.0, prob_avg: bool = False, pack_lines: bool = False,
+                 arabic_only: bool = False, rerankers: list[torch.nn.Module] | None = None,
                  rerank_weight: float = 0.5, rerank_sweep: list[float] | None = None,
                  tgt_vocab: PieceVocab | None = None, keep_nbest: bool = False):
         self.models = [m.eval() for m in models]
@@ -126,7 +131,7 @@ class Transliterator:
             raise ValueError("keep_nbest needs mbr=True")
         self.keep_nbest = keep_nbest
         self.nbest: list[tuple[list[str], list[float]]] = []
-        self.mbr, self.arabic_only = mbr, arabic_only
+        self.mbr, self.mbr_temp, self.prob_avg, self.pack_lines, self.arabic_only = mbr, mbr_temp, prob_avg, pack_lines, arabic_only
         self.rerankers = [m.eval() for m in rerankers or []]
         if self.rerankers and not mbr:
             raise ValueError("reranking needs mbr=True (it reranks the beam's final hypotheses)")
@@ -157,7 +162,7 @@ class Transliterator:
             with torch.autocast("cuda", dtype=amp_dtype(), enabled=self.device.startswith("cuda")):
                 if self.mbr:
                     hyps, scores, _ = beam_nbest(self.models, src, beam=self.beam, weights=self.weights,
-                                                 banned=self.banned)
+                                                 banned=self.banned, prob_avg=self.prob_avg)
                     rerank = None
                     if self.rerankers:
                         rerank = sum(score_targets(m, src, hyps, reverse=True) for m in self.rerankers)
@@ -165,19 +170,21 @@ class Transliterator:
                         sweep_scores = {w: (scores + w * rerank).tolist() for w in self.rerank_sweep}
                         scores = scores + self.rerank_weight * rerank
                     scores = scores.tolist()
+                elif self.beam == 1 and len(self.models) == 1 and isinstance(self.models[0], ConformerSeq2Seq):
+                    hyps = self.models[0].greedy(src, banned=self.banned).cpu().tolist()
                 else:
                     hyps = beam_search(self.models, src, beam=self.beam, alpha=self.alpha, weights=self.weights,
-                                       banned=self.banned)
+                                       banned=self.banned, prob_avg=self.prob_avg)
             for row, i in enumerate(batch):
                 unknown = self.vocab.unknown_chars(texts[i])
                 if self.mbr:
                     candidates = [self._decode(h, unknown) for h in hyps[row * self.beam:(row + 1) * self.beam]]
-                    outputs[i] = mbr_choice(candidates, scores[row])
+                    outputs[i] = mbr_choice(candidates, scores[row], temp=self.mbr_temp)
                     if self.keep_nbest:
                         self.nbest[i] = (candidates, scores[row])
                     if self.rerankers:
                         for w in self.rerank_sweep:
-                            sweep[w][i] = mbr_choice(candidates, sweep_scores[w][row])
+                            sweep[w][i] = mbr_choice(candidates, sweep_scores[w][row], temp=self.mbr_temp)
                 else:
                     outputs[i] = self._decode(hyps[row], unknown)
 
@@ -194,7 +201,7 @@ class Transliterator:
 
     def records(self, records: list[str]) -> list[str]:
         """Transliterates multi-line records, keeping line breaks, blank lines and edge whitespace."""
-        layout, texts = layout_records(records, self.max_len)
+        layout, texts = layout_records(records, self.max_len, pack_lines=self.pack_lines)
         outputs = self.pieces(texts)
         self.sweep_outputs = ({w: assemble_records(layout, outs) for w, outs in self._sweep_pieces.items()}
                               if self.rerankers else {})

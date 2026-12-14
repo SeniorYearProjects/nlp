@@ -1,6 +1,6 @@
 import torch
 
-from franco.models import LSTMSeq2Seq, TransformerSeq2Seq
+from franco.models import ConformerSeq2Seq, LSTMSeq2Seq, TransformerSeq2Seq
 from franco.vocab import BOS, EOS, PAD
 
 
@@ -45,15 +45,16 @@ class LSTMStepper:
 
 
 def stepper(model: torch.nn.Module):
-    return TransformerStepper(model) if isinstance(model, TransformerSeq2Seq) else LSTMStepper(model)
+    return TransformerStepper(model) if isinstance(model, (TransformerSeq2Seq, ConformerSeq2Seq)) else LSTMStepper(model)
 
 
 @torch.no_grad()
 def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, max_ratio: float = 1.6, extra: int = 8,
-               max_len: int = 1024, weights: list[float] | None = None, banned: torch.Tensor | None = None
+               max_len: int = 1024, weights: list[float] | None = None, banned: torch.Tensor | None = None,
+               prob_avg: bool = False
                ) -> tuple[list[list[int]], torch.Tensor, torch.Tensor]:
-    """Beam search over the (weighted) average log-probability of one or more models sharing a vocabulary.
-    `banned` holds token ids that may never be emitted.
+    """Beam search over the (weighted) average log-probability (or probability with prob_avg=True) of one or more models
+    sharing a vocabulary. `banned` holds token ids that may never be emitted.
     Returns all n * beam final hypotheses (source-major), their summed log-probabilities (n, beam) and their
     lengths counting EOS (n, beam)."""
     n, device = src.shape[0], src.device
@@ -70,7 +71,11 @@ def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, 
     base = torch.arange(n, device=device).unsqueeze(1) * beam
 
     for _ in range(steps):
-        logp = (torch.stack([s.step(state, tokens) for s, state in zip(steppers, states)]) * mix).sum(0)
+        per_model = torch.stack([s.step(state, tokens) for s, state in zip(steppers, states)])
+        if prob_avg and len(models) > 1:
+            logp = torch.logsumexp(per_model + mix.log(), dim=0)
+        else:
+            logp = (per_model * mix).sum(0)
         vocab = logp.shape[-1]
         if banned is not None:
             logp[:, banned] = float("-inf")
@@ -96,9 +101,10 @@ def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, 
 
 def beam_search(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, alpha: float = 0.0,
                 max_ratio: float = 1.6, extra: int = 8, max_len: int = 1024,
-                weights: list[float] | None = None, banned: torch.Tensor | None = None) -> list[list[int]]:
+                weights: list[float] | None = None, banned: torch.Tensor | None = None,
+                prob_avg: bool = False) -> list[list[int]]:
     """Best hypothesis per source, ranked by score / ((5 + length) / 6) ** alpha."""
-    hyps, scores, lengths = beam_nbest(models, src, beam, max_ratio, extra, max_len, weights, banned)
+    hyps, scores, lengths = beam_nbest(models, src, beam, max_ratio, extra, max_len, weights, banned, prob_avg=prob_avg)
     best = (scores / ((5.0 + lengths.float()) / 6.0) ** alpha).argmax(1).tolist()
     return [hyps[i * beam + b] for i, b in enumerate(best)]
 

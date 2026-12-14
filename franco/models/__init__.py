@@ -2,10 +2,11 @@ import os
 
 import torch
 
+from franco.models.conformer import ConformerSeq2Seq
 from franco.models.lstm import LSTMSeq2Seq
 from franco.models.transformer import TransformerSeq2Seq
 
-MODELS = {"transformer": TransformerSeq2Seq, "lstm": LSTMSeq2Seq}
+MODELS = {"transformer": TransformerSeq2Seq, "conformer": ConformerSeq2Seq, "lstm": LSTMSeq2Seq}
 
 
 def build_model(kind: str, **config) -> torch.nn.Module:

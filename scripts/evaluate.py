@@ -21,6 +21,9 @@ def main() -> None:
     parser.add_argument("--beam", type=int, default=1)
     parser.add_argument("--alpha", type=float, default=0.0)
     parser.add_argument("--mbr", action="store_true", help="rerank the beam by expected edit distance")
+    parser.add_argument("--mbr-temp", type=float, default=1.0, help="temperature for MBR posterior weighting")
+    parser.add_argument("--prob-avg", action="store_true", help="average ensemble probabilities instead of log-probabilities")
+    parser.add_argument("--pack-lines", action="store_true", help="pack consecutive sentences within a line up to --max-len")
     parser.add_argument("--arabic-only", action="store_true", help="never emit Latin letters")
     parser.add_argument("--testlike", action="store_true",
                         help="score only records shaped like the hidden test set: no Arabic in the input, no Latin "
@@ -48,11 +51,13 @@ def main() -> None:
     start = time.time()
     transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha,
                                     max_len=args.max_len, batch_tokens=args.batch_tokens, weights=args.weights,
-                                    mbr=args.mbr, arabic_only=args.arabic_only, rerankers=rerankers,
+                                    mbr=args.mbr, mbr_temp=args.mbr_temp, prob_avg=args.prob_avg,
+                                    pack_lines=args.pack_lines, arabic_only=args.arabic_only, rerankers=rerankers,
                                     rerank_weight=args.rerank_weight, rerank_sweep=args.rerank_sweep)
     hypotheses = transliterator.records([r["franco"] for r in records])
     metrics = score(hypotheses, [r["egyptian"] for r in records])
     metrics.update(seconds=round(time.time() - start, 1), beam=args.beam, alpha=args.alpha, mbr=args.mbr,
+                   mbr_temp=args.mbr_temp, prob_avg=args.prob_avg, pack_lines=args.pack_lines, max_len=args.max_len,
                    arabic_only=args.arabic_only, testlike=args.testlike, steps=steps, checkpoints=args.checkpoint,
                    weights=args.weights, rerank=args.rerank, rerank_weight=args.rerank_weight if args.rerank else None)
     references = [r["egyptian"] for r in records]
