@@ -140,6 +140,48 @@ class ConformerEncoderLayer(nn.Module):
         return x + self.drop(self.ff(self.norm2(x)))
 
 
+class ConvGatingMLP(nn.Module):
+    """cgMLP local branch of E-Branchformer: up-projection, depthwise-conv spatial gating, down-projection."""
+
+    def __init__(self, dim: int, hidden: int, kernel_size: int, dropout: float):
+        super().__init__()
+        self.up = nn.Linear(dim, 2 * hidden, bias=False)
+        self.gate_norm = RMSNorm(hidden)
+        self.dw = nn.Conv1d(hidden, hidden, kernel_size, padding=kernel_size // 2, groups=hidden)
+        self.down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor, pad_mask: torch.Tensor) -> torch.Tensor:
+        a, g = F.gelu(self.up(x)).chunk(2, dim=-1)
+        g = self.gate_norm(g).masked_fill(pad_mask.unsqueeze(-1), 0.0)
+        g = self.dw(g.transpose(1, 2)).transpose(1, 2)
+        return self.down(self.drop(a * g))
+
+
+class EBranchformerEncoderLayer(nn.Module):
+    """Macaron half-step FFNs around parallel global (attention) and local (cgMLP) branches merged by a depthwise conv."""
+
+    def __init__(self, dim: int, heads: int, ff: int, dropout: float, conv_kernel: int, qk_norm: bool,
+                 merge_kernel: int = 3):
+        super().__init__()
+        self.norm_ff1, self.norm_attn, self.norm_mlp, self.norm_ff2 = (RMSNorm(dim) for _ in range(4))
+        self.ff1 = SwiGLU(dim, ff // 2, dropout)
+        self.attn = RoPEAttention(dim, heads, dropout, qk_norm=qk_norm)
+        self.cgmlp = ConvGatingMLP(dim, ff // 2, conv_kernel, dropout)
+        self.merge_dw = nn.Conv1d(2 * dim, 2 * dim, merge_kernel, padding=merge_kernel // 2, groups=2 * dim)
+        self.merge_proj = nn.Linear(2 * dim, dim, bias=False)
+        self.ff2 = SwiGLU(dim, ff // 2, dropout)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, x, pad_mask, cos, sin):
+        x = x + 0.5 * self.drop(self.ff1(self.norm_ff1(x)))
+        both = torch.cat([self.attn(self.norm_attn(x), cos, sin, pad_mask=pad_mask),
+                          self.cgmlp(self.norm_mlp(x), pad_mask)], dim=-1).masked_fill(pad_mask.unsqueeze(-1), 0.0)
+        both = both + self.merge_dw(both.transpose(1, 2)).transpose(1, 2)
+        x = x + self.drop(self.merge_proj(both))
+        return x + 0.5 * self.drop(self.ff2(self.norm_ff2(x)))
+
+
 class ConformerDecoderLayer(nn.Module):
     def __init__(self, dim: int, heads: int, ff: int, dropout: float, qk_norm: bool):
         super().__init__()
@@ -164,11 +206,14 @@ class ConformerSeq2Seq(nn.Module):
 
     def __init__(self, vocab_size: int, dim: int = 768, heads: int = 12, enc_layers: int = 12, dec_layers: int = 4,
                  ff: int = 2048, dropout: float = 0.1, conv_kernel: int = 7, conv_layers: int = 6,
-                 qk_norm: bool = False, max_len: int = 1024):
+                 qk_norm: bool = False, max_len: int = 1024, encoder: str = "conformer", ctc: bool = False):
         super().__init__()
         self.config = dict(vocab_size=vocab_size, dim=dim, heads=heads, enc_layers=enc_layers,
                            dec_layers=dec_layers, ff=ff, dropout=dropout, conv_kernel=conv_kernel,
-                           conv_layers=conv_layers, qk_norm=qk_norm, max_len=max_len)
+                           conv_layers=conv_layers, qk_norm=qk_norm, max_len=max_len, encoder=encoder, ctc=ctc)
+        # CTC head for joint CTC/attention training: two output frames per source character, so targets longer
+        # than the source still have a valid alignment. Decoding does not use it.
+        self.ctc_head = nn.Linear(dim, 2 * vocab_size, bias=False) if ctc else None
         self.embed = nn.Embedding(vocab_size, dim, padding_idx=PAD)
         nn.init.normal_(self.embed.weight, std=dim ** -0.5)
         with torch.no_grad():
@@ -178,10 +223,15 @@ class ConformerSeq2Seq(nn.Module):
         cos, sin = rope_tables(max_len, dim // heads)
         self.register_buffer("rope_cos", cos, persistent=False)
         self.register_buffer("rope_sin", sin, persistent=False)
-        self.encoder = nn.ModuleList(
-            ConformerEncoderLayer(dim, heads, ff, dropout, conv_kernel if i < conv_layers else None, qk_norm)
-            for i in range(enc_layers)
-        )
+        if encoder == "ebranchformer":
+            self.encoder = nn.ModuleList(
+                EBranchformerEncoderLayer(dim, heads, ff, dropout, conv_kernel, qk_norm) for _ in range(enc_layers)
+            )
+        else:
+            self.encoder = nn.ModuleList(
+                ConformerEncoderLayer(dim, heads, ff, dropout, conv_kernel if i < conv_layers else None, qk_norm)
+                for i in range(enc_layers)
+            )
         self.decoder = nn.ModuleList(
             ConformerDecoderLayer(dim, heads, ff, dropout, qk_norm) for _ in range(dec_layers)
         )
@@ -202,9 +252,13 @@ class ConformerSeq2Seq(nn.Module):
             y = layer(y, memory, src_pad, self.rope_cos, self.rope_sin, None if cache is None else cache[i], offset=offset)
         return self.lm_head(self.dec_norm(y))
 
-    def forward(self, src: torch.Tensor, dec_in: torch.Tensor) -> torch.Tensor:
+    def forward(self, src: torch.Tensor, dec_in: torch.Tensor, return_ctc: bool = False):
         memory, src_pad = self.encode(src)
-        return self.decode(dec_in, memory, src_pad)
+        logits = self.decode(dec_in, memory, src_pad)
+        if return_ctc:
+            b, t, _ = memory.shape
+            return logits, self.ctc_head(memory).view(b, 2 * t, -1)
+        return logits
 
     @torch.no_grad()
     def greedy(self, src: torch.Tensor, max_ratio: float = 1.6, extra: int = 8,

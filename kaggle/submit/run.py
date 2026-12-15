@@ -12,8 +12,8 @@ for root, _, files in os.walk("/kaggle/input"):
         sys.path.insert(0, root)
 from common import WORK, find, sh, unpack_code  # noqa: E402
 
-INPUTS = ["heldout_testlike.csv"]
-GPU_JOBS = {0: "conformer2_beam4_mbr", 1: "conformer_v2_beam4"}
+INPUTS = ["comp_test.csv"]
+GPU_JOBS = {0: "conformer2_beam4_mbr@0/2", 1: "conformer2_beam4_mbr@1/2"}  # system[@i/n]: shard i of n, merged after
 CONFORMER = "--arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512 --batch-tokens 80000"
 SYSTEMS = {  # name: (checkpoints, decoding flags); ens_ft4_w2211 is the previous 4-Transformer system
     "conformer2_beam4_mbr": (["conformer_v2.pt", "conformer_seed2.pt"], f"--beam 4 --alpha 0.6 --mbr {CONFORMER}"),
@@ -56,13 +56,26 @@ def command(system: str, path: str, out_dir: str) -> str:
 for csv_name in INPUTS:
     path = find(csv_name)
     stem = os.path.splitext(csv_name)[0]
-    procs = []
-    for gpu, system in GPU_JOBS.items():
-        cmd = f"{command(system, path, f'{WORK}/submissions/{stem}/{system}')} > {WORK}/{stem}_{system}.log 2>&1"
+    procs, logs, shards = [], [], {}
+    for gpu, job in GPU_JOBS.items():
+        system, _, shard = job.partition("@")
+        out_dir = f"{WORK}/submissions/{stem}/{system}"
+        tag = f"{system}_{shard.replace('/', 'of')}" if shard else system
+        cmd = command(system, path, out_dir)
+        if shard:
+            part = f"{out_dir}/part_{tag}.csv"
+            cmd = cmd.replace(f"--output {out_dir}/{system}.csv", f"--output {part}") + f" --shard {shard}"
+            shards.setdefault(system, []).append(part)
+        log = f"{WORK}/{stem}_{tag}.log"
         print("+", cmd, flush=True)
-        procs.append(subprocess.Popen(cmd, shell=True, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))))
+        procs.append(subprocess.Popen(f"{cmd} > {log} 2>&1", shell=True,
+                                      env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))))
+        logs.append(log)
     for p in procs:
         p.wait()
-    for system in GPU_JOBS.values():
-        print(f"== {stem} {system}\n" + open(f"{WORK}/{stem}_{system}.log").read()[-1500:], flush=True)
+    for log in logs:
+        print(f"== {log}\n" + open(log).read()[-1500:], flush=True)
+    for system, parts in shards.items():
+        sh(f"cd {code} && python -m scripts.predict --merge {' '.join(parts)} "
+           f"--output {WORK}/submissions/{stem}/{system}/{system}.csv")
 print("SUBMIT_COMPLETE", flush=True)

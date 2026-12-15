@@ -20,7 +20,7 @@ from franco.corpus import EncodedCorpus, collate, prefetch, token_batches
 from franco.metrics import score
 from franco.models import build_model, save_checkpoint
 from franco.precision import amp_dtype
-from franco.vocab import PAD, SPECIALS, CharVocab, PieceVocab
+from franco.vocab import EOS, PAD, SPECIALS, CharVocab, PieceVocab
 
 
 def model_config(args: argparse.Namespace, vocab: CharVocab, tgt_vocab: CharVocab | PieceVocab) -> dict:
@@ -36,7 +36,8 @@ def model_config(args: argparse.Namespace, vocab: CharVocab, tgt_vocab: CharVoca
         return dict(vocab_size=len(vocab), dim=args.dim, heads=args.heads, enc_layers=args.enc_layers,
                     dec_layers=args.dec_layers, ff=args.ff, dropout=args.dropout,
                     conv_kernel=args.conv_kernel, conv_layers=args.conv_layers,
-                    qk_norm=args.qk_norm, max_len=args.model_max_len)
+                    qk_norm=args.qk_norm, max_len=args.model_max_len, encoder=args.encoder,
+                    ctc=args.ctc_weight > 0)
     if tgt_vocab is not vocab:
         raise ValueError("word-piece targets need --model transformer")
     return dict(vocab_size=len(vocab), emb=args.emb, hidden=args.hidden, enc_layers=args.enc_layers,
@@ -149,6 +150,11 @@ def main() -> None:
     parser.add_argument("--conv-kernel", type=int, default=7, help="Conformer depthwise Conv1d kernel size")
     parser.add_argument("--conv-layers", type=int, default=6, help="number of lower Conformer encoder layers with depthwise Conv1d")
     parser.add_argument("--qk-norm", action="store_true", help="apply RMSNorm to queries and keys in Conformer attention")
+    parser.add_argument("--encoder", choices=["conformer", "ebranchformer"], default="conformer",
+                        help="Conformer encoder layer type; ebranchformer runs attention and a cgMLP in parallel "
+                             "between half-step FFNs (every layer has the local branch, --conv-layers is ignored)")
+    parser.add_argument("--ctc-weight", type=float, default=0.0,
+                        help="joint CTC/attention training: weight of a CTC loss on the Conformer encoder (e.g. 0.3)")
     parser.add_argument("--model-max-len", type=int, default=1024, help="max sequence length for positional / RoPE tables")
     parser.add_argument("--emb", type=int, default=256)
     parser.add_argument("--hidden", type=int, default=512)
@@ -298,9 +304,17 @@ def main() -> None:
             sync = not distributed or micro % args.accum == 0
             with (contextlib.nullcontext() if sync else model.no_sync()):
                 with torch.autocast("cuda", dtype=amp_dtype(), enabled=device.startswith("cuda")):
-                    logits = model(src, dec_in)
+                    if args.ctc_weight > 0:
+                        logits, ctc_logits = model(src, dec_in, return_ctc=True)
+                    else:
+                        logits = model(src, dec_in)
                 loss = F.cross_entropy(logits.float().view(-1, logits.size(-1)), dec_out.view(-1),
                                        ignore_index=PAD, label_smoothing=args.label_smoothing)
+                if args.ctc_weight > 0:
+                    targets = dec_out.ne(PAD) & dec_out.ne(EOS)
+                    ctc = F.ctc_loss(ctc_logits.float().log_softmax(-1).transpose(0, 1), dec_out[targets],
+                                     2 * src.ne(PAD).sum(1), targets.sum(1), blank=PAD, zero_infinity=True)
+                    loss = (1 - args.ctc_weight) * loss + args.ctc_weight * ctc
                 scaler.scale(loss / args.accum).backward()
             n_tokens = (dec_out != PAD).sum()
             loss_sum += loss.detach() * n_tokens
