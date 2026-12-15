@@ -10,19 +10,30 @@ We built a system that converts Egyptian Arabizi (Latin letters and digits, e.g.
 script (`أنا عايز أقول`) while keeping the dialect. Everything is trained from scratch on the provided `dataset.csv`;
 no external data and no pretrained models are used.
 
-The work has three stages. Stage 1 (Sections 3 to 8) built and compared the representations and models on all records.
+The work has four stages. Stage 1 (Sections 3 to 8) built and compared the representations and models on all records.
 Stage 2 (Section 9) adapted the best models to the shape of the hidden test set once it was announced: Latin-script
 input only, Arabic-script output only, English words transliterated. Stage 3 (Section 10) replaced the four
-Transformers with a character-level Conformer trained on longer, more strictly cleaned segments.
+Transformers with a character-level Conformer trained on longer, more strictly cleaned segments. Stage 4 (Section 11)
+trained wider Conformers and a second encoder type, the E-Branchformer, on 8-GPU cloud machines and combined six of
+them.
 
-The final system is an ensemble of two character-level Conformer encoder-decoders (127.4M parameters each, same
-recipe, different seeds), decoded with beam search, a ban on Latin output letters and minimum-Bayes-risk (MBR)
-reranking.
+The final system is an ensemble of six character-level encoder-decoders: two wide Conformers (230M parameters each)
+and four E-Branchformers (three 768 wide with 168M parameters each, and one 1,024 wide). Their next-character
+log-probabilities are averaged inside one beam search (beam 4) with a ban on Latin output letters, and the final beam
+is reranked by minimum Bayes risk (MBR). The public Kaggle leaderboard, which ranks by CER, gives it **0.01728**. A
+rebuilt ensemble may still replace it in the final submission (Section 12).
 
-| Test-shaped records | Final system (two Conformers) CER | WER | Stage 2 system (four Transformers) CER | WER |
+| System | Held-out CER (1,394 test-shaped records whose lines match) | Public Kaggle score |
+|---|---|---|
+| **Final: six-model ensemble (stage 4)** | **2.2172%** | **0.01728** |
+| Two Conformers (stage 3) | 2.4185% | 0.01817 |
+
+Before stage 4, the systems were compared on all test-shaped records:
+
+| Test-shaped records | Stage 3 system (two Conformers) CER | WER | Stage 2 system (four Transformers) CER | WER |
 |---|---|---|---|---|
 | Dev split (1,887 records, used for all model selection) | 5.10% | 9.79% | 5.47% | 10.76% |
-| Held-out test split (1,835 records, never used for a decision) | **6.00%** | **10.72%** | 6.40% | 11.79% |
+| Held-out test split (1,835 records, not used for any stage 1 to 3 decision) | **6.00%** | **10.72%** | 6.40% | 11.79% |
 
 On all dev records, the stage 1 system cut character errors by 40% compared with the simplest working baseline (rules
 plus a word lexicon, 14.31% to 8.66% dev CER). Most of what remains is either orthographic variation the references
@@ -33,8 +44,10 @@ A special-case analysis of all 542,947 records (Section 3.5) sorts the unusual r
 much of the data and of the stage 2 system's error each one is, and gives each a rule: keep it, normalize it, or leave
 it out of training. The largest error source is not a transliteration problem: 5.4% of held-out records have an Arabic
 reference with text the Franco input never had, and they cause 53% of all character errors. On the other 94.6% the
-stage 2 system's CER is 3.47% (Section 9.7) and the final system's is **3.11%**, about one character error in 32
-(Section 10.2). A leakage check (Section 10.3) found no held-out record duplicated in training.
+stage 2 system's CER is 3.47% (Section 9.7) and the stage 3 system's is 3.11%, about one character error in 32
+(Section 10.2). On the 1,394 held-out records whose Franco and Arabic lines match one to one, as the TA said the test
+lines do, the final system's CER is **2.22%**, about one character error in 45 (Section 11). Leakage checks
+(Sections 10.3 and 11.6) found no held-out or Kaggle test record duplicated in training.
 
 ## 2. Pipeline
 
@@ -55,10 +68,13 @@ stage 2 system's CER is 3.47% (Section 9.7) and the final system's is **3.11%**,
 | 12 | Fine-tuning | four Transformers fine-tuned on the cleaned pairs, float16 on T4 GPUs | `scripts/train.py`, `kaggle/ft*/` |
 | 13 | Line packing and stricter cleaning | consecutive sentences packed up to 512 characters; extended consonant skeleton; NLL filter per length bucket | `scripts/prepare_data.py --pack-lines`, `scripts/clean_pairs.py` |
 | 14 | Conformer | 12+4 Conformer, two training phases, second seed on 8 GPUs | `franco/models/conformer.py`, `scripts/train.py` |
-| 15 | Submission | two-Conformer ensemble, beam 4 + MBR, Latin output banned; single Conformer as fallback | `scripts/predict.py`, `kaggle/conformers/`, `kaggle/submit/` |
+| 15 | Wider models and E-Branchformers | 1,024-wide Conformers and E-Branchformers with a joint CTC loss, same two phases, on 8-GPU machines | `franco/models/conformer.py`, `scripts/train.py`, `scripts/h100/` |
+| 16 | Submission | six-model ensemble (two wide Conformers, four E-Branchformers) in one beam search, beam 4 + MBR, Latin output banned; Arabic-Indic digits and Arabic punctuation, `%` kept | `scripts/predict.py`, `scripts/h100/` |
 
 Stage 1 training ran on single NVIDIA A100 40 GB GPUs on Google Colab; stage 2 ran on two NVIDIA T4 16 GB GPUs per
-Kaggle session; stage 3 ran on an A100 (Conformer v2) and 8 A100s (second seed), with submissions on Kaggle T4s.
+Kaggle session; stage 3 ran on an A100 (Conformer v2) and 8 A100s (second seed), with submissions on Kaggle T4s;
+stage 4 trained and decoded on AWS spot instances with 8 NVIDIA H100 GPUs each, and later 8 NVIDIA B300 GPUs each
+(Section 11.1).
 
 ## 3. Data
 
@@ -75,7 +91,9 @@ independent of row order:
 | test (held out) | 3,213 | 60,907 | 5.9 M |
 
 Dev was used for every decision (checkpoints, architectures, decoding settings, ensembles). The internal test split was
-scored only after each stage's choices had been made on dev, to get an unbiased estimate.
+scored only after each stage's choices had been made on dev, to get an unbiased estimate. Stage 4 is the exception: it
+chose its ensembles on 1,394 records of this split, and the public Kaggle score served as the independent check
+(Section 11.4).
 
 ### 3.2 Observations that shaped the design
 
@@ -153,7 +171,7 @@ in the test set. Full counts, one example record per group and the charts are in
 | URL or e-mail | links in the input | 5.1% | 0.0% | none needed: references keep links in Latin, so no test-shaped record has one |
 | Real numbers in the input | digits that are numbers, not letters | 76.8% | 70.6% | keep digits as characters; the model tells `3` the number from `3` the letter |
 | Numbers written as words | input has a number, reference has no digit at all (`4 ayam` to `أربعة أيام`) | 1.0% | 1.2% | no special rule: the model follows the majority and keeps digits |
-| Arabic-Indic digits | reference writes `٢٠٢١` instead of `2021` | 11.8% | 13.5% | the TA confirmed the test answers write every number this way, so the submission converts all digits (Section 11) |
+| Arabic-Indic digits | reference writes `٢٠٢١` instead of `2021` | 11.8% | 13.5% | the TA confirmed the test answers write every number this way, so the submission converts all digits (Section 12) |
 | English sentences | 3 or more English function words in the input | 1.0% | 0.3% | keep; English is spelled out in Arabic letters as the task requires |
 | Bullets and numbered lists | lines starting with `-`, `*` or `1.` | 23.1% | 19.8% | keep; markers are copied |
 | Emoji and symbols | `☛`, `➔`, emoji | 1.1% | 1.3% | keep; copied back through `<unk>` (Section 3.3) |
@@ -169,7 +187,7 @@ The decisions follow the TA's guideline: a group that is frequent in the test-sh
 learn from consistent examples, and a group that is rare or absent there is either removed from training or left to
 the majority behaviour. Numbers written as words are a good example. They are 1.0% of the records (`Ba2alhom 4 ayam`
 to `بقالهم أربعة أيام`, record 190), the references write the same numbers as digits far more often, so we add no rule
-and the model writes digits. Even a perfect rule for this group could remove at most its 2.1% share of the final
+and the model writes digits. Even a perfect rule for this group could remove at most its 2.1% share of the stage 2
 system's errors (Section 9.7), about 0.13 CER points.
 
 Some choices cannot be made into rules because the references themselves disagree from word to word. The references
@@ -516,7 +534,7 @@ Because hamza is the top confusion, we tested blanket rewrites of the output (`s
 Every rewrite is worse: the references use hamza and taa marbuta most of the time, and the model already writes them
 per word the way the references usually do. The errors are per-word inconsistency in the references, not a bias the
 output could be corrected for. (The digit rewrite was later adopted for the submission, not because it helps on
-this data but because the TA confirmed that the test answers use Arabic-Indic digits throughout; see Section 11.)
+this data but because the TA confirmed that the test answers use Arabic-Indic digits throughout; see Section 12.)
 
 ### 9.6 Held-out check
 
@@ -568,7 +586,7 @@ reference that the input covers, the output has 1.0% CER; against the full refer
 reference has 171 more characters of text that is not in the input. The 26% CER of this group is therefore mostly
 missing text, not wrong transliteration. A human would not be able to produce the missing text either, so about half
 of the remaining error is out of reach for any system trained and tested on data like this. On the records whose
-reference matches the input, the stage 2 system makes about one character error in 29 (the final system of Section 10, one in 32).
+reference matches the input, the stage 2 system makes about one character error in 29 (the stage 3 system of Section 10, one in 32).
 
 ![Share of held-out records and of character errors per group](results/eda/error_sources.png)
 
@@ -657,61 +675,220 @@ so a copy of a held-out record under another ID could be in training. We checked
 | Same on the Arabic side (hamza and alef forms folded) | 37 records at 20% or more, 2 at 50%, none at 80% |
 
 The Arabic-side overlap without matching Franco overlap comes from common Arabic phrases, not copied records.
-Removing either group of records changes the final system's held-out CER from 6.00% to 6.03% or 6.04%, so overlap
+Removing either group of records changes the stage 3 system's held-out CER from 6.00% to 6.03% or 6.04%, so overlap
 explains at most 0.05 points and changes no ranking.
 
-## 11. Final model selection
+## 11. Stage 4: wider models, E-Branchformers and a six-model ensemble
 
-We submit the ensemble of the two Conformers (Section 10), decoded with beam 4, MBR reranking and the Latin ban.
-Reasons:
+Stage 4 kept the stage 3 data, cleaning, two-phase training recipe and decoding (Section 10), and spent more compute
+on wider models, a second encoder type and more seeds, combined in one ensemble.
 
-1. It has the lowest test-like dev CER of everything we tried (5.103%), and also the best WER.
-2. The held-out split, which played no part in any decision, ranks it first as well (6.00%, against 6.40% for the
-   stage 2 ensemble).
-3. Beam search removes the greedy repetition loops, and the two seeds make different mistakes, so averaging helps;
-   further additions (beam 8, soups, Phase 1 models) did not.
-4. There is no limit on model size or prediction time (confirmed by the TA). It has fewer parameters than the stage 2
-   ensemble (254.8M against 333.3M).
+### 11.1 Hardware, data and held-out set
 
-The single Conformer with beam 4 (6.07%) is the fallback: it runs on the second Kaggle GPU at the same time.
+Training moved to three AWS p5.48xlarge spot instances with 8 NVIDIA H100 GPUs each (24 GPUs). Each model was trained
+data-parallel on the 8 GPUs of one machine, like the second Conformer seed in Section 10.2. A 10-hour safety shutdown
+timer, set at launch, fired at about 1:00 AM and stopped all three machines. Their disks were deleted with them, and
+all checkpoints were lost except two that had been backed up to Google Drive. The work was then rebuilt on three
+p6-b300.48xlarge spot instances with 8 NVIDIA B300 GPUs each. The training data and splits were rebuilt identically
+from `dataset.csv`:
 
-**Digits.** The dataset writes numbers mostly with Western digits (85% of the records that contain digits; 13% use
-Arabic-Indic digits only, 2% mix both), and the model follows that majority. The TA confirmed that all numbers in the
-test's target column are Arabic, so the submission converts every digit in the output to `٠-٩`
+| Data | Count |
+|---|---|
+| Records: train / internal test / dev | 536,377 / 3,213 / 3,357 |
+| Training segments (sentences of a line packed up to 512 characters) | 5,109,538 |
+| Kept by the script and consonant-skeleton filter (Phase 1 data) | 4,285,277 |
+| Kept by the NLL filter (Phase 2 data) | 4,071,009 |
+
+**Held-out set.** Stage 4 is scored on a stricter held-out set than Section 10: the 1,394 of the 1,835 test-shaped
+held-out records (Section 9.6) whose Franco and Arabic texts have the same lines, blank lines included, as the TA said
+the test lines do. No model was trained or tuned on them. Most records whose reference has text missing from the input
+are left out (Section 9.7), so CER is much lower than in Section 10: the stage 3 system scores 2.4185% on this set,
+against 6.00% on all 1,835 records. Unlike in earlier stages, the set was also used to choose which models to
+ensemble, so the public Kaggle score is the independent check (Section 11.4). All held-out numbers in this section use
+beam 4, MBR and the Latin ban.
+
+### 11.2 Models
+
+All models are trained from scratch on `dataset.csv` only, with no pretrained models and no external data, as the
+course rules require and the TA confirmed. They keep the stage 3 shape: a character-level encoder-decoder with 12
+encoder and 4 decoder layers, RMSNorm, rotary positions (RoPE) and SwiGLU feed-forward layers. Two encoder types are
+used:
+
+- **Conformer** (Section 10.1): self-attention in every layer, plus a depthwise convolution (kernel 7) in the lower 6
+  layers.
+- **E-Branchformer:** every layer runs a self-attention branch and a convolutional-gating MLP branch (an MLP whose
+  hidden units are gated by a depthwise convolution) in parallel and merges them, between two half-step feed-forward
+  layers (macaron style). Training adds a joint CTC loss (weight 0.3) on the encoder output upsampled 2x, so that
+  targets longer than the source still have a valid alignment.
+
+| Model | Encoder | Width | Parameters | Held-out CER | Dev CER |
+|---|---|---|---|---|---|
+| s3 | Conformer, third seed of the stage 3 model | 768 | 127M | 2.501% | |
+| big | Conformer (16 heads, feed-forward 2,816) | 1,024 | 230M | 2.353% | 3.46% |
+| big2 | same as big, second seed | 1,024 | 230M | 2.331% | **3.39%** |
+| ebr | E-Branchformer | 768 | 168M | 2.365% | 3.46% |
+| ebr2 | E-Branchformer, second seed | 768 | 168M | not scored alone | 3.52% |
+| ebr3 | E-Branchformer, third seed | 768 | 168M | 2.375% | 3.45% |
+| bigebr | E-Branchformer | 1,024 | | **2.318%** | 3.42% |
+
+Dev CER is the greedy check on 2,000 dev segments at the end of Phase 2. The 1,024-wide Conformers beat the 768-wide
+one by 0.15 to 0.17 points, and the 768-wide E-Branchformer is about as good as the wide Conformer with fewer
+parameters (2.365% at 168M against 2.353% at 230M). The wide E-Branchformer is the best single model on held-out. Dev
+and held-out rank the models differently (big2 is best on dev, bigebr on held-out); apart from s3, all models are
+within 0.06 points of each other on held-out and 0.13 points on dev.
+
+### 11.3 Training
+
+Both phases follow stage 3 (Section 10.1), with 44,000 target tokens per step:
+
+| | Phase 1 | Phase 2 |
+|---|---|---|
+| Data | after the script and skeleton filter (4,285,277 segments) | after the NLL filter (4,071,009 segments) |
+| Steps | 40K to 65K, by model | 14K |
+| Learning rate (cosine) | peak 3e-4 to 6e-4 by model, down to 2e-4 | 2e-4 down to 1e-6 |
+| Label smoothing | 0.1 | none |
+| Dropout | 0.1 | 0.05 |
+| EMA decay | 0.9997 | 0.9995 |
+
+**Stability.** A Conformer widened to 1,280 (about 360M parameters) diverged twice: its training loss jumped from
+about 1.04 to 2.1 near step 26K at a peak learning rate of 4e-4, and it diverged again before step 10K when restarted
+at 2.5e-4. Normalizing queries and keys with RMSNorm before attention (QK-norm) fixed it: with QK-norm it reached
+3.79% dev CER at step 25K, against 3.94% for big2 at the same step. This model is not part of the six-model ensemble.
+
+### 11.4 Ensembles
+
+Ensembles average the members' next-character log-probabilities with equal weights inside one beam search
+(Section 6), with beam 4 and the Latin ban; MBR with edit distance then picks the output from the final beam.
+
+| System | Held-out CER | Public Kaggle score |
+|---|---|---|
+| Stage 3 system: two 768-wide Conformers | 2.4185% | 0.01817 |
+| big alone | 2.3531% | 0.01809 |
+| s3 + big + ebr | 2.3078% | 0.01769 |
+| big + ebr | 2.2787% | 0.01767 |
+| big + ebr + ebr2 | 2.2602% | 0.01757 |
+| big + big2 + ebr + ebr2 | 2.2394% | 0.01733 |
+| All six: big, big2, ebr, ebr2, ebr3, bigebr | 2.2240% | |
+| **All six, percent sign written as `%`** | **2.2172%** | **0.01728** |
+
+Every lower held-out CER gave a lower public Kaggle score, in the same order. Pairing the two encoder types gave the
+largest step (big + ebr is 0.074 points better than big alone), and adding the weaker 768-wide Conformer s3 made that
+pair worse (2.3078% against 2.2787%), as the BiLSTM did in stage 1 (Section 7). More models kept helping, in smaller
+steps: a second E-Branchformer seed gained 0.0185 points, a second wide Conformer seed 0.0208 more, and ebr3 and
+bigebr together 0.0154. The references write the percent sign as `%` about 75% of the time, while `--arabic-punct`
+writes `٪` (Section 12); writing `%` lowered held-out CER from 2.2240% to 2.2172%. Before that change the six-model
+ensemble had 6.21% held-out WER, with 56.6% of lines exactly right.
+
+Compared with the stage 3 system, the final ensemble makes 8% fewer character errors on held-out (2.2172% against
+2.4185%) and scores 5% lower on the public leaderboard (0.01728 against 0.01817).
+
+### 11.5 What did not help
+
+| Attempt | Result |
+|---|---|
+| Output rewrites probed on the public leaderboard: stripping diacritics, word-final `ى` to `ي`, Western instead of Arabic-Indic digits, the Arabic decimal separator `٫` | each made the public score worse; Arabic-Indic digits and Arabic punctuation stay |
+| R-Drop in Phase 2 on big2 (a KL penalty between two dropout passes, weight 2.5; dropout 0.1) | 2.388% held-out CER, against 2.331% without |
+| Rescoring the six-model beam with the CTC heads of the four E-Branchformers, weight 0.2 / 0.3 / 0.5 / 1.0 | 2.2255% / 2.2298% / 2.2324% / 2.2380%, against 2.2240% without |
+| Word-level voting across the models' outputs | 2.2185%, against 2.2172% |
+| A word correction table learned on half of the held-out set, tested on the other half | changes within ±0.02 points, which is noise |
+| Forcing one hamza style per document | worse: 2.2231% at the gentlest threshold, against 2.2172% |
+| Self-training on the test inputs (tried earlier, from the stage 3 Conformers) | no gain |
+
+The per-document hamza rate of our output already correlates 0.89 with the references', so there is little
+document-level style left to enforce.
+
+### 11.6 Leakage and overlap checks
+
+| Check | Result |
+|---|---|
+| Held-out record IDs that are in the internal test split | all 1,394 |
+| Held-out record IDs that are in the training split | none |
+| Held-out or Kaggle test records that appear whole in the training data | none |
+| Franco sentences of 30+ characters that appear verbatim in training | 0.55% of held-out, 0.77% of Kaggle test |
+| Held-out Arabic reference sentences that appear in the training targets | 8.03% |
+| Held-out sentences whose predicted Arabic matches a training target | 7.70% |
+
+Copies of training data do not explain the held-out scores, and the Kaggle test inputs overlap training about as
+little as the held-out inputs. On the Arabic side, our predictions already match a training target almost as often as
+the references do (7.70% against 8.03% of sentences), so looking answers up in the training data has almost nothing
+left to fix.
+
+### 11.7 Where the remaining errors are
+
+On held-out, 43% of the six-model ensemble's character errors are in records that are already 97 to 100% correct. The
+most frequent edits are the conventions of Sections 8.3 and 9.5: a missing or extra alef, hamza on alef (the output
+has `إ` where the reference has `ا` 908 times, and `أ` 843 times), `ي` against `ى`, tanween, and `ة` against `ه`. As
+in Section 9.5, the references are inconsistent about these word by word, and none of the rewrites above removed them.
+
+## 12. Final model selection
+
+We submit the six-model ensemble of Section 11: the wide Conformers big and big2 and the E-Branchformers ebr, ebr2,
+ebr3 and bigebr, with equal weights, decoded with beam 4, the Latin ban and MBR reranking. The output keeps the
+percent sign as `%`. Its public Kaggle score is **0.01728**. Reasons:
+
+1. It has the lowest held-out CER of everything we tried (2.2172%), and the lowest public score of the systems in
+   Section 11.4.
+2. Held-out CER and the public score rank all seven systems of Section 11.4 in the same order, so the choice made on
+   held-out holds on the leaderboard.
+3. Each step from big alone to all six models lowered held-out CER, while CTC rescoring, word voting and output
+   rewrites did not help (Section 11.5).
+4. There is no limit on model size or prediction time (confirmed by the TA).
+
+Four of the six checkpoints were lost with the H100 machines (Section 11.1). An ensemble rebuilt on the B300 machines
+from the two saved checkpoints and newly trained models may replace this one in the final submission, but only if its
+held-out CER is below 2.2172%.
+
+FINAL-RESULT-PLACEHOLDER
+
+**Digits and punctuation.** The dataset writes numbers mostly with Western digits (85% of the records that contain
+digits; 13% use Arabic-Indic digits only, 2% mix both), and the model follows that majority. The TA confirmed that all
+numbers in the test's target column are Arabic, so the submission converts every digit in the output to `٠-٩`
 (`scripts/predict.py --arabic-digits`). The conversion is one-to-one, so no retraining is needed. With the held-out
-references converted the same way, the final system scores 5.91% CER (10.53% WER); without the conversion the same
-output would score 6.52% against such references. Reading the TA's answer as "everything in the target is Arabic",
-the submission also writes `,` `?` `;` `%` as `،` `؟` `؛` `٪` (`--arabic-punct`); this changes CER by 0.02 points at
-most either way, because the model already writes the Arabic forms 99% of the time. On one Kaggle T4 the final system takes 55 minutes for the 1,835
-held-out records and the fallback 26.
+references converted the same way, the stage 3 system scores 5.91% CER (10.53% WER) on the 1,835 test-shaped records;
+without the conversion the same output would score 6.52% against such references. Reading the TA's answer as
+"everything in the target is Arabic", the submission also writes `,` `?` `;` `%` as `،` `؟` `؛` `٪`
+(`--arabic-punct`); this changed CER by 0.02 points at most either way, because the model already writes the Arabic
+forms 99% of the time. The percent sign is the one exception in the final submission: the references write `%` about
+75% of the time, so it is written back as `%` (Section 11.4). A probe on the public leaderboard confirmed the digit
+conversion: Western digits made the score worse (Section 11.5). On one Kaggle T4 the stage 3 system takes 55 minutes
+for the 1,835 held-out records and a single Conformer 26; the stage 4 ensembles were decoded on the AWS machines.
 
-## 12. Deliverables
+## 13. Deliverables
+
+All deliverables are uploaded to the course Google Drive folder, in the subfolder `Team 6`: this report
+(`report.pdf`), an archive of the code, the checkpoints of the final system (Section 12), the final submission CSV and
+the demo.
 
 - **Code:** this repository; `README.md` lists every command, from splitting the data to producing the submission.
+  `scripts/h100/` holds the scripts that trained, scored and decoded the stage 4 models on the AWS machines.
 - **Weights:** PyTorch `.pt` files, each holding the architecture config and the `state_dict`, plus a `vocab.json`.
-  Final system: the Conformer v2 Phase 2 checkpoint (team Drive folder `franco-nlp-v2`) and `conformer_seed2/best.pt`
-  (Hugging Face), with the Conformer vocabulary (753 symbols); `kaggle/conformers/` makes the float16 copies used on
+  Final system: the checkpoints of the ensemble chosen in Section 12, with the Conformer vocabulary (753 symbols) that
+  every stage 3 and stage 4 model uses. Stage 3: the Conformer v2 Phase 2 checkpoint (team Drive folder
+  `franco-nlp-v2`) and `conformer_seed2/best.pt` (Hugging Face); `kaggle/conformers/` makes the float16 copies used on
   Kaggle. Stage 2: `transformer_big_ft.pt`, `transformer_big2_ft.pt`, `transformer_e8d4_ft2.pt`,
   `transformer_base_ft.pt` with the 550-symbol vocabulary. Stage 1: `transformer_big.pt`,
   `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`.
-- **Prediction:** `python -m scripts.predict --checkpoint conformer_v2.pt conformer_seed2.pt --beam 4 --mbr
-  --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len 512 ...` writes `ID,Egyptian` in input order (full command in `README.md`);
-  `kaggle/submit/` runs the final system and the fallback on Kaggle, one per GPU. `predict` decodes any checkpoint
-  list and can be split across GPUs (`--shard` and `--merge`). The stage 2 system is still available through
+- **Submission:** the final submission CSV, `ID,Egyptian` with one row per test record in input order.
+- **Prediction:** `python -m scripts.predict --checkpoint <final checkpoints> --beam 4 --mbr --arabic-only
+  --arabic-digits --arabic-punct --pack-lines --max-len 512 ...` writes `ID,Egyptian` in input order (the full command
+  for the stage 3 system is in `README.md`); the final submission then writes `٪` as `%` (Section 12). `predict`
+  decodes any checkpoint list and can be split across GPUs (`--shard` and `--merge`). `kaggle/submit/` runs the
+  stage 3 system on Kaggle, and the stage 2 system is still available through
   `python -m scripts.make_submissions --only ens_ft4_w2211`.
-- **Hugging Face:** both Conformers with their vocabulary, the stage 2 checkpoints, the `franco/` package and a model
-  card are in [karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic)
+- **Hugging Face:** the two stage 3 Conformers with their vocabulary, the stage 2 checkpoints, the `franco/` package
+  and a model card are in [karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic)
   (private until the competition ends).
-- **Demo:** `python -m scripts.demo ... --share` serves a web page that takes Arabizi text (one or more lines) and
-  shows the Arabic-script output. The same demo runs on a free ZeroGPU Hugging Face Space,
+- **Demo:** `python -m scripts.demo --checkpoint ... --share` (`scripts/demo.py`) serves a web page that takes
+  Arabizi text (one or more lines) and shows the Arabic-script output; several checkpoints are decoded as an ensemble.
+  The same demo runs on a free ZeroGPU Hugging Face Space,
   [karimzakzouk/franco-egyptian-arabic-demo](https://huggingface.co/spaces/karimzakzouk/franco-egyptian-arabic-demo)
-  (`hf/space/`; float16 copies of the two Conformers, private until the competition ends).
+  (`hf/space/`; float16 copies of the two stage 3 Conformers, private until the competition ends).
 - **Special-case analysis:** `python -m scripts.eda_special_cases` writes `results/eda/special_cases.json` and the
   charts of Sections 3.5 and 9.7.
 
 ![Demo](results/demo_screenshot.png)
 
-## 13. Workload division
+## 14. Workload division
 
 _(to be filled in by the team)_
 
@@ -719,17 +896,22 @@ _(to be filled in by the team)_
 |---|---|
 | | |
 
-## 14. Limitations and future work
+## 15. Limitations and future work
 
 - Transformer fine-tuning had saturated: a second big model, longer training of the medium models and right-to-left
   reranking each moved test-like dev CER by 0.01 points or less, and word-piece decoders did not help (Section 9.8).
   The gain in stage 3 came from changing the architecture, the segment length and the cleaning together; we did not
   measure each change on its own, so we cannot say how much each one contributes.
-- More Conformer seeds would likely help a little more (the second one gave 0.07 points), at about 2 hours on
-  8 A100s each.
+- More models kept helping in stage 4, but much less than the first pairing: big + ebr was 0.074 points better than
+  big alone, and each later step gained 0.015 to 0.021 points (Section 11.4). Going wider needs care: a 1,280-wide
+  Conformer only trained stably with QK-norm (Section 11.3).
+- Stage 4 chose its ensembles on held-out records, so its held-out numbers may be slightly optimistic; the public
+  leaderboard ranked every choice the same way (Section 11.4).
+- The six-model ensemble cannot be re-run as submitted, because four of its checkpoints were lost with the H100
+  machines (Section 11.1); its predictions are kept.
 - About half the remaining error is reference text that is absent from the input (5.4% of records, Section 9.7), and
-  much of the rest is hamza and similar spelling the references are inconsistent about. Neither can be fixed by a
-  better model trained on this data.
+  much of the rest is hamza and similar spelling the references are inconsistent about (Section 11.7). Neither can be
+  fixed by a better model trained on this data.
 - The noise filter is biased against short segments; thresholds per length bucket would keep more valid data.
 - English terms are sometimes translated and sometimes transliterated in the references; with no consistent rule in
   the data, the model cannot learn which to do.
