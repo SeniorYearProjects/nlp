@@ -16,6 +16,7 @@ import torch.nn.functional as F
 from torch.nn.parallel import DistributedDataParallel
 
 from franco import text as T
+from franco.augment import FrancoAugmentor
 from franco.corpus import EncodedCorpus, collate, prefetch, token_batches
 from franco.metrics import score
 from franco.models import build_model, save_checkpoint
@@ -36,7 +37,9 @@ def model_config(args: argparse.Namespace, vocab: CharVocab, tgt_vocab: CharVoca
         return dict(vocab_size=len(vocab), dim=args.dim, heads=args.heads, enc_layers=args.enc_layers,
                     dec_layers=args.dec_layers, ff=args.ff, dropout=args.dropout,
                     conv_kernel=args.conv_kernel, conv_layers=args.conv_layers,
-                    qk_norm=args.qk_norm, max_len=args.model_max_len)
+                    qk_norm=args.qk_norm, max_len=args.model_max_len,
+                    cross_rope=not args.no_cross_rope, conv_glu=args.conv_glu,
+                    dec_conv_kernel=args.dec_conv_kernel)
     if tgt_vocab is not vocab:
         raise ValueError("word-piece targets need --model transformer")
     return dict(vocab_size=len(vocab), emb=args.emb, hidden=args.hidden, enc_layers=args.enc_layers,
@@ -148,7 +151,11 @@ def main() -> None:
     parser.add_argument("--ff", type=int, default=2048)
     parser.add_argument("--conv-kernel", type=int, default=7, help="Conformer depthwise Conv1d kernel size")
     parser.add_argument("--conv-layers", type=int, default=6, help="number of lower Conformer encoder layers with depthwise Conv1d")
+    parser.add_argument("--conv-glu", action="store_true", help="use GLU-gated depthwise conv in Conformer encoder layers")
+    parser.add_argument("--dec-conv-kernel", type=int, default=0, help="causal depthwise Conv1d kernel size in Conformer decoder layers (0=off)")
+    parser.add_argument("--no-cross-rope", action="store_true", help="disable RoPE in Conformer cross-attention (NoPE cross-attn)")
     parser.add_argument("--qk-norm", action="store_true", help="apply RMSNorm to queries and keys in Conformer attention")
+    parser.add_argument("--franco-aug", type=float, default=0.0, help="probability of light synthetic Franco noise augmentation per training segment")
     parser.add_argument("--model-max-len", type=int, default=1024, help="max sequence length for positional / RoPE tables")
     parser.add_argument("--emb", type=int, default=256)
     parser.add_argument("--hidden", type=int, default=512)
@@ -288,9 +295,12 @@ def main() -> None:
     last_save = log_start = time.time()
     loss_sum = torch.zeros((), device=device)
     token_sum = torch.zeros((), device=device, dtype=torch.long)
+    augmentor = FrancoAugmentor(vocab, prob=args.franco_aug, max_len=args.model_max_len) if args.franco_aug > 0.0 else None
     while step < args.max_steps:
         rng = np.random.default_rng(args.seed * 1000 + epoch + 7919 * rank)
-        batches = prefetch(collate(train, idx, pin=device.startswith("cuda"), reverse=args.reverse_target)
+        aug_rng = np.random.default_rng(args.seed * 10000 + epoch + 104729 * rank) if augmentor is not None else None
+        batches = prefetch(collate(train, idx, pin=device.startswith("cuda"), reverse=args.reverse_target,
+                                   augment=augmentor, rng=aug_rng)
                            for idx in token_batches(train, rank_tokens, rng, indices=shard))
         for src, dec_in, dec_out in batches:
             micro += 1

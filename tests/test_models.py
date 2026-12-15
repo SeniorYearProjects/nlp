@@ -1,14 +1,17 @@
 """Sanity checks for the seq2seq models and batching. Run: python -m tests.test_models"""
 
+import os
+import tempfile
+
 import numpy as np
 import torch
 import torch.nn.functional as F
 
 from franco.corpus import EncodedCorpus, collate, token_batches
-from franco.decoding import beam_nbest, beam_search, score_targets
-from franco.inference import mbr_choice
-from franco.models import build_model
-from franco.vocab import BOS, EOS, PAD
+from franco.decoding import VocabMap, beam_nbest, beam_search, score_targets
+from franco.inference import Transliterator, mbr_choice
+from franco.models import build_model, load_model, save_checkpoint
+from franco.vocab import BOS, EOS, PAD, CharVocab
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 VOCAB = 40
@@ -55,6 +58,8 @@ def test_incremental_decoding_matches_full_pass() -> None:
     for kind, cfg in (
         ("transformer", dict(dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128, dropout=0.0)),
         ("conformer", dict(dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128, conv_kernel=5, conv_layers=1, dropout=0.0)),
+        ("conformer", dict(dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128, conv_kernel=7, conv_layers=2,
+                           qk_norm=True, cross_rope=False, conv_glu=True, dec_conv_kernel=5, dropout=0.0)),
     ):
         model = build_model(kind, vocab_size=VOCAB, **cfg).to(DEVICE).eval()
         src = torch.randint(4, VOCAB, (2, 9), device=DEVICE)
@@ -66,9 +71,24 @@ def test_incremental_decoding_matches_full_pass() -> None:
             memory, src_pad = model.encode(src)
             cache = [{"self": {}, "cross": {}} for _ in model.decoder]
             steps = [model.decode(dec_in[:, t:t + 1], memory, src_pad, cache, offset=t) for t in range(dec_in.shape[1])]
-        assert torch.allclose(full, torch.cat(steps, 1), atol=1e-4), (kind, (full - torch.cat(steps, 1)).abs().max())
+        assert torch.allclose(full, torch.cat(steps, 1), atol=1e-4), (kind, cfg, (full - torch.cat(steps, 1)).abs().max())
         greedy = [[t for t in row if t not in (EOS, PAD)] for row in model.greedy(src).tolist()]
-        assert beam_search([model], src, beam=1) == greedy, f"{kind}: beam=1 differs from greedy"
+        beam1 = [[t for t in row if t != PAD] for row in beam_search([model], src, beam=1)]
+        assert beam1 == greedy, f"{kind}: beam=1 differs from greedy"
+        # Verify beam reordering (including decoder causal conv cache) matches teacher-forced scores.
+        hyps, scores, _ = beam_nbest([model], src, beam=4, max_len=20)
+        forced = score_targets(model, src, hyps)
+        ended = torch.tensor([len(h) < 20 for h in hyps], device=DEVICE).view_as(scores) & scores.isfinite()
+        if ended.any():
+            assert torch.allclose(forced[ended], scores[ended], atol=1e-3), (kind, forced[ended], scores[ended])
+        # Verify checkpoint save/load round-trip preserves v2 and v3 configs.
+        with tempfile.TemporaryDirectory() as td:
+            ckpt = os.path.join(td, "m.pt")
+            save_checkpoint(ckpt, model, kind)
+            loaded, _ = load_model(ckpt, device=DEVICE)
+            loaded.eval()
+            with torch.no_grad():
+                assert torch.allclose(model(src, dec_in), loaded(src, dec_in), atol=1e-5)
 
 
 def train_copy_model(kind: str, corpus: EncodedCorpus, steps: int = 1500) -> torch.nn.Module:
@@ -105,7 +125,8 @@ def test_models_learn_to_copy_and_decode() -> None:
     models = {kind: train_copy_model(kind, corpus) for kind in ("transformer", "lstm")}
     for kind, model in models.items():
         greedy = [[t for t in row if t not in (EOS, PAD)] for row in model.greedy(src).tolist()]
-        assert beam_search([model], src, beam=1) == greedy, f"{kind}: beam=1 differs from greedy"
+        beam1 = [[t for t in row if t != PAD] for row in beam_search([model], src, beam=1)]
+        assert beam1 == greedy, f"{kind}: beam=1 differs from greedy"
         beam4 = beam_search([model], src, beam=4)
         print(f"{kind}: exact copies greedy {exact_copies(greedy, corpus)}/64, beam4 {exact_copies(beam4, corpus)}/64")
         assert exact_copies(beam4, corpus) >= 48, f"{kind} failed to learn the copy task"
@@ -150,6 +171,70 @@ def test_reverse_collate_and_forced_scores() -> None:
     assert torch.allclose(backward, forced, atol=1e-4)
 
 
+def test_cross_vocab_ensemble_and_diverse_chunk_mbr() -> None:
+    torch.manual_seed(7)
+    primary_chars = list("abcdefghijklmnopqrstuvwxyz0123456789 .,!?أبجدهوز")
+    secondary_chars = list("zyxwvutsrqponmlkjihgfedcba .,!?أبجد@#")
+    v_primary = CharVocab(primary_chars)
+    v_secondary = CharVocab(secondary_chars)
+
+    # VocabMap mathematical invariants
+    vmap = VocabMap(v_primary.itos, v_secondary.itos, device=DEVICE)
+    assert not vmap.same
+    raw_logits = torch.randn(4, len(v_secondary), device=DEVICE)
+    raw_logp = raw_logits.log_softmax(-1)
+    mapped_prob = vmap.map_logprobs(raw_logp, prob_avg=True)
+    assert mapped_prob.shape == (4, len(v_primary))
+    assert torch.allclose(mapped_prob.exp().sum(-1), torch.ones(4, device=DEVICE), atol=1e-5)
+    mapped_logp = vmap.map_logprobs(raw_logp, prob_avg=False)
+    assert torch.isfinite(mapped_logp).all(), "missing primary chars must not become -inf under log-prob avg"
+
+    cf = build_model("conformer", vocab_size=len(v_primary), dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128,
+                     conv_kernel=5, conv_layers=2, cross_rope=False, conv_glu=True, dec_conv_kernel=3, dropout=0.0).to(DEVICE).eval()
+    tf = build_model("transformer", vocab_size=len(v_secondary), dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128,
+                     dropout=0.0).to(DEVICE).eval()
+    r2l = build_model("conformer", vocab_size=len(v_primary), dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128,
+                      conv_kernel=5, conv_layers=1, dropout=0.0).to(DEVICE).eval()
+
+    # Cross-vocab ensemble with weight [1, 0] matches primary model alone
+    texts = ["ana 3ayez a2ol.", "hello world 2025!"]
+    t_single = Transliterator([cf], v_primary, device=DEVICE, beam=4, alpha=0.6, mbr=True, max_len=64, keep_nbest=True)
+    t_zero = Transliterator([cf, tf], v_primary, model_vocabs=[v_primary, v_secondary], weights=[1.0, 0.0],
+                            device=DEVICE, beam=4, alpha=0.6, mbr=True, max_len=64, keep_nbest=True)
+    assert t_single.pieces(texts) == t_zero.pieces(texts)
+
+    # Length normalization must actually affect MBR scores when alpha != 0
+    t_a0 = Transliterator([cf], v_primary, device=DEVICE, beam=4, alpha=0.0, mbr=True, max_len=64, keep_nbest=True)
+    t_a0.pieces(texts)
+    assert t_single.nbest[0][1] != t_a0.nbest[0][1], "MBR alpha must length-normalize scores"
+
+    # Cross-vocab ensemble under both log-prob avg and prob-avg + diverse beam + R2L reranker
+    for prob_avg in (False, True):
+        tr = Transliterator([cf, tf], v_primary, model_vocabs=[v_primary, v_secondary], weights=[4.0, 1.0],
+                            device=DEVICE, beam=4, alpha=0.6, mbr=True, mbr_temp=0.8, prob_avg=prob_avg,
+                            diversity_groups=2, diversity_penalty=0.5, rerankers=[r2l], rerank_weight=0.4,
+                            rerank_sweep=[0.0, 0.4], max_len=64, pack_lines=True)
+        out = tr.records(texts)
+        assert len(out) == len(texts) and set(tr.sweep_outputs) == {0.0, 0.4}
+
+    # Diverse beam search returns true unpenalized scores matching score_targets
+    src = torch.randint(4, len(v_primary), (2, 10), device=DEVICE)
+    hyps_std, scores_std, _ = beam_nbest([cf], src, beam=4, max_len=16)
+    hyps_div, scores_div, _ = beam_nbest([cf], src, beam=4, max_len=16, diversity_groups=4, diversity_penalty=1.0)
+    forced_div = score_targets(cf, src, hyps_div)
+    ended_div = torch.tensor([len(h) < 16 for h in hyps_div], device=DEVICE).view_as(scores_div) & scores_div.isfinite()
+    if ended_div.any():
+        assert torch.allclose(forced_div[ended_div], scores_div[ended_div], atol=1e-3)
+    assert len(hyps_div) == len(hyps_std) == 8
+
+    # Multi-boundary chunk MBR on long single-line paragraphs + short lines
+    long_para = " ".join([f"sentence number {i} is here." for i in range(12)])
+    tr_chunk = Transliterator([cf], v_primary, device=DEVICE, beam=2, alpha=0.6, mbr=True,
+                              max_len=40, pack_lines=True, chunk_mbr=True, chunk_views=3)
+    outs = tr_chunk.records(["short line.", f"  {long_para}\n\nshort."])
+    assert len(outs) == 2 and outs[1].startswith("  ") and outs[1].count("\n") == 2
+
+
 if __name__ == "__main__":
     test_batches_cover_every_index_once()
     test_lstm_feature_variants()
@@ -157,4 +242,5 @@ if __name__ == "__main__":
     test_models_learn_to_copy_and_decode()
     test_mbr_prefers_consensus()
     test_reverse_collate_and_forced_scores()
+    test_cross_vocab_ensemble_and_diverse_chunk_mbr()
     print("ALL TESTS PASSED")

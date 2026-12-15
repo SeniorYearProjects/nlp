@@ -48,6 +48,11 @@ def main() -> None:
     parser.add_argument("--max-len", type=int, default=400)
     parser.add_argument("--pack-lines", action="store_true",
                         help="keep short lines whole and pack consecutive sentences/clauses up to --max-len")
+    parser.add_argument("--pack-paragraphs", action="store_true",
+                        help="pack consecutive aligned lines into space-joined paragraphs up to --max-len for "
+                             "--paragraph-frac of records (remaining records use --pack-lines)")
+    parser.add_argument("--paragraph-frac", type=float, default=0.5,
+                        help="fraction of records packed across lines when --pack-paragraphs is set")
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -69,16 +74,26 @@ def main() -> None:
             records[split].add(record.id, record.franco, record.egyptian)
         line_pairs, mode = D.align_lines(record)
         stats["alignment"][mode] += 1
-        for src, tgt in line_pairs:
-            for s, t in D.segment_pair(T.nfc(src), tgt, args.max_len, pack_lines=args.pack_lines):
-                s, t = s.strip(), t.strip()
-                reason = D.reject_reason(s, t, args.max_len)
-                if reason:
-                    stats["segments_rejected"][reason] += 1
-                    continue
+        if args.pack_paragraphs and D.choose_paragraph_pack(record.id, args.seed, args.paragraph_frac):
+            packed, rej = D.pack_paragraphs(line_pairs, args.max_len)
+            for reason in rej:
+                stats["segments_rejected"][reason] += 1
+            for s, t in packed:
                 segments[split].add(record.id, s, t)
                 stats["segments_kept"][split] += 1
                 stats["src_chars_kept"][split] += len(s)
+        else:
+            pack_lines = args.pack_lines or args.pack_paragraphs
+            for src, tgt in line_pairs:
+                for s, t in D.segment_pair(T.nfc(src), tgt, args.max_len, pack_lines=pack_lines):
+                    s, t = s.strip(), t.strip()
+                    reason = D.reject_reason(s, t, args.max_len)
+                    if reason:
+                        stats["segments_rejected"][reason] += 1
+                        continue
+                    segments[split].add(record.id, s, t)
+                    stats["segments_kept"][split] += 1
+                    stats["src_chars_kept"][split] += len(s)
         if n % 25_000 == 0:
             kept = sum(stats["segments_kept"].values())
             print(f"{n:,} records | {time.time() - start:.0f}s | {kept:,} segments kept", flush=True)
@@ -86,7 +101,10 @@ def main() -> None:
     for writer in (*segments.values(), *records.values()):
         writer.close()
     summary = {name: dict(counter) for name, counter in stats.items()}
-    summary["seconds"] = round(time.time() - start, 1)
+    summary.update(max_len=args.max_len, pack_lines=args.pack_lines or args.pack_paragraphs,
+                   pack_paragraphs=args.pack_paragraphs,
+                   paragraph_frac=args.paragraph_frac if args.pack_paragraphs else 0.0,
+                   seconds=round(time.time() - start, 1))
     with open(os.path.join(args.out, "stats.json"), "w") as fh:
         json.dump(summary, fh, indent=2)
     print(json.dumps(summary, indent=2), flush=True)

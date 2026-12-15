@@ -120,7 +120,11 @@ class TransformerSeq2Seq(nn.Module):
 
     def _embed(self, ids: torch.Tensor, offset: int = 0, table: nn.Embedding | None = None) -> torch.Tensor:
         table = self.embed if table is None else table
-        return self.drop(table(ids) * self.scale + self.positions[offset:offset + ids.shape[1]])
+        need = offset + ids.shape[1]
+        pos = self.positions
+        if need > pos.shape[0]:
+            pos = sinusoidal_positions(need, pos.shape[1]).to(device=ids.device, dtype=pos.dtype)
+        return self.drop(table(ids) * self.scale + pos[offset:need])
 
     def encode(self, src: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         pad = src.eq(PAD)

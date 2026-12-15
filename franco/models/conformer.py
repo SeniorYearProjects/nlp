@@ -38,9 +38,10 @@ def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor, offset: in
 
 
 class RoPEAttention(nn.Module):
-    def __init__(self, dim: int, heads: int, dropout: float, qk_norm: bool = False):
+    def __init__(self, dim: int, heads: int, dropout: float, qk_norm: bool = False, use_rope: bool = True):
         super().__init__()
         self.heads, self.head_dim, self.dropout = heads, dim // heads, dropout
+        self.use_rope = use_rope
         self.q = nn.Linear(dim, dim, bias=False)
         self.kv = nn.Linear(dim, 2 * dim, bias=False)
         self.out = nn.Linear(dim, dim, bias=False)
@@ -59,12 +60,14 @@ class RoPEAttention(nn.Module):
         q = self.q(x).view(b, t, self.heads, self.head_dim).transpose(1, 2)
         if self.qk_norm:
             q = self.q_norm(q)
-        q = apply_rope(q, cos, sin, offset=offset)
+        if self.use_rope:
+            q = apply_rope(q, cos, sin, offset=offset)
         if memory is None:
             k, v = self._split_kv(self.kv(x))
             if self.qk_norm:
                 k = self.k_norm(k)
-            k = apply_rope(k, cos, sin, offset=offset)
+            if self.use_rope:
+                k = apply_rope(k, cos, sin, offset=offset)
             if cache is not None:
                 if "k" not in cache:
                     cache["k"], cache["v"] = k, v
@@ -83,7 +86,8 @@ class RoPEAttention(nn.Module):
             k, v = self._split_kv(self.kv(memory))
             if self.qk_norm:
                 k = self.k_norm(k)
-            k = apply_rope(k, cos, sin, offset=0)
+            if self.use_rope:
+                k = apply_rope(k, cos, sin, offset=0)
             if cache is not None:
                 cache["k"], cache["v"] = k, v
         mask = None if pad_mask is None else ~pad_mask[:, None, None, :]
@@ -98,6 +102,8 @@ class RoPEAttention(nn.Module):
 class DepthwiseConvModule(nn.Module):
     def __init__(self, dim: int, kernel_size: int, dropout: float):
         super().__init__()
+        if kernel_size % 2 == 0:
+            raise ValueError(f"encoder conv kernel_size must be odd, got {kernel_size}")
         self.norm = RMSNorm(dim)
         self.dw = nn.Conv1d(dim, dim, kernel_size, padding=kernel_size // 2, groups=dim)
         self.pw = nn.Linear(dim, dim, bias=False)
@@ -109,6 +115,55 @@ class DepthwiseConvModule(nn.Module):
         h = F.silu(h)
         h = self.pw(self.drop(h)).masked_fill(pad_mask.unsqueeze(-1), 0.0)
         return h
+
+
+class GLUDepthwiseConvModule(nn.Module):
+    """Conformer-v3 GLU-gated depthwise conv: RMSNorm -> PW(2d) -> GLU -> DWConv(k) -> RMSNorm -> SiLU -> PW(d)."""
+
+    def __init__(self, dim: int, kernel_size: int, dropout: float):
+        super().__init__()
+        if kernel_size % 2 == 0:
+            raise ValueError(f"encoder conv kernel_size must be odd, got {kernel_size}")
+        self.norm = RMSNorm(dim)
+        self.pw1 = nn.Linear(dim, 2 * dim, bias=False)
+        self.dw = nn.Conv1d(dim, dim, kernel_size, padding=kernel_size // 2, groups=dim)
+        self.conv_norm = RMSNorm(dim)
+        self.pw2 = nn.Linear(dim, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor, pad_mask: torch.Tensor) -> torch.Tensor:
+        mask = pad_mask.unsqueeze(-1)
+        h = F.glu(self.pw1(self.norm(x)), dim=-1).masked_fill(mask, 0.0)
+        h = self.dw(h.transpose(1, 2)).transpose(1, 2)
+        h = F.silu(self.conv_norm(h))
+        return self.pw2(self.drop(h)).masked_fill(mask, 0.0)
+
+
+class CausalDepthwiseConvModule(nn.Module):
+    """Strictly causal depthwise conv for decoder layers with rolling cache state stored inside layer['self']['conv']."""
+
+    def __init__(self, dim: int, kernel_size: int, dropout: float):
+        super().__init__()
+        self.kernel_size = kernel_size
+        self.norm = RMSNorm(dim)
+        self.dw = nn.Conv1d(dim, dim, kernel_size, padding=0, groups=dim)
+        self.pw = nn.Linear(dim, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, y: torch.Tensor, cache: dict | None = None) -> torch.Tensor:
+        h = self.norm(y).transpose(1, 2)
+        pad = self.kernel_size - 1
+        if pad > 0:
+            if cache is None:
+                h = F.pad(h, (pad, 0))
+            else:
+                prev = cache.get("conv")
+                if prev is None:
+                    prev = torch.zeros((h.shape[0], h.shape[1], pad), dtype=h.dtype, device=h.device)
+                h = torch.cat([prev, h], dim=2)
+                cache["conv"] = h[:, :, -pad:]
+        h = self.dw(h).transpose(1, 2)
+        return self.pw(self.drop(F.silu(h)))
 
 
 class SwiGLU(nn.Module):
@@ -124,11 +179,16 @@ class SwiGLU(nn.Module):
 
 
 class ConformerEncoderLayer(nn.Module):
-    def __init__(self, dim: int, heads: int, ff: int, dropout: float, conv_kernel: int | None, qk_norm: bool):
+    def __init__(self, dim: int, heads: int, ff: int, dropout: float, conv_kernel: int | None, qk_norm: bool,
+                 conv_glu: bool = False):
         super().__init__()
         self.norm1 = RMSNorm(dim)
         self.attn = RoPEAttention(dim, heads, dropout, qk_norm=qk_norm)
-        self.conv = DepthwiseConvModule(dim, conv_kernel, dropout) if conv_kernel else None
+        if conv_kernel:
+            conv_cls = GLUDepthwiseConvModule if conv_glu else DepthwiseConvModule
+            self.conv = conv_cls(dim, conv_kernel, dropout)
+        else:
+            self.conv = None
         self.norm2 = RMSNorm(dim)
         self.ff = SwiGLU(dim, ff, dropout)
         self.drop = nn.Dropout(dropout)
@@ -141,34 +201,46 @@ class ConformerEncoderLayer(nn.Module):
 
 
 class ConformerDecoderLayer(nn.Module):
-    def __init__(self, dim: int, heads: int, ff: int, dropout: float, qk_norm: bool):
+    def __init__(self, dim: int, heads: int, ff: int, dropout: float, qk_norm: bool,
+                 cross_rope: bool = True, dec_conv_kernel: int = 0):
         super().__init__()
         self.norm1 = RMSNorm(dim)
         self.norm2 = RMSNorm(dim)
         self.norm3 = RMSNorm(dim)
-        self.self_attn = RoPEAttention(dim, heads, dropout, qk_norm=qk_norm)
-        self.cross_attn = RoPEAttention(dim, heads, dropout, qk_norm=qk_norm)
+        self.self_attn = RoPEAttention(dim, heads, dropout, qk_norm=qk_norm, use_rope=True)
+        self.conv = CausalDepthwiseConvModule(dim, dec_conv_kernel, dropout) if dec_conv_kernel > 0 else None
+        self.cross_attn = RoPEAttention(dim, heads, dropout, qk_norm=qk_norm, use_rope=cross_rope)
         self.ff = SwiGLU(dim, ff, dropout)
         self.drop = nn.Dropout(dropout)
 
     def forward(self, y, memory, src_pad, cos, sin, cache=None, offset: int = 0):
-        y = y + self.drop(self.self_attn(self.norm1(y), cos, sin, causal=True,
-                                         cache=None if cache is None else cache["self"], offset=offset))
+        self_cache = None if cache is None else cache["self"]
+        y = y + self.drop(self.self_attn(self.norm1(y), cos, sin, causal=True, cache=self_cache, offset=offset))
+        if self.conv is not None:
+            y = y + self.drop(self.conv(y, cache=self_cache))
         y = y + self.drop(self.cross_attn(self.norm2(y), cos, sin, memory=memory, pad_mask=src_pad,
                                           cache=None if cache is None else cache["cross"], offset=offset))
         return y + self.drop(self.ff(self.norm3(y)))
 
 
 class ConformerSeq2Seq(nn.Module):
-    """Pre-RMSNorm Conformer encoder-decoder with RoPE, SwiGLU, depthwise Conv in lower encoder layers, and untied LM head."""
+    """Pre-RMSNorm Conformer encoder-decoder with RoPE, SwiGLU, depthwise Conv (optional GLU gating and causal decoder
+    conv, optional NoPE cross-attention), and untied LM head."""
 
     def __init__(self, vocab_size: int, dim: int = 768, heads: int = 12, enc_layers: int = 12, dec_layers: int = 4,
                  ff: int = 2048, dropout: float = 0.1, conv_kernel: int = 7, conv_layers: int = 6,
-                 qk_norm: bool = False, max_len: int = 1024):
+                 qk_norm: bool = False, max_len: int = 1024, cross_rope: bool = True,
+                 conv_glu: bool = False, dec_conv_kernel: int = 0):
         super().__init__()
         self.config = dict(vocab_size=vocab_size, dim=dim, heads=heads, enc_layers=enc_layers,
                            dec_layers=dec_layers, ff=ff, dropout=dropout, conv_kernel=conv_kernel,
                            conv_layers=conv_layers, qk_norm=qk_norm, max_len=max_len)
+        if not cross_rope:
+            self.config["cross_rope"] = False
+        if conv_glu:
+            self.config["conv_glu"] = True
+        if dec_conv_kernel:
+            self.config["dec_conv_kernel"] = dec_conv_kernel
         self.embed = nn.Embedding(vocab_size, dim, padding_idx=PAD)
         nn.init.normal_(self.embed.weight, std=dim ** -0.5)
         with torch.no_grad():
@@ -179,11 +251,14 @@ class ConformerSeq2Seq(nn.Module):
         self.register_buffer("rope_cos", cos, persistent=False)
         self.register_buffer("rope_sin", sin, persistent=False)
         self.encoder = nn.ModuleList(
-            ConformerEncoderLayer(dim, heads, ff, dropout, conv_kernel if i < conv_layers else None, qk_norm)
+            ConformerEncoderLayer(dim, heads, ff, dropout, conv_kernel if i < conv_layers else None,
+                                  qk_norm, conv_glu=conv_glu)
             for i in range(enc_layers)
         )
         self.decoder = nn.ModuleList(
-            ConformerDecoderLayer(dim, heads, ff, dropout, qk_norm) for _ in range(dec_layers)
+            ConformerDecoderLayer(dim, heads, ff, dropout, qk_norm,
+                                  cross_rope=cross_rope, dec_conv_kernel=dec_conv_kernel)
+            for _ in range(dec_layers)
         )
         self.enc_norm = RMSNorm(dim)
         self.dec_norm = RMSNorm(dim)
@@ -208,9 +283,10 @@ class ConformerSeq2Seq(nn.Module):
 
     @torch.no_grad()
     def greedy(self, src: torch.Tensor, max_ratio: float = 1.6, extra: int = 8,
-               banned: torch.Tensor | None = None) -> torch.Tensor:
+               banned: torch.Tensor | None = None, max_len: int | None = None) -> torch.Tensor:
         memory, src_pad = self.encode(src)
-        steps = min(int((~src_pad).sum(1).max().item() * max_ratio) + extra, self.config["max_len"])
+        cap = self.config["max_len"] if max_len is None else max_len
+        steps = min(int((~src_pad).sum(1).max().item() * max_ratio) + extra, cap)
         b, heads, hd = src.shape[0], self.config["heads"], self.config["dim"] // self.config["heads"]
         kv_dtype = torch.get_autocast_dtype("cuda") if (src.is_cuda and torch.is_autocast_enabled("cuda")) else memory.dtype
         cache = [

@@ -98,10 +98,17 @@ def token_batches(corpus: EncodedCorpus, max_tokens: int, rng: np.random.Generat
 
 
 def collate(corpus: EncodedCorpus, idx: np.ndarray, pin: bool = False,
-            reverse: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+            reverse: bool = False, augment=None,
+            rng: np.random.Generator | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Returns (src, decoder_input, decoder_target); src ends with EOS, targets are BOS-shifted.
-    With reverse=True every target is written right to left (for a reranking model)."""
-    srcs = [corpus.src(i) for i in idx]
+    With reverse=True every target is written right to left (for a reranking model).
+    With augment (callable(src_ids, rng) -> src_ids), applies on-the-fly source noise augmentation."""
+    if augment is not None:
+        if rng is None:
+            rng = np.random.default_rng()
+        srcs = [augment(corpus.src(i), rng) for i in idx]
+    else:
+        srcs = [corpus.src(i) for i in idx]
     tgts = [corpus.tgt(i)[::-1] if reverse else corpus.tgt(i) for i in idx]
     src = np.full((len(idx), max(map(len, srcs)) + 1), PAD, dtype=np.int64)
     dec_in = np.full((len(idx), max(map(len, tgts)) + 1), PAD, dtype=np.int64)

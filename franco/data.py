@@ -41,6 +41,16 @@ def split_of(record_id: int, seed: int, dev_frac: float, test_frac: float) -> st
     return "train"
 
 
+def choose_paragraph_pack(record_id: int, seed: int, frac: float) -> bool:
+    """Deterministic per-record coin flip independent of split_of, for mixing paragraph-packed and line-packed data."""
+    if frac <= 0.0:
+        return False
+    if frac >= 1.0:
+        return True
+    bucket = int(hashlib.md5(f"para:{seed}:{record_id}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+    return bucket < frac
+
+
 def align_lines(record: Record) -> tuple[list[tuple[str, str]], str]:
     src_lines = record.franco.split("\n")
     tgt_lines = record.egyptian.split("\n")
@@ -115,6 +125,42 @@ def reject_reason(src: str, tgt: str, max_len: int) -> str | None:
     if len(src) >= 15 and not 0.45 <= len(tgt) / len(src) <= 1.5:
         return "length_ratio"
     return None
+
+
+def pack_paragraphs(line_pairs: list[tuple[str, str]], max_len: int, sep: str = " "
+                    ) -> tuple[list[tuple[str, str]], list[str]]:
+    """Packs consecutive aligned lines of a record into space-joined paragraphs up to max_len characters, matching
+    single-line test.csv paragraphs. Breaks runs across rejected lines or script-cleanliness boundaries so clean
+    test-shaped lines are never contaminated by noisy neighbors."""
+    packed: list[tuple[str, str]] = []
+    rejected: list[str] = []
+    cur: tuple[str, str] | None = None
+    cur_clean: bool | None = None
+
+    def flush() -> None:
+        nonlocal cur, cur_clean
+        if cur is not None:
+            packed.append(cur)
+            cur = None
+            cur_clean = None
+
+    for src, tgt in line_pairs:
+        for s, t in segment_pair(T.nfc(src), tgt, max_len, pack_lines=True):
+            s, t = s.strip(), t.strip()
+            reason = reject_reason(s, t, max_len)
+            if reason:
+                rejected.append(reason)
+                flush()
+                continue
+            clean = T.is_testlike(s, t)
+            if (cur is not None and cur_clean == clean
+                    and max(len(cur[0]) + len(sep) + len(s), len(cur[1]) + len(sep) + len(t)) <= max_len):
+                cur = (cur[0] + sep + s, cur[1] + sep + t)
+            else:
+                flush()
+                cur, cur_clean = (s, t), clean
+    flush()
+    return packed, rejected
 
 
 def map_lines(text: str, line_fn: Callable[[str], str]) -> str:

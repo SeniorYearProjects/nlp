@@ -5,10 +5,9 @@ import sys
 import time
 import unicodedata
 
-from franco.inference import Transliterator
+from franco.inference import Transliterator, load_vocabs
 from franco.metrics import score
 from franco.models import load_model
-from franco.vocab import CharVocab
 
 csv.field_size_limit(sys.maxsize)
 ARABIC_DIGITS = str.maketrans("0123456789۰۱۲۳۴۵۶۷۸۹", "٠١٢٣٤٥٦٧٨٩" * 2)
@@ -59,13 +58,21 @@ def main() -> None:
     parser.add_argument("--output", required=True)
     parser.add_argument("--checkpoint", nargs="+", help="several checkpoints are decoded as an ensemble")
     parser.add_argument("--weights", type=float, nargs="+", help="ensemble weight per checkpoint (default: equal)")
-    parser.add_argument("--vocab")
+    parser.add_argument("--vocab", nargs="+",
+                        help="one shared vocab.json or one per --checkpoint (first vocab is the primary output vocab)")
     parser.add_argument("--beam", type=int, default=4)
     parser.add_argument("--alpha", type=float, default=0.6)
     parser.add_argument("--mbr", action="store_true", help="rerank the beam by expected edit distance")
     parser.add_argument("--mbr-temp", type=float, default=1.0, help="temperature for MBR posterior weighting")
+    parser.add_argument("--diversity-groups", type=int, default=1, help="number of diverse beam groups (must divide --beam)")
+    parser.add_argument("--diversity-penalty", type=float, default=0.0, help="Hamming diversity penalty across beam groups")
+    parser.add_argument("--chunk-mbr", action="store_true", help="decode long lines under shifted chunk boundaries and pick MBR consensus")
+    parser.add_argument("--chunk-views", type=int, default=3, help="number of boundary views when --chunk-mbr is set")
     parser.add_argument("--prob-avg", action="store_true", help="average ensemble probabilities instead of log-probabilities")
     parser.add_argument("--pack-lines", action="store_true", help="pack consecutive sentences within a line up to --max-len")
+    parser.add_argument("--rerank", nargs="+", help="right-to-left checkpoints that rescore the beam (needs --mbr)")
+    parser.add_argument("--rerank-vocab", nargs="+", help="optional vocab(s) for --rerank checkpoints (default: primary vocab)")
+    parser.add_argument("--rerank-weight", type=float, default=0.5)
     parser.add_argument("--arabic-only", action="store_true", help="never emit Latin letters")
     parser.add_argument("--arabic-digits", action="store_true",
                         help="write every digit as Arabic-Indic (٠-٩), as the test answers do; references are "
@@ -92,10 +99,17 @@ def main() -> None:
     print(f"{len(ids):,} rows in {args.input}; processing {len(rows):,}", flush=True)
 
     models = [load_model(path)[0] for path in args.checkpoint]
-    transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha,
+    primary_vocab, model_vocabs = load_vocabs(args.vocab, len(models))
+    rerankers = [load_model(path)[0] for path in args.rerank or []]
+    rerank_vocabs = load_vocabs(args.rerank_vocab, len(rerankers))[1] if (rerankers and args.rerank_vocab) else None
+    transliterator = Transliterator(models, primary_vocab, beam=args.beam, alpha=args.alpha,
                                     max_len=args.max_len, batch_tokens=args.batch_tokens, weights=args.weights,
                                     mbr=args.mbr, mbr_temp=args.mbr_temp, prob_avg=args.prob_avg,
-                                    pack_lines=args.pack_lines, arabic_only=args.arabic_only)
+                                    pack_lines=args.pack_lines, arabic_only=args.arabic_only,
+                                    rerankers=rerankers, rerank_weight=args.rerank_weight,
+                                    model_vocabs=model_vocabs, rerank_vocabs=rerank_vocabs,
+                                    diversity_groups=args.diversity_groups, diversity_penalty=args.diversity_penalty,
+                                    chunk_mbr=args.chunk_mbr, chunk_views=args.chunk_views)
     start = time.time()
     outputs = [unicodedata.normalize("NFC", h) for h in transliterator.records([texts[r] for r in rows])]
     elapsed = time.time() - start
