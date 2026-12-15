@@ -37,6 +37,11 @@ def main() -> None:
     parser.add_argument("--checkpoints", nargs="+", required=True)
     parser.add_argument("--weights", nargs="+", type=float)
     parser.add_argument("--vocab", default="final/vocab.json")
+    parser.add_argument("--aux-checkpoint", nargs="+",
+                        help="extra checkpoints with a different character vocab to step-ensemble")
+    parser.add_argument("--aux-vocab", help="CharVocab JSON for --aux-checkpoint")
+    parser.add_argument("--aux-weights", nargs="+", type=float)
+    parser.add_argument("--aux-max-len", type=int, default=0)
     parser.add_argument("--pieces", help="pieces.model of word-piece checkpoints")
     parser.add_argument("--beam", type=int, default=4)
     parser.add_argument("--alpha", type=float, default=0.0)
@@ -61,11 +66,14 @@ def main() -> None:
     refs = refs[:args.limit] if refs else None
     postproc = make_postproc(args.arabic_digits, args.arabic_punct, args.keep_numeric_comma)
     models = [load_model(p)[0] for p in args.checkpoints]
+    aux_models = [load_model(p)[0] for p in args.aux_checkpoint or []]
+    aux_vocab = CharVocab.load(args.aux_vocab) if args.aux_vocab else None
     transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha, mbr=True,
                                     mbr_temp=args.mbr_temp, mbr_length_norm=args.mbr_length_norm,
                                     mbr_canonicalize=postproc, prob_avg=args.prob_avg, pack_lines=args.pack_lines,
                                     arabic_only=True, max_len=args.max_len, batch_tokens=args.batch_tokens,
-                                    weights=args.weights,
+                                    weights=args.weights, aux_models=aux_models, aux_vocab=aux_vocab,
+                                    aux_weights=args.aux_weights, aux_max_len=args.aux_max_len,
                                     tgt_vocab=PieceVocab(args.pieces) if args.pieces else None, keep_nbest=True)
     layout, pieces = layout_records(texts, args.max_len, pack_lines=args.pack_lines)
     start = time.time()

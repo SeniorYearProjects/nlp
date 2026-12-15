@@ -7,7 +7,7 @@ import torch.nn.functional as F
 from franco import text as T
 from franco.corpus import EncodedCorpus, collate, token_batches
 from franco.decoding import beam_nbest, beam_search, greedy_with_stats, score_targets
-from franco.inference import Transliterator, mbr_choice
+from franco.inference import Transliterator, build_vocab_map, mbr_choice
 from franco.models import build_model
 from franco.vocab import BOS, EOS, PAD, CharVocab
 
@@ -173,6 +173,45 @@ def test_conformer_beam_ensemble_and_hybrid() -> None:
     assert len(outs) == 4 and outs[0] == outs[1] and tr.hybrid_redecoded >= 1
 
 
+def test_cross_vocab_step_ensemble() -> None:
+    torch.manual_seed(11)
+    chars = [chr(ord("a") + i) for i in range(VOCAB - 4)]
+    vocab_a = CharVocab(chars)
+    # Permuted vocab B of the same size: permuting a model's embedding table must yield identical scores/hyps.
+    perm_chars = chars[::-1]
+    vocab_b = CharVocab(perm_chars)
+    p2b = build_vocab_map(vocab_a, vocab_b, DEVICE)
+
+    conf = build_model("conformer", vocab_size=len(vocab_a), dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128,
+                       conv_kernel=5, conv_layers=1, dropout=0.0).to(DEVICE).eval()
+    tf_a = build_model("transformer", vocab_size=len(vocab_a), dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128,
+                       dropout=0.0).to(DEVICE).eval()
+    tf_b = build_model("transformer", vocab_size=len(vocab_b), dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128,
+                       dropout=0.0).to(DEVICE).eval()
+    state_b = {k: v.clone() for k, v in tf_a.state_dict().items()}
+    # Build B -> A inverse permutation to copy A's embeddings into B's index order
+    b2a = build_vocab_map(vocab_b, vocab_a, DEVICE)
+    state_b["embed.weight"] = tf_a.embed.weight.index_select(0, b2a)
+    tf_b.load_state_dict(state_b)
+
+    texts = ["abcde", "fghij", "klmno"]
+    src_a = torch.tensor([[*vocab_a.encode(t).tolist(), EOS] for t in texts], dtype=torch.long, device=DEVICE)
+    src_b = torch.tensor([[*vocab_b.encode(t).tolist(), EOS] for t in texts], dtype=torch.long, device=DEVICE)
+    h_ref, s_ref, l_ref = beam_nbest([conf, tf_a], src_a, beam=4, max_len=20, weights=[3.0, 1.0])
+    h_x, s_x, l_x = beam_nbest([conf, tf_b], [src_a, src_b], beam=4, max_len=20, weights=[3.0, 1.0],
+                               vocab_maps=[None, p2b])
+    assert h_x == h_ref and torch.equal(l_x, l_ref) and torch.allclose(s_x, s_ref, atol=1e-4)
+
+    # Smaller secondary vocab (missing some chars from vocab_a) + aux_max_len gating via Transliterator
+    vocab_small = CharVocab(chars[:20])
+    tf_small = build_model("transformer", vocab_size=len(vocab_small), dim=64, heads=4, enc_layers=2, dec_layers=2,
+                           ff=128, dropout=0.0).to(DEVICE).eval()
+    tr = Transliterator([conf], vocab_a, device=DEVICE, beam=3, mbr=True, weights=[3.0],
+                        aux_models=[tf_small], aux_vocab=vocab_small, aux_weights=[1.0], aux_max_len=6)
+    outs = tr.pieces(["abcd", "abcdefghij"])
+    assert len(outs) == 2
+
+
 def test_reverse_collate_and_forced_scores() -> None:
     corpus = random_corpus(50, np.random.default_rng(3))
     idx = np.array([4, 7])
@@ -201,5 +240,6 @@ if __name__ == "__main__":
     test_models_learn_to_copy_and_decode()
     test_mbr_prefers_consensus()
     test_conformer_beam_ensemble_and_hybrid()
+    test_cross_vocab_step_ensemble()
     test_reverse_collate_and_forced_scores()
     print("ALL TESTS PASSED")

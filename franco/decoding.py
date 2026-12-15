@@ -91,6 +91,29 @@ class LSTMStepper:
         state["hc"] = (h.index_select(1, beam_idx), c.index_select(1, beam_idx))
 
 
+class VocabAlignedStepper:
+    """Wraps a stepper whose model uses a different character vocabulary, projecting decoder inputs and output
+    log-probabilities into the primary vocabulary on the fly."""
+
+    def __init__(self, inner, primary_to_model: torch.Tensor, renorm: bool = False):
+        self.inner = inner
+        self.p2m = primary_to_model
+        self.renorm = renorm
+
+    def start(self, src: torch.Tensor, beam: int, max_steps: int | None = None) -> dict:
+        return self.inner.start(src, beam, max_steps=max_steps)
+
+    def step(self, state: dict, tokens: torch.Tensor) -> torch.Tensor:
+        logp = self.inner.step(state, self.p2m[tokens]).index_select(-1, self.p2m)
+        return logp.log_softmax(-1) if self.renorm else logp
+
+    def reorder(self, state: dict, idx: torch.Tensor) -> None:
+        self.inner.reorder(state, idx)
+
+    def compact(self, state: dict, src_idx: torch.Tensor, beam_idx: torch.Tensor) -> None:
+        self.inner.compact(state, src_idx, beam_idx)
+
+
 def stepper(model: torch.nn.Module):
     return TransformerStepper(model) if isinstance(model, (TransformerSeq2Seq, ConformerSeq2Seq)) else LSTMStepper(model)
 
@@ -107,20 +130,27 @@ def _extract_hyps(history: torch.Tensor, n: int, beam: int) -> tuple[list[list[i
 
 
 @torch.no_grad()
-def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, max_ratio: float = 1.6, extra: int = 8,
-               max_len: int = 1024, weights: list[float] | None = None, banned: torch.Tensor | None = None,
-               prob_avg: bool = False
+def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor | list[torch.Tensor], beam: int = 5,
+               max_ratio: float = 1.6, extra: int = 8, max_len: int = 1024, weights: list[float] | None = None,
+               banned: torch.Tensor | None = None, prob_avg: bool = False,
+               vocab_maps: list[torch.Tensor | None] | None = None
                ) -> tuple[list[list[int]], torch.Tensor, torch.Tensor]:
-    """Beam search over the (weighted) average log-probability (or probability with prob_avg=True) of one or more models
-    sharing a vocabulary. `banned` holds token ids that may never be emitted.
+    """Beam search over the (weighted) average log-probability (or probability with prob_avg=True) of one or more models.
+    Models may use different character vocabularies when `src` is a per-model list and `vocab_maps[k]` maps each
+    primary vocab id to model k's vocab id (UNK for primary-only rare chars). `banned` holds primary token ids that
+    may never be emitted.
     Returns all n * beam final hypotheses (source-major), their summed log-probabilities (n, beam) and their
     lengths counting EOS (n, beam)."""
-    n, device = src.shape[0], src.device
-    steps = min(int(src.ne(PAD).sum(1).max().item() * max_ratio) + extra, max_len)
+    srcs = src if isinstance(src, list) else [src] * len(models)
+    src0 = srcs[0]
+    n, device = src0.shape[0], src0.device
+    steps = min(int(src0.ne(PAD).sum(1).max().item() * max_ratio) + extra, max_len)
     mix = torch.tensor(weights or [1.0] * len(models), device=device)
     mix = (mix / mix.sum()).view(-1, 1, 1)
-    steppers = [stepper(m) for m in models]
-    states = [s.start(src, beam, max_steps=steps) for s in steppers]
+    vmaps = vocab_maps or [None] * len(models)
+    steppers = [VocabAlignedStepper(stepper(m), vm, renorm=prob_avg) if vm is not None else stepper(m)
+                for m, vm in zip(models, vmaps)]
+    states = [s.start(src_m, beam, max_steps=steps) for s, src_m in zip(steppers, srcs)]
     m = n
     active_src = torch.arange(n, device=device)
     scores = torch.full((n, beam), float("-inf"), device=device)
@@ -205,17 +235,22 @@ def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, 
 
 
 @torch.no_grad()
-def greedy_with_stats(models: list[torch.nn.Module], src: torch.Tensor, max_ratio: float = 1.6, extra: int = 8,
-                      max_len: int = 1024, weights: list[float] | None = None, banned: torch.Tensor | None = None,
-                      prob_avg: bool = False) -> tuple[list[list[int]], list[dict]]:
+def greedy_with_stats(models: list[torch.nn.Module], src: torch.Tensor | list[torch.Tensor], max_ratio: float = 1.6,
+                      extra: int = 8, max_len: int = 1024, weights: list[float] | None = None,
+                      banned: torch.Tensor | None = None, prob_avg: bool = False,
+                      vocab_maps: list[torch.Tensor | None] | None = None) -> tuple[list[list[int]], list[dict]]:
     """Fast pre-allocated greedy decoding over one or more models, returning per-sequence uncertainty stats
     (hit_limit, max_run, disagree_count, avg_nll) for hybrid greedy->beam fallback."""
-    n, device = src.shape[0], src.device
-    steps = min(int(src.ne(PAD).sum(1).max().item() * max_ratio) + extra, max_len)
+    srcs = src if isinstance(src, list) else [src] * len(models)
+    src0 = srcs[0]
+    n, device = src0.shape[0], src0.device
+    steps = min(int(src0.ne(PAD).sum(1).max().item() * max_ratio) + extra, max_len)
     mix = torch.tensor(weights or [1.0] * len(models), device=device)
     mix = (mix / mix.sum()).view(-1, 1, 1)
-    steppers = [stepper(m) for m in models]
-    states = [s.start(src, 1, max_steps=steps) for s in steppers]
+    vmaps = vocab_maps or [None] * len(models)
+    steppers = [VocabAlignedStepper(stepper(m), vm, renorm=prob_avg) if vm is not None else stepper(m)
+                for m, vm in zip(models, vmaps)]
+    states = [s.start(src_m, 1, max_steps=steps) for s, src_m in zip(steppers, srcs)]
     m = n
     active_src = torch.arange(n, device=device)
     scores = torch.zeros(n, device=device)
@@ -300,12 +335,13 @@ def greedy_with_stats(models: list[torch.nn.Module], src: torch.Tensor, max_rati
     return final_hyps, final_stats
 
 
-def beam_search(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, alpha: float = 0.0,
-                max_ratio: float = 1.6, extra: int = 8, max_len: int = 1024,
+def beam_search(models: list[torch.nn.Module], src: torch.Tensor | list[torch.Tensor], beam: int = 5,
+                alpha: float = 0.0, max_ratio: float = 1.6, extra: int = 8, max_len: int = 1024,
                 weights: list[float] | None = None, banned: torch.Tensor | None = None,
-                prob_avg: bool = False) -> list[list[int]]:
+                prob_avg: bool = False, vocab_maps: list[torch.Tensor | None] | None = None) -> list[list[int]]:
     """Best hypothesis per source, ranked by score / ((5 + length) / 6) ** alpha."""
-    hyps, scores, lengths = beam_nbest(models, src, beam, max_ratio, extra, max_len, weights, banned, prob_avg=prob_avg)
+    hyps, scores, lengths = beam_nbest(models, src, beam, max_ratio, extra, max_len, weights, banned,
+                                       prob_avg=prob_avg, vocab_maps=vocab_maps)
     best = (scores / ((5.0 + lengths.float()) / 6.0) ** alpha).argmax(1).tolist()
     return [hyps[i * beam + b] for i, b in enumerate(best)]
 

@@ -88,6 +88,12 @@ def main() -> None:
     parser.add_argument("--checkpoint", nargs="+", help="several checkpoints are decoded as an ensemble")
     parser.add_argument("--weights", type=float, nargs="+", help="ensemble weight per checkpoint (default: equal)")
     parser.add_argument("--vocab")
+    parser.add_argument("--aux-checkpoint", nargs="+",
+                        help="extra checkpoints with a different character vocab (e.g. Stage 2 Transformers) to step-ensemble")
+    parser.add_argument("--aux-vocab", help="CharVocab JSON for --aux-checkpoint (e.g. final/vocab.json)")
+    parser.add_argument("--aux-weights", type=float, nargs="+", help="ensemble weight per --aux-checkpoint")
+    parser.add_argument("--aux-max-len", type=int, default=0,
+                        help="if > 0, apply --aux-checkpoint only on pieces up to this length (e.g. 400)")
     parser.add_argument("--beam", type=int, default=4)
     parser.add_argument("--alpha", type=float, default=0.6)
     parser.add_argument("--mbr", action="store_true", help="rerank the beam by expected edit distance")
@@ -129,12 +135,15 @@ def main() -> None:
     print(f"{len(ids):,} rows in {args.input}; processing {len(rows):,}", flush=True)
 
     models = [load_model(path)[0] for path in args.checkpoint]
+    aux_models = [load_model(path)[0] for path in args.aux_checkpoint or []]
+    aux_vocab = CharVocab.load(args.aux_vocab) if args.aux_vocab else None
     transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha,
                                     max_len=args.max_len, batch_tokens=args.batch_tokens, weights=args.weights,
                                     mbr=args.mbr, mbr_temp=args.mbr_temp, mbr_length_norm=args.mbr_length_norm,
                                     mbr_canonicalize=postproc, prob_avg=args.prob_avg, pack_lines=args.pack_lines,
                                     arabic_only=args.arabic_only, hybrid_beam=args.hybrid_beam,
-                                    hybrid_frac=args.hybrid_frac)
+                                    hybrid_frac=args.hybrid_frac, aux_models=aux_models, aux_vocab=aux_vocab,
+                                    aux_weights=args.aux_weights, aux_max_len=args.aux_max_len)
     start = time.time()
     outputs = [unicodedata.normalize("NFC", h) for h in transliterator.records([texts[r] for r in rows])]
     elapsed = time.time() - start

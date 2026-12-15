@@ -17,6 +17,12 @@ def main() -> None:
     parser.add_argument("--checkpoint", nargs="+", required=True, help="several checkpoints are decoded as an ensemble")
     parser.add_argument("--weights", type=float, nargs="+", help="ensemble weight per checkpoint (default: equal)")
     parser.add_argument("--vocab", required=True)
+    parser.add_argument("--aux-checkpoint", nargs="+",
+                        help="extra checkpoints with a different character vocab (e.g. Stage 2 Transformers) to step-ensemble")
+    parser.add_argument("--aux-vocab", help="CharVocab JSON for --aux-checkpoint (e.g. final/vocab.json)")
+    parser.add_argument("--aux-weights", type=float, nargs="+", help="ensemble weight per --aux-checkpoint")
+    parser.add_argument("--aux-max-len", type=int, default=0,
+                        help="if > 0, apply --aux-checkpoint only on pieces up to this length (e.g. 400)")
     parser.add_argument("--records", required=True, help="parquet with id, franco, egyptian columns")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--beam", type=int, default=1)
@@ -56,6 +62,8 @@ def main() -> None:
         model, checkpoint = load_model(path)
         models.append(model)
         steps.append(checkpoint.get("step"))
+    aux_models = [load_model(path)[0] for path in args.aux_checkpoint or []]
+    aux_vocab = CharVocab.load(args.aux_vocab) if args.aux_vocab else None
     rerankers = [load_model(path)[0] for path in args.rerank or []]
     records = pq.read_table(args.records).to_pylist()
     if args.testlike:
@@ -68,8 +76,10 @@ def main() -> None:
                                     mbr=args.mbr, mbr_temp=args.mbr_temp, mbr_length_norm=args.mbr_length_norm,
                                     mbr_canonicalize=postproc, prob_avg=args.prob_avg, pack_lines=args.pack_lines,
                                     arabic_only=args.arabic_only, hybrid_beam=args.hybrid_beam,
-                                    hybrid_frac=args.hybrid_frac, rerankers=rerankers,
-                                    rerank_weight=args.rerank_weight, rerank_sweep=args.rerank_sweep)
+                                    hybrid_frac=args.hybrid_frac, aux_models=aux_models, aux_vocab=aux_vocab,
+                                    aux_weights=args.aux_weights, aux_max_len=args.aux_max_len,
+                                    rerankers=rerankers, rerank_weight=args.rerank_weight,
+                                    rerank_sweep=args.rerank_sweep)
     hypotheses = transliterator.records([r["franco"] for r in records])
     references = [r["egyptian"] for r in records]
     if postproc is not None:
@@ -84,7 +94,9 @@ def main() -> None:
                    hybrid_frac=args.hybrid_frac if args.hybrid_beam else None,
                    hybrid_redecoded=transliterator.hybrid_redecoded if args.hybrid_beam else None,
                    testlike=args.testlike, steps=steps, checkpoints=args.checkpoint,
-                   weights=args.weights, rerank=args.rerank, rerank_weight=args.rerank_weight if args.rerank else None)
+                   weights=args.weights, aux_checkpoints=args.aux_checkpoint, aux_weights=args.aux_weights,
+                   aux_max_len=args.aux_max_len if args.aux_checkpoint else None,
+                   rerank=args.rerank, rerank_weight=args.rerank_weight if args.rerank else None)
     if transliterator.sweep_outputs:
         metrics["sweep"] = {
             str(w): score([postproc(o) for o in outs] if postproc else outs, references)
