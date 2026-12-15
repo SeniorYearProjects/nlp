@@ -1,0 +1,4 @@
+16:45:07 HELDOUT big_ebr_ebr2 2.2602% (165s)
+16:47:47 HELDOUT big2_ebr_ebr2 2.2631% (160s)
+16:47:47 BEST 2.2602|big_ebr_ebr2|1 1 1|/home/ubuntu/big_best.pt /home/ubuntu/backup_ebr/phase2/best.pt runs_ebr2/phase2/best.pt
+16:59:46 TESTREADY r2_test
