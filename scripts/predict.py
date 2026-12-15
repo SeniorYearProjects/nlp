@@ -5,14 +5,29 @@ import sys
 import time
 import unicodedata
 
+from franco import text as T
 from franco.inference import Transliterator
 from franco.metrics import score
 from franco.models import load_model
 from franco.vocab import CharVocab
 
 csv.field_size_limit(sys.maxsize)
-ARABIC_DIGITS = str.maketrans("0123456789۰۱۲۳۴۵۶۷۸۹", "٠١٢٣٤٥٦٧٨٩" * 2)
-ARABIC_PUNCT = str.maketrans(",?;%", "،؟؛٪")
+ARABIC_DIGITS = T.ARABIC_DIGITS
+ARABIC_PUNCT = T.ARABIC_PUNCT
+
+
+def make_postproc(arabic_digits: bool = False, arabic_punct: bool = False, keep_numeric_comma: bool = False):
+    if not arabic_digits and not arabic_punct:
+        return None
+
+    def fn(text: str) -> str:
+        if arabic_digits:
+            text = T.to_arabic_digits(text)
+        if arabic_punct:
+            text = T.to_arabic_punct(text, keep_numeric_comma=keep_numeric_comma)
+        return text
+
+    return fn
 
 
 def find_column(header: list[str], wanted: str, fallback: int) -> int:
@@ -41,7 +56,8 @@ def write_rows(path: str, header: list[str], rows) -> None:
         writer.writerows(rows)
 
 
-def merge(parts: list[str], output: str) -> None:
+def merge(parts: list[str], output: str, input_csv: str | None = None, id_col: str = "id", text_col: str = "franco",
+          postproc=None) -> None:
     rows = []
     for part in parts:
         with open(part, newline="", encoding="utf-8") as fh:
@@ -51,6 +67,18 @@ def merge(parts: list[str], output: str) -> None:
     rows.sort(key=lambda r: int(r[0]))
     write_rows(output, ["ID", "Egyptian"], ((r[1], r[2]) for r in rows))
     print(f"merged {len(parts)} parts into {output}: {len(rows):,} rows", flush=True)
+    if input_csv:
+        ids, texts, refs = read_rows(input_csv, id_col, text_col)
+        outputs = [r[2] for r in rows]
+        if [r[1] for r in rows] != ids:
+            raise ValueError("merged IDs do not match input CSV order")
+        empty = sum(1 for t, out in zip(texts, outputs) if t.strip() and not out.strip())
+        summary = {"rows": len(rows), "empty_outputs_for_nonempty_inputs": empty}
+        if refs is not None:
+            if postproc is not None:
+                refs = [postproc(ref) for ref in refs]
+            summary["scores"] = score(outputs, refs)
+        print(json.dumps(summary, indent=2), flush=True)
 
 
 def main() -> None:
@@ -64,6 +92,8 @@ def main() -> None:
     parser.add_argument("--alpha", type=float, default=0.6)
     parser.add_argument("--mbr", action="store_true", help="rerank the beam by expected edit distance")
     parser.add_argument("--mbr-temp", type=float, default=1.0, help="temperature for MBR posterior weighting")
+    parser.add_argument("--mbr-length-norm", action="store_true",
+                        help="apply --alpha GNMT length normalization to beam scores before MBR weighting")
     parser.add_argument("--prob-avg", action="store_true", help="average ensemble probabilities instead of log-probabilities")
     parser.add_argument("--pack-lines", action="store_true", help="pack consecutive sentences within a line up to --max-len")
     parser.add_argument("--arabic-only", action="store_true", help="never emit Latin letters")
@@ -72,6 +102,12 @@ def main() -> None:
                              "converted the same way before scoring")
     parser.add_argument("--arabic-punct", action="store_true",
                         help="write , ? ; %% as ، ؟ ؛ ٪ (the decimal point stays); references are converted too")
+    parser.add_argument("--keep-numeric-comma", action="store_true",
+                        help="with --arabic-punct, keep ASCII ',' between digits (e.g. 17,000 -> ١٧,٠٠٠)")
+    parser.add_argument("--hybrid-beam", action="store_true",
+                        help="decode fast greedy first and re-decode only flagged / uncertain pieces with --beam")
+    parser.add_argument("--hybrid-frac", type=float, default=0.15,
+                        help="fraction of pieces to re-decode with beam search under --hybrid-beam")
     parser.add_argument("--max-len", type=int, default=400)
     parser.add_argument("--batch-tokens", type=int, default=240_000)
     parser.add_argument("--id-col", default="id")
@@ -80,8 +116,9 @@ def main() -> None:
     parser.add_argument("--merge", nargs="+", help="shard outputs to combine into --output")
     args = parser.parse_args()
 
+    postproc = make_postproc(args.arabic_digits, args.arabic_punct, args.keep_numeric_comma)
     if args.merge:
-        merge(args.merge, args.output)
+        merge(args.merge, args.output, args.input, args.id_col, args.text_col, postproc=postproc)
         return
 
     ids, texts, refs = read_rows(args.input, args.id_col, args.text_col)
@@ -94,15 +131,16 @@ def main() -> None:
     models = [load_model(path)[0] for path in args.checkpoint]
     transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha,
                                     max_len=args.max_len, batch_tokens=args.batch_tokens, weights=args.weights,
-                                    mbr=args.mbr, mbr_temp=args.mbr_temp, prob_avg=args.prob_avg,
-                                    pack_lines=args.pack_lines, arabic_only=args.arabic_only)
+                                    mbr=args.mbr, mbr_temp=args.mbr_temp, mbr_length_norm=args.mbr_length_norm,
+                                    mbr_canonicalize=postproc, prob_avg=args.prob_avg, pack_lines=args.pack_lines,
+                                    arabic_only=args.arabic_only, hybrid_beam=args.hybrid_beam,
+                                    hybrid_frac=args.hybrid_frac)
     start = time.time()
     outputs = [unicodedata.normalize("NFC", h) for h in transliterator.records([texts[r] for r in rows])]
     elapsed = time.time() - start
-    for flag, table in ((args.arabic_digits, ARABIC_DIGITS), (args.arabic_punct, ARABIC_PUNCT)):
-        if flag:
-            outputs = [out.translate(table) for out in outputs]
-            refs = [ref.translate(table) for ref in refs] if refs is not None else None
+    if postproc is not None:
+        outputs = [postproc(out) for out in outputs]
+        refs = [postproc(ref) for ref in refs] if refs is not None else None
 
     empty = sum(1 for r, out in zip(rows, outputs) if texts[r].strip() and not out.strip())
     if args.shard:
@@ -111,6 +149,8 @@ def main() -> None:
         write_rows(args.output, ["ID", "Egyptian"], ((ids[r], out) for r, out in zip(rows, outputs)))
     summary = {"rows": len(rows), "empty_outputs_for_nonempty_inputs": empty, "seconds": round(elapsed, 1),
                "chars_per_second": round(sum(len(texts[r]) for r in rows) / max(elapsed, 1e-9))}
+    if args.hybrid_beam:
+        summary["hybrid_redecoded_pieces"] = transliterator.hybrid_redecoded
     if refs is not None:
         summary["scores"] = score(outputs, [refs[r] for r in rows])
     print(json.dumps(summary, indent=2), flush=True)

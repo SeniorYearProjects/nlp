@@ -9,6 +9,7 @@ from franco.inference import Transliterator
 from franco.metrics import score
 from franco.models import load_model
 from franco.vocab import CharVocab
+from scripts.predict import make_postproc
 
 
 def main() -> None:
@@ -22,9 +23,21 @@ def main() -> None:
     parser.add_argument("--alpha", type=float, default=0.0)
     parser.add_argument("--mbr", action="store_true", help="rerank the beam by expected edit distance")
     parser.add_argument("--mbr-temp", type=float, default=1.0, help="temperature for MBR posterior weighting")
+    parser.add_argument("--mbr-length-norm", action="store_true",
+                        help="apply --alpha GNMT length normalization to beam scores before MBR weighting")
     parser.add_argument("--prob-avg", action="store_true", help="average ensemble probabilities instead of log-probabilities")
     parser.add_argument("--pack-lines", action="store_true", help="pack consecutive sentences within a line up to --max-len")
     parser.add_argument("--arabic-only", action="store_true", help="never emit Latin letters")
+    parser.add_argument("--arabic-digits", action="store_true",
+                        help="convert digits to Arabic-Indic (٠-٩) before MBR and scoring (refs converted too)")
+    parser.add_argument("--arabic-punct", action="store_true",
+                        help="convert , ? ; %% to ، ؟ ؛ ٪ before MBR and scoring (refs converted too)")
+    parser.add_argument("--keep-numeric-comma", action="store_true",
+                        help="with --arabic-punct, keep ASCII ',' between digits")
+    parser.add_argument("--hybrid-beam", action="store_true",
+                        help="decode fast greedy first and re-decode only flagged / uncertain pieces with --beam")
+    parser.add_argument("--hybrid-frac", type=float, default=0.15,
+                        help="fraction of pieces to re-decode with beam search under --hybrid-beam")
     parser.add_argument("--testlike", action="store_true",
                         help="score only records shaped like the hidden test set: no Arabic in the input, no Latin "
                              "in the reference")
@@ -48,21 +61,35 @@ def main() -> None:
     if args.testlike:
         records = [r for r in records if T.is_testlike(r["franco"], r["egyptian"])]
     records = records[: args.limit]
+    postproc = make_postproc(args.arabic_digits, args.arabic_punct, args.keep_numeric_comma)
     start = time.time()
     transliterator = Transliterator(models, CharVocab.load(args.vocab), beam=args.beam, alpha=args.alpha,
                                     max_len=args.max_len, batch_tokens=args.batch_tokens, weights=args.weights,
-                                    mbr=args.mbr, mbr_temp=args.mbr_temp, prob_avg=args.prob_avg,
-                                    pack_lines=args.pack_lines, arabic_only=args.arabic_only, rerankers=rerankers,
+                                    mbr=args.mbr, mbr_temp=args.mbr_temp, mbr_length_norm=args.mbr_length_norm,
+                                    mbr_canonicalize=postproc, prob_avg=args.prob_avg, pack_lines=args.pack_lines,
+                                    arabic_only=args.arabic_only, hybrid_beam=args.hybrid_beam,
+                                    hybrid_frac=args.hybrid_frac, rerankers=rerankers,
                                     rerank_weight=args.rerank_weight, rerank_sweep=args.rerank_sweep)
     hypotheses = transliterator.records([r["franco"] for r in records])
-    metrics = score(hypotheses, [r["egyptian"] for r in records])
-    metrics.update(seconds=round(time.time() - start, 1), beam=args.beam, alpha=args.alpha, mbr=args.mbr,
-                   mbr_temp=args.mbr_temp, prob_avg=args.prob_avg, pack_lines=args.pack_lines, max_len=args.max_len,
-                   arabic_only=args.arabic_only, testlike=args.testlike, steps=steps, checkpoints=args.checkpoint,
-                   weights=args.weights, rerank=args.rerank, rerank_weight=args.rerank_weight if args.rerank else None)
     references = [r["egyptian"] for r in records]
+    if postproc is not None:
+        hypotheses = [postproc(h) for h in hypotheses]
+        references = [postproc(r) for r in references]
+    metrics = score(hypotheses, references)
+    metrics.update(seconds=round(time.time() - start, 1), beam=args.beam, alpha=args.alpha, mbr=args.mbr,
+                   mbr_temp=args.mbr_temp, mbr_length_norm=args.mbr_length_norm, prob_avg=args.prob_avg,
+                   pack_lines=args.pack_lines, max_len=args.max_len, arabic_only=args.arabic_only,
+                   arabic_digits=args.arabic_digits, arabic_punct=args.arabic_punct,
+                   keep_numeric_comma=args.keep_numeric_comma, hybrid_beam=args.hybrid_beam,
+                   hybrid_frac=args.hybrid_frac if args.hybrid_beam else None,
+                   hybrid_redecoded=transliterator.hybrid_redecoded if args.hybrid_beam else None,
+                   testlike=args.testlike, steps=steps, checkpoints=args.checkpoint,
+                   weights=args.weights, rerank=args.rerank, rerank_weight=args.rerank_weight if args.rerank else None)
     if transliterator.sweep_outputs:
-        metrics["sweep"] = {str(w): score(outs, references) for w, outs in transliterator.sweep_outputs.items()}
+        metrics["sweep"] = {
+            str(w): score([postproc(o) for o in outs] if postproc else outs, references)
+            for w, outs in transliterator.sweep_outputs.items()
+        }
     print(json.dumps(metrics, indent=2), flush=True)
 
     if args.out:

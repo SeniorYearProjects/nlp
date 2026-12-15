@@ -17,9 +17,24 @@ _CHATTER = re.compile(
     re.IGNORECASE,
 )
 
+ARABIC_DIGITS = str.maketrans("0123456789۰۱۲۳۴۵۶۷۸۹", "٠١٢٣٤٥٦٧٨٩" * 2)
+ARABIC_PUNCT = str.maketrans(",?;%", "،؟؛٪")
+_ARABIC_PUNCT_NO_COMMA = str.maketrans("?;%", "؟؛٪")
+_NON_NUMERIC_COMMA = re.compile(r"(?<![0-9٠-٩]),|,(?![0-9٠-٩])")
+
 
 def nfc(text: str) -> str:
     return unicodedata.normalize("NFC", text)
+
+
+def to_arabic_digits(text: str) -> str:
+    return text.translate(ARABIC_DIGITS)
+
+
+def to_arabic_punct(text: str, keep_numeric_comma: bool = False) -> str:
+    if keep_numeric_comma:
+        return _NON_NUMERIC_COMMA.sub("،", text).translate(_ARABIC_PUNCT_NO_COMMA)
+    return text.translate(ARABIC_PUNCT)
 
 
 def split_keep_separators(text: str, pattern: re.Pattern) -> tuple[list[str], list[str]]:

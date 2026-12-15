@@ -4,11 +4,12 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from franco import text as T
 from franco.corpus import EncodedCorpus, collate, token_batches
-from franco.decoding import beam_nbest, beam_search, score_targets
-from franco.inference import mbr_choice
+from franco.decoding import beam_nbest, beam_search, greedy_with_stats, score_targets
+from franco.inference import Transliterator, mbr_choice
 from franco.models import build_model
-from franco.vocab import BOS, EOS, PAD
+from franco.vocab import BOS, EOS, PAD, CharVocab
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 VOCAB = 40
@@ -69,6 +70,14 @@ def test_incremental_decoding_matches_full_pass() -> None:
         assert torch.allclose(full, torch.cat(steps, 1), atol=1e-4), (kind, (full - torch.cat(steps, 1)).abs().max())
         greedy = [[t for t in row if t not in (EOS, PAD)] for row in model.greedy(src).tolist()]
         assert beam_search([model], src, beam=1) == greedy, f"{kind}: beam=1 differs from greedy"
+        g_hyps, g_stats = greedy_with_stats([model], src)
+        assert g_hyps == greedy and len(g_stats) == src.shape[0], f"{kind}: greedy_with_stats mismatch"
+        # Shared cross-KV full-sequence decoding matches repeated-memory forward
+        dec_beam = dec_in.repeat_interleave(3, 0)
+        with torch.no_grad():
+            ref_rep = model(src.repeat_interleave(3, 0), dec_beam)
+            shared = model.decode(dec_beam, memory, src_pad)
+        assert torch.allclose(ref_rep, shared, atol=1e-4), (kind, (ref_rep - shared).abs().max())
 
 
 def train_copy_model(kind: str, corpus: EncodedCorpus, steps: int = 1500) -> torch.nn.Module:
@@ -106,6 +115,14 @@ def test_models_learn_to_copy_and_decode() -> None:
     for kind, model in models.items():
         greedy = [[t for t in row if t not in (EOS, PAD)] for row in model.greedy(src).tolist()]
         assert beam_search([model], src, beam=1) == greedy, f"{kind}: beam=1 differs from greedy"
+        g_hyps, g_stats = greedy_with_stats([model], src)
+        assert g_hyps == greedy and len(g_stats) == src.shape[0], f"{kind}: greedy_with_stats mismatch"
+        # Shared cross-KV full-sequence decoding matches repeated-memory forward
+        dec_beam = dec_in.repeat_interleave(3, 0)
+        with torch.no_grad():
+            ref_rep = model(src.repeat_interleave(3, 0), dec_beam)
+            shared = model.decode(dec_beam, memory, src_pad)
+        assert torch.allclose(ref_rep, shared, atol=1e-4), (kind, (ref_rep - shared).abs().max())
         beam4 = beam_search([model], src, beam=4)
         print(f"{kind}: exact copies greedy {exact_copies(greedy, corpus)}/64, beam4 {exact_copies(beam4, corpus)}/64")
         assert exact_copies(beam4, corpus) >= 48, f"{kind} failed to learn the copy task"
@@ -127,6 +144,33 @@ def test_models_learn_to_copy_and_decode() -> None:
 def test_mbr_prefers_consensus() -> None:
     assert mbr_choice(["aXc", "abc", "abc "], [-1.0, -1.2, -1.3]) == "abc"
     assert mbr_choice(["abc", "abd"], [0.0, float("-inf")]) == "abc"
+    assert mbr_choice(["2021 سنة", "٢٠٢١ سنة", "٢٠٢١ عام"], [-1.0, -1.1, -0.9],
+                      canonicalize=T.to_arabic_digits) == "٢٠٢١ سنة"
+
+
+def test_conformer_beam_ensemble_and_hybrid() -> None:
+    torch.manual_seed(7)
+    cfg = dict(vocab_size=VOCAB, dim=64, heads=4, enc_layers=2, dec_layers=2, ff=128,
+               conv_kernel=5, conv_layers=1, dropout=0.0)
+    m1 = build_model("conformer", **cfg).to(DEVICE).eval()
+    m2 = build_model("conformer", **cfg).to(DEVICE).eval()
+    # Mixed lengths to exercise active-batch compaction during beam search
+    src = torch.full((8, 12), PAD, dtype=torch.long, device=DEVICE)
+    for i, ln in enumerate((3, 5, 4, 10, 6, 11, 4, 9)):
+        src[i, :ln] = torch.randint(4, VOCAB, (ln,), device=DEVICE)
+        src[i, ln] = EOS
+    hyps, scores, lengths = beam_nbest([m1, m2], src, beam=4, max_len=24)
+    assert len(hyps) == 8 * 4 and scores.shape == (8, 4) and lengths.shape == (8, 4)
+    forced1 = score_targets(m1, src, hyps)
+    forced2 = score_targets(m2, src, hyps)
+    ended = torch.tensor([len(h) < 24 for h in hyps], device=DEVICE).view(8, 4) & scores.isfinite()
+    if ended.any():
+        assert torch.allclose(0.5 * (forced1[ended] + forced2[ended]), scores[ended], atol=1e-3)
+    vocab = CharVocab([chr(ord("a") + i) for i in range(VOCAB - 4)])
+    tr = Transliterator([m1, m2], vocab, device=DEVICE, beam=4, alpha=0.6, mbr=True,
+                        mbr_length_norm=True, hybrid_beam=True, hybrid_frac=0.5)
+    outs = tr.pieces(["abc", "abc", "defgh", "ab"])
+    assert len(outs) == 4 and outs[0] == outs[1] and tr.hybrid_redecoded >= 1
 
 
 def test_reverse_collate_and_forced_scores() -> None:
@@ -156,5 +200,6 @@ if __name__ == "__main__":
     test_incremental_decoding_matches_full_pass()
     test_models_learn_to_copy_and_decode()
     test_mbr_prefers_consensus()
+    test_conformer_beam_ensemble_and_hybrid()
     test_reverse_collate_and_forced_scores()
     print("ALL TESTS PASSED")

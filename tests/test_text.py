@@ -21,7 +21,16 @@ def test_pack_lines() -> None:
     assert len(packed) == 2 and packed[0][0] == "Sentence one. Sentence two."
 
 
+def test_arabic_digits_and_punct() -> None:
+    assert T.to_arabic_digits("2021 و ۱۲۳") == "٢٠٢١ و ١٢٣"
+    assert T.to_arabic_punct("17,000, eh? 50%;", keep_numeric_comma=False) == "17،000، eh؟ 50٪؛"
+    assert T.to_arabic_punct("17,000, eh? 50%;", keep_numeric_comma=True) == "17,000، eh؟ 50٪؛"
+    assert T.to_arabic_punct(T.to_arabic_digits("7,835,775, ok?"), keep_numeric_comma=True) == "٧,٨٣٥,٧٧٥، ok؟"
+    assert T.nfc("cafe\u0301") == "café"
+
+
 if __name__ == "__main__":
     test_script_filters()
     test_pack_lines()
+    test_arabic_digits_and_punct()
     print("ALL TESTS PASSED")

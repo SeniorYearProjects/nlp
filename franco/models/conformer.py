@@ -7,6 +7,9 @@ import torch.nn.functional as F
 from franco.vocab import BOS, EOS, PAD
 
 
+_HAS_RMS_NORM = hasattr(F, "rms_norm")
+
+
 class RMSNorm(nn.Module):
     def __init__(self, dim: int, eps: float = 1e-6):
         super().__init__()
@@ -14,6 +17,9 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(dim))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if _HAS_RMS_NORM:
+            w = self.weight if self.weight.dtype == x.dtype else self.weight.to(x.dtype)
+            return F.rms_norm(x, (x.shape[-1],), w, self.eps)
         y = x.float() * torch.rsqrt(x.float().pow(2).mean(-1, keepdim=True) + self.eps)
         return y.type_as(x) * self.weight
 
@@ -30,8 +36,13 @@ def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor, offset: in
     t = x.shape[2]
     if offset + t > cos.shape[0]:
         cos, sin = rope_tables(offset + t, x.shape[-1], device=x.device)
-    c = cos[offset:offset + t][None, None, :, :].to(dtype=x.dtype)
-    s = sin[offset:offset + t][None, None, :, :].to(dtype=x.dtype)
+    c = cos[offset:offset + t]
+    s = sin[offset:offset + t]
+    if c.dtype != x.dtype:
+        c = c.to(dtype=x.dtype)
+        s = s.to(dtype=x.dtype)
+    c = c[None, None, :, :]
+    s = s[None, None, :, :]
     half = x.shape[-1] // 2
     x1, x2 = x[..., :half], x[..., half:]
     return torch.cat([x1 * c - x2 * s, x2 * c + x1 * s], dim=-1)
@@ -87,6 +98,18 @@ class RoPEAttention(nn.Module):
             if cache is not None:
                 cache["k"], cache["v"] = k, v
         mask = None if pad_mask is None else ~pad_mask[:, None, None, :]
+        if k.shape[0] != b:
+            # Cross-attention with shared encoder KV across beam hypotheses: memory/k/v have batch n, x/q have n * beam.
+            n = k.shape[0]
+            beam = b // n
+            q = q.view(n, beam, self.heads, t, self.head_dim).permute(0, 2, 1, 3, 4).reshape(n, self.heads, beam * t, self.head_dim)
+            y = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=mask,
+                dropout_p=self.dropout if self.training else 0.0,
+                is_causal=False,
+            )
+            y = y.view(n, self.heads, beam, t, self.head_dim).permute(0, 2, 3, 1, 4).reshape(b, t, d)
+            return self.out(y)
         y = F.scaled_dot_product_attention(
             q, k, v, attn_mask=mask,
             dropout_p=self.dropout if self.training else 0.0,
@@ -189,17 +212,34 @@ class ConformerSeq2Seq(nn.Module):
         self.dec_norm = RMSNorm(dim)
         self.lm_head = nn.Linear(dim, vocab_size, bias=False)
 
+    def _rope(self, x: torch.Tensor, needed: int) -> tuple[torch.Tensor, torch.Tensor]:
+        if needed > self.rope_cos.shape[0]:
+            cos, sin = rope_tables(needed, self.config["dim"] // self.config["heads"], device=self.rope_cos.device)
+            self.rope_cos = cos
+            self.rope_sin = sin
+            self._rope_cache = None
+        dtype = torch.get_autocast_dtype("cuda") if (x.is_cuda and torch.is_autocast_enabled("cuda")) else x.dtype
+        if dtype == self.rope_cos.dtype:
+            return self.rope_cos, self.rope_sin
+        cached = getattr(self, "_rope_cache", None)
+        if cached is None or cached[0] != dtype or cached[1].device != self.rope_cos.device:
+            cached = (dtype, self.rope_cos.to(dtype=dtype), self.rope_sin.to(dtype=dtype))
+            self._rope_cache = cached
+        return cached[1], cached[2]
+
     def encode(self, src: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         pad = src.eq(PAD)
         x = self.drop(self.embed(src) * self.scale)
+        cos, sin = self._rope(x, src.shape[1])
         for layer in self.encoder:
-            x = layer(x, pad, self.rope_cos, self.rope_sin)
+            x = layer(x, pad, cos, sin)
         return self.enc_norm(x), pad
 
     def decode(self, dec_in, memory, src_pad, cache=None, offset: int = 0) -> torch.Tensor:
         y = self.drop(self.embed(dec_in) * self.scale)
+        cos, sin = self._rope(y, max(offset + dec_in.shape[1], memory.shape[1]))
         for i, layer in enumerate(self.decoder):
-            y = layer(y, memory, src_pad, self.rope_cos, self.rope_sin, None if cache is None else cache[i], offset=offset)
+            y = layer(y, memory, src_pad, cos, sin, None if cache is None else cache[i], offset=offset)
         return self.lm_head(self.dec_norm(y))
 
     def forward(self, src: torch.Tensor, dec_in: torch.Tensor) -> torch.Tensor:
@@ -234,7 +274,7 @@ class ConformerSeq2Seq(nn.Module):
             nxt = logits.argmax(-1).masked_fill(finished, PAD)
             out[:, t] = nxt
             finished |= nxt.eq(EOS)
-            if finished.all():
+            if (t & 3) == 3 and finished.all():
                 stopped = t + 1
                 break
             token = nxt.unsqueeze(1)

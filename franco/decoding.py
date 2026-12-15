@@ -5,13 +5,31 @@ from franco.vocab import BOS, EOS, PAD
 
 
 class TransformerStepper:
-    def __init__(self, model: TransformerSeq2Seq):
+    def __init__(self, model: TransformerSeq2Seq | ConformerSeq2Seq):
         self.model = model
 
-    def start(self, src: torch.Tensor, beam: int) -> dict:
+    def start(self, src: torch.Tensor, beam: int, max_steps: int | None = None) -> dict:
         memory, pad = self.model.encode(src)
-        return {"memory": memory.repeat_interleave(beam, 0), "pad": pad.repeat_interleave(beam, 0),
-                "cache": [{"self": {}, "cross": {}} for _ in self.model.decoder], "t": 0}
+        if max_steps is not None:
+            b = src.shape[0] * beam
+            heads = self.model.config["heads"]
+            hd = self.model.config["dim"] // heads
+            kv_dtype = (torch.get_autocast_dtype("cuda")
+                        if (src.is_cuda and torch.is_autocast_enabled("cuda")) else memory.dtype)
+            cache = [
+                {
+                    "self": {
+                        "k": torch.empty((b, heads, max_steps, hd), dtype=kv_dtype, device=src.device),
+                        "v": torch.empty((b, heads, max_steps, hd), dtype=kv_dtype, device=src.device),
+                    },
+                    "cross": {},
+                }
+                for _ in self.model.decoder
+            ]
+        else:
+            cache = [{"self": {}, "cross": {}} for _ in self.model.decoder]
+        # Keep memory and pad at batch size n (not repeated by beam); attention shares cross-KV across beams.
+        return {"memory": memory, "pad": pad, "cache": cache, "t": 0, "prealloc": max_steps is not None}
 
     def step(self, state: dict, tokens: torch.Tensor) -> torch.Tensor:
         logits = self.model.decode(tokens[:, None], state["memory"], state["pad"], state["cache"], offset=state["t"])
@@ -20,17 +38,39 @@ class TransformerStepper:
 
     def reorder(self, state: dict, idx: torch.Tensor) -> None:
         """idx only moves rows within a source's beam group, so memory, pad and cross caches stay valid."""
+        t = state["t"]
+        prealloc = state.get("prealloc", False)
         for layer in state["cache"]:
             part = layer["self"]
-            for key in part:
-                part[key] = part[key].index_select(0, idx)
+            if "k" not in part:
+                continue
+            if prealloc:
+                part["k"][:, :, :t] = part["k"][:, :, :t].index_select(0, idx)
+                part["v"][:, :, :t] = part["v"][:, :, :t].index_select(0, idx)
+            else:
+                part["k"] = part["k"].index_select(0, idx)
+                part["v"] = part["v"].index_select(0, idx)
+
+    def compact(self, state: dict, src_idx: torch.Tensor, beam_idx: torch.Tensor) -> None:
+        """Drop finished sources from the active batch while keeping pre-allocated KV capacity."""
+        state["memory"] = state["memory"].index_select(0, src_idx)
+        state["pad"] = state["pad"].index_select(0, src_idx)
+        for layer in state["cache"]:
+            part = layer["self"]
+            if "k" in part:
+                part["k"] = part["k"].index_select(0, beam_idx)
+                part["v"] = part["v"].index_select(0, beam_idx)
+            cross = layer["cross"]
+            if "k" in cross:
+                cross["k"] = cross["k"].index_select(0, src_idx)
+                cross["v"] = cross["v"].index_select(0, src_idx)
 
 
 class LSTMStepper:
     def __init__(self, model: LSTMSeq2Seq):
         self.model = model
 
-    def start(self, src: torch.Tensor, beam: int) -> dict:
+    def start(self, src: torch.Tensor, beam: int, max_steps: int | None = None) -> dict:
         enc, keys, pad, (h, c) = self.model.encode(src)
         return {"enc": enc.repeat_interleave(beam, 0), "keys": keys.repeat_interleave(beam, 0),
                 "pad": pad.repeat_interleave(beam, 0), "hc": (h.repeat_interleave(beam, 1), c.repeat_interleave(beam, 1))}
@@ -43,9 +83,27 @@ class LSTMStepper:
         h, c = state["hc"]
         state["hc"] = (h.index_select(1, idx), c.index_select(1, idx))
 
+    def compact(self, state: dict, src_idx: torch.Tensor, beam_idx: torch.Tensor) -> None:
+        state["enc"] = state["enc"].index_select(0, beam_idx)
+        state["keys"] = state["keys"].index_select(0, beam_idx)
+        state["pad"] = state["pad"].index_select(0, beam_idx)
+        h, c = state["hc"]
+        state["hc"] = (h.index_select(1, beam_idx), c.index_select(1, beam_idx))
+
 
 def stepper(model: torch.nn.Module):
     return TransformerStepper(model) if isinstance(model, (TransformerSeq2Seq, ConformerSeq2Seq)) else LSTMStepper(model)
+
+
+def _extract_hyps(history: torch.Tensor, n: int, beam: int) -> tuple[list[list[int]], torch.Tensor]:
+    """Cut each beam hypothesis before its first EOS and return (hyps, lengths counting EOS)."""
+    is_eos = history.eq(EOS)
+    ended = is_eos.any(1)
+    lengths = torch.where(ended, is_eos.float().argmax(1) + 1,
+                          torch.full_like(is_eos[:, 0], history.shape[1], dtype=torch.long))
+    out, cut, ended_list = history.tolist(), lengths.tolist(), ended.tolist()
+    hyps = [row[: k - 1] if e else row for row, k, e in zip(out, cut, ended_list)]
+    return hyps, lengths.view(n, beam)
 
 
 @torch.no_grad()
@@ -62,41 +120,184 @@ def beam_nbest(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, 
     mix = torch.tensor(weights or [1.0] * len(models), device=device)
     mix = (mix / mix.sum()).view(-1, 1, 1)
     steppers = [stepper(m) for m in models]
-    states = [s.start(src, beam) for s in steppers]
+    states = [s.start(src, beam, max_steps=steps) for s in steppers]
+    m = n
+    active_src = torch.arange(n, device=device)
     scores = torch.full((n, beam), float("-inf"), device=device)
     scores[:, 0] = 0.0
     tokens = torch.full((n * beam,), BOS, dtype=torch.long, device=device)
-    history = torch.zeros((n * beam, 0), dtype=torch.long, device=device)
+    history = torch.full((n * beam, steps), PAD, dtype=torch.long, device=device)
     finished = torch.zeros(n * beam, dtype=torch.bool, device=device)
     base = torch.arange(n, device=device).unsqueeze(1) * beam
+    beam_offsets = torch.arange(beam, device=device)
 
-    for _ in range(steps):
-        per_model = torch.stack([s.step(state, tokens) for s, state in zip(steppers, states)])
-        if prob_avg and len(models) > 1:
-            logp = torch.logsumexp(per_model + mix.log(), dim=0)
+    final_hyps: list[list[int]] = [[] for _ in range(n * beam)]
+    final_scores = torch.empty((n, beam), dtype=scores.dtype, device=device)
+    final_lengths = torch.empty((n, beam), dtype=torch.long, device=device)
+    last_t = 0
+
+    for t in range(steps):
+        last_t = t + 1
+        if len(models) == 1:
+            logp = steppers[0].step(states[0], tokens)
         else:
-            logp = (per_model * mix).sum(0)
+            per_model = torch.stack([s.step(state, tokens) for s, state in zip(steppers, states)])
+            if prob_avg:
+                logp = torch.logsumexp(per_model + mix.log(), dim=0)
+            else:
+                logp = (per_model * mix).sum(0)
         vocab = logp.shape[-1]
         if banned is not None:
             logp[:, banned] = float("-inf")
         logp[finished] = float("-inf")
         logp[finished, PAD] = 0.0
-        scores, flat_choice = (scores.view(-1, 1) + logp).view(n, beam * vocab).topk(beam, dim=1)
-        rows = (base + flat_choice // vocab).view(-1)
-        tokens = (flat_choice % vocab).view(-1)
-        for s, state in zip(steppers, states):
-            s.reorder(state, rows)
-        history = torch.cat([history.index_select(0, rows), tokens.unsqueeze(1)], 1)
-        finished = finished.index_select(0, rows) | tokens.eq(EOS)
-        if finished.all():
-            break
+        if beam == 1:
+            best_lp, tokens = logp.max(dim=1)
+            scores = scores + best_lp.unsqueeze(1)
+            history[:, t] = tokens
+            finished = finished | tokens.eq(EOS)
+        else:
+            scores, flat_choice = (scores.view(-1, 1) + logp).view(m, beam * vocab).topk(beam, dim=1)
+            rows = (base + flat_choice // vocab).view(-1)
+            tokens = (flat_choice % vocab).view(-1)
+            for s, state in zip(steppers, states):
+                s.reorder(state, rows)
+            if t > 0:
+                history[:, :t] = history[:, :t].index_select(0, rows)
+            history[:, t] = tokens
+            finished = finished.index_select(0, rows) | tokens.eq(EOS)
 
-    is_eos = history.eq(EOS)
-    ended = is_eos.any(1)
-    lengths = torch.where(ended, is_eos.float().argmax(1) + 1, torch.full_like(is_eos[:, 0], history.shape[1], dtype=torch.long))
-    out, cut, ended = history.tolist(), lengths.tolist(), ended.tolist()
-    hyps = [row[: k - 1] if e else row for row, k, e in zip(out, cut, ended)]
-    return hyps, scores, lengths.view(n, beam)
+        if (t & 3) == 3:
+            src_done = finished.view(m, beam).all(1)
+            done_mask = src_done.tolist()
+            if all(done_mask):
+                break
+            n_done = sum(done_mask)
+            if m > 1 and n_done >= max(1, m // 4):
+                done_idx = torch.tensor([i for i, d in enumerate(done_mask) if d], dtype=torch.long, device=device)
+                keep_idx = torch.tensor([i for i, d in enumerate(done_mask) if not d], dtype=torch.long, device=device)
+                done_beam = (done_idx.unsqueeze(1) * beam + beam_offsets).view(-1)
+                keep_beam = (keep_idx.unsqueeze(1) * beam + beam_offsets).view(-1)
+                orig_done = active_src.index_select(0, done_idx)
+                hyps_done, lens_done = _extract_hyps(history.index_select(0, done_beam)[:, :last_t], n_done, beam)
+                final_scores[orig_done] = scores.index_select(0, done_idx)
+                final_lengths[orig_done] = lens_done
+                for loc, orig in enumerate(orig_done.tolist()):
+                    for b in range(beam):
+                        final_hyps[orig * beam + b] = hyps_done[loc * beam + b]
+                for s, state in zip(steppers, states):
+                    s.compact(state, keep_idx, keep_beam)
+                active_src = active_src.index_select(0, keep_idx)
+                scores = scores.index_select(0, keep_idx)
+                tokens = tokens.index_select(0, keep_beam)
+                history = history.index_select(0, keep_beam)
+                finished = finished.index_select(0, keep_beam)
+                m = int(keep_idx.shape[0])
+                base = torch.arange(m, device=device).unsqueeze(1) * beam
+
+    rem_hyps, rem_lens = _extract_hyps(history[:, :last_t], m, beam)
+    final_scores[active_src] = scores
+    final_lengths[active_src] = rem_lens
+    for loc, orig in enumerate(active_src.tolist()):
+        for b in range(beam):
+            final_hyps[orig * beam + b] = rem_hyps[loc * beam + b]
+    return final_hyps, final_scores, final_lengths
+
+
+@torch.no_grad()
+def greedy_with_stats(models: list[torch.nn.Module], src: torch.Tensor, max_ratio: float = 1.6, extra: int = 8,
+                      max_len: int = 1024, weights: list[float] | None = None, banned: torch.Tensor | None = None,
+                      prob_avg: bool = False) -> tuple[list[list[int]], list[dict]]:
+    """Fast pre-allocated greedy decoding over one or more models, returning per-sequence uncertainty stats
+    (hit_limit, max_run, disagree_count, avg_nll) for hybrid greedy->beam fallback."""
+    n, device = src.shape[0], src.device
+    steps = min(int(src.ne(PAD).sum(1).max().item() * max_ratio) + extra, max_len)
+    mix = torch.tensor(weights or [1.0] * len(models), device=device)
+    mix = (mix / mix.sum()).view(-1, 1, 1)
+    steppers = [stepper(m) for m in models]
+    states = [s.start(src, 1, max_steps=steps) for s in steppers]
+    m = n
+    active_src = torch.arange(n, device=device)
+    scores = torch.zeros(n, device=device)
+    tokens = torch.full((n,), BOS, dtype=torch.long, device=device)
+    history = torch.full((n, steps), PAD, dtype=torch.long, device=device)
+    finished = torch.zeros(n, dtype=torch.bool, device=device)
+    prev_tok = torch.full((n,), -1, dtype=torch.long, device=device)
+    cur_run = torch.zeros(n, dtype=torch.long, device=device)
+    max_run = torch.zeros(n, dtype=torch.long, device=device)
+    disagree = torch.zeros(n, dtype=torch.long, device=device)
+
+    final_hyps: list[list[int]] = [[] for _ in range(n)]
+    final_stats: list[dict] = [{} for _ in range(n)]
+    last_t = 0
+
+    def _record(loc_indices: torch.Tensor, t_len: int) -> None:
+        hist_sub = history.index_select(0, loc_indices)[:, :t_len]
+        hyps_sub, lens_sub = _extract_hyps(hist_sub, int(loc_indices.shape[0]), 1)
+        orig_list = active_src.index_select(0, loc_indices).tolist()
+        ended_list = hist_sub.eq(EOS).any(1).tolist()
+        run_list = max_run.index_select(0, loc_indices).tolist()
+        dis_list = disagree.index_select(0, loc_indices).tolist()
+        nll_list = (-scores.index_select(0, loc_indices) / lens_sub.squeeze(1).clamp_min(1).float()).tolist()
+        for idx_i, orig in enumerate(orig_list):
+            final_hyps[orig] = hyps_sub[idx_i]
+            final_stats[orig] = {
+                "hit_limit": not ended_list[idx_i],
+                "max_run": int(run_list[idx_i]),
+                "disagree": int(dis_list[idx_i]),
+                "avg_nll": float(nll_list[idx_i]),
+            }
+
+    for t in range(steps):
+        last_t = t + 1
+        if len(models) == 1:
+            logp = steppers[0].step(states[0], tokens)
+            if banned is not None:
+                logp[:, banned] = float("-inf")
+        else:
+            per_model = torch.stack([s.step(state, tokens) for s, state in zip(steppers, states)])
+            if banned is not None:
+                per_model[:, :, banned] = float("-inf")
+            model_top = per_model.argmax(-1)
+            disagree += ((model_top != model_top[0:1]).any(0) & ~finished).long()
+            logp = torch.logsumexp(per_model + mix.log(), dim=0) if prob_avg else (per_model * mix).sum(0)
+        best_lp, nxt = logp.max(dim=1)
+        alive = ~finished
+        scores = scores + torch.where(alive, best_lp, torch.zeros_like(best_lp))
+        nxt = torch.where(alive, nxt, torch.full_like(nxt, PAD))
+        history[:, t] = nxt
+        active_tok = alive & ~nxt.eq(EOS)
+        same = active_tok & nxt.eq(prev_tok)
+        cur_run = torch.where(same, cur_run + 1, torch.where(active_tok, torch.ones_like(cur_run), cur_run))
+        max_run = torch.maximum(max_run, cur_run)
+        prev_tok = torch.where(active_tok, nxt, prev_tok)
+        tokens = nxt
+        finished = finished | nxt.eq(EOS)
+
+        if (t & 3) == 3:
+            done_mask = finished.tolist()
+            if all(done_mask):
+                break
+            n_done = sum(done_mask)
+            if m > 1 and n_done >= max(1, m // 4):
+                done_idx = torch.tensor([i for i, d in enumerate(done_mask) if d], dtype=torch.long, device=device)
+                keep_idx = torch.tensor([i for i, d in enumerate(done_mask) if not d], dtype=torch.long, device=device)
+                _record(done_idx, last_t)
+                for s, state in zip(steppers, states):
+                    s.compact(state, keep_idx, keep_idx)
+                active_src = active_src.index_select(0, keep_idx)
+                scores = scores.index_select(0, keep_idx)
+                tokens = tokens.index_select(0, keep_idx)
+                history = history.index_select(0, keep_idx)
+                finished = finished.index_select(0, keep_idx)
+                prev_tok = prev_tok.index_select(0, keep_idx)
+                cur_run = cur_run.index_select(0, keep_idx)
+                max_run = max_run.index_select(0, keep_idx)
+                disagree = disagree.index_select(0, keep_idx)
+                m = int(keep_idx.shape[0])
+
+    _record(torch.arange(m, device=device), last_t)
+    return final_hyps, final_stats
 
 
 def beam_search(models: list[torch.nn.Module], src: torch.Tensor, beam: int = 5, alpha: float = 0.0,
@@ -127,6 +328,10 @@ def score_targets(model: torch.nn.Module, src: torch.Tensor, targets: list[list[
         dec_out[row, :len(t)] = torch.tensor(t, dtype=torch.long)
         dec_out[row, len(t)] = EOS
     dec_in, dec_out = dec_in.to(device), dec_out.to(device)
-    logp = model(src.repeat_interleave(k, 0), dec_in).float().log_softmax(-1)
+    if isinstance(model, (TransformerSeq2Seq, ConformerSeq2Seq)):
+        memory, src_pad = model.encode(src)
+        logp = model.decode(dec_in, memory, src_pad).float().log_softmax(-1)
+    else:
+        logp = model(src.repeat_interleave(k, 0), dec_in).float().log_softmax(-1)
     picked = logp.gather(-1, dec_out.unsqueeze(-1)).squeeze(-1).masked_fill(dec_out.eq(PAD), 0.0)
     return picked.sum(1).view(n, k)

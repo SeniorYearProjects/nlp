@@ -1,3 +1,4 @@
+from collections.abc import Callable
 import math
 import re
 
@@ -6,7 +7,7 @@ import torch
 from rapidfuzz.distance import Levenshtein
 
 from franco import text as T
-from franco.decoding import beam_nbest, beam_search, score_targets
+from franco.decoding import beam_nbest, beam_search, greedy_with_stats, score_targets
 from franco.models import ConformerSeq2Seq
 from franco.precision import amp_dtype
 from franco.vocab import EOS, PAD, SPECIALS, CharVocab, PieceVocab
@@ -57,10 +58,23 @@ def split_for_model(text: str, max_len: int, pack_lines: bool = False) -> tuple[
     return _pack(out_pieces, out_seps, max_len) if pack_lines else (out_pieces, out_seps)
 
 
-def mbr_choice(candidates: list[str], logprobs: list[float], temp: float = 1.0) -> str:
-    """The candidate with the lowest expected edit distance to the others under their renormalized probabilities."""
-    top = max(logprobs)
-    return mbr_weighted(candidates, [math.exp((lp - top) / temp) for lp in logprobs])
+def mbr_choice(candidates: list[str], logprobs: list[float], temp: float = 1.0,
+               canonicalize: Callable[[str], str] | None = None) -> str:
+    """The candidate with the lowest expected edit distance to the others under their renormalized probabilities.
+    When `canonicalize` is provided, candidates are canonicalized first (e.g. Arabic digits/punctuation) and identical
+    strings merge their posterior weights so MBR directly optimizes the post-processed metric."""
+    if canonicalize is not None:
+        candidates = [canonicalize(c) for c in candidates]
+    finite = [lp for lp in logprobs if lp > float("-inf")]
+    if not finite:
+        return candidates[0] if candidates else ""
+    top = max(finite)
+    pool: dict[str, float] = {}
+    for c, lp in zip(candidates, logprobs):
+        w = math.exp((lp - top) / temp) if lp > float("-inf") else 0.0
+        pool[c] = pool.get(c, 0.0) + w
+    uniq = list(pool)
+    return mbr_weighted(uniq, [pool[c] for c in uniq])
 
 
 def mbr_weighted(candidates: list[str], weights: list[float]) -> str:
@@ -68,7 +82,8 @@ def mbr_weighted(candidates: list[str], weights: list[float]) -> str:
     return candidates[risks.index(min(risks))]
 
 
-def pooled_choice(nbests: list[tuple[list[str], list[float]]], system_weights: list[float]) -> str:
+def pooled_choice(nbests: list[tuple[list[str], list[float]]], system_weights: list[float],
+                  temp: float = 1.0, canonicalize: Callable[[str], str] | None = None) -> str:
     """MBR over the union of several systems' n-best lists: each system's hypotheses get its weight times their
     probabilities renormalized within that system, and identical strings add up."""
     pool: dict[str, float] = {}
@@ -77,10 +92,11 @@ def pooled_choice(nbests: list[tuple[list[str], list[float]]], system_weights: l
         if not finite:
             continue
         top = max(finite)
-        probs = [math.exp(lp - top) if lp > float("-inf") else 0.0 for lp in logprobs]
+        probs = [math.exp((lp - top) / temp) if lp > float("-inf") else 0.0 for lp in logprobs]
         total = sum(probs)
         for c, p in zip(candidates, probs):
-            pool[c] = pool.get(c, 0.0) + weight * p / total
+            key = canonicalize(c) if canonicalize is not None else c
+            pool[key] = pool.get(key, 0.0) + weight * p / total
     candidates = list(pool)
     return mbr_weighted(candidates, [pool[c] for c in candidates]) if candidates else ""
 
@@ -91,7 +107,7 @@ def layout_records(records: list[str], max_len: int, pack_lines: bool = False) -
     for record in records:
         lines = []
         for line in record.split("\n"):
-            core = line.strip()
+            core = T.nfc(line.strip())
             if not core:
                 lines.append((line, "", [], []))
                 continue
@@ -112,7 +128,11 @@ def assemble_records(layout: list, outs: list[str]) -> list[str]:
 class Transliterator:
     """Runs one model, or an ensemble sharing a vocabulary, over pieces or whole multi-line records.
     With mbr=True the beam's final hypotheses are reranked by expected edit distance instead of score.
+    With mbr_length_norm=True and alpha > 0, beam scores are GNMT-length-normalized before MBR weighting.
+    With mbr_canonicalize, MBR compares canonicalized strings (e.g. Arabic digits/punct) and merges duplicates.
     With arabic_only=True Latin letters can never be emitted, so English words get transliterated.
+    With hybrid_beam=True (and beam > 1), pieces are decoded with fast greedy first and only repetition-loop or
+    highest-uncertainty pieces (hybrid_frac) are re-decoded with full beam search.
     rerankers (right-to-left models, needs mbr) score every beam hypothesis; rerank_weight * their summed
     log-probability is added to the ensemble's before MBR. With rerank_sweep, outputs for several weights are kept in
     self.sweep_outputs from one decoding pass. tgt_vocab is the models' word-piece target vocabulary, if they have
@@ -120,8 +140,11 @@ class Transliterator:
 
     def __init__(self, models: list[torch.nn.Module], vocab: CharVocab, device: str = "cuda", beam: int = 1,
                  alpha: float = 0.0, max_len: int = 400, batch_tokens: int = 60_000, weights: list[float] | None = None,
-                 mbr: bool = False, mbr_temp: float = 1.0, prob_avg: bool = False, pack_lines: bool = False,
-                 arabic_only: bool = False, rerankers: list[torch.nn.Module] | None = None,
+                 mbr: bool = False, mbr_temp: float = 1.0, mbr_length_norm: bool = False,
+                 mbr_canonicalize: Callable[[str], str] | None = None, prob_avg: bool = False,
+                 pack_lines: bool = False, arabic_only: bool = False,
+                 hybrid_beam: bool = False, hybrid_frac: float = 0.15, hybrid_rep_run: int = 10,
+                 rerankers: list[torch.nn.Module] | None = None,
                  rerank_weight: float = 0.5, rerank_sweep: list[float] | None = None,
                  tgt_vocab: PieceVocab | None = None, keep_nbest: bool = False):
         self.models = [m.eval() for m in models]
@@ -131,13 +154,19 @@ class Transliterator:
             raise ValueError("keep_nbest needs mbr=True")
         self.keep_nbest = keep_nbest
         self.nbest: list[tuple[list[str], list[float]]] = []
-        self.mbr, self.mbr_temp, self.prob_avg, self.pack_lines, self.arabic_only = mbr, mbr_temp, prob_avg, pack_lines, arabic_only
+        self.nbest_lengths: list[list[int]] = []
+        self.mbr, self.mbr_temp, self.mbr_length_norm = mbr, mbr_temp, mbr_length_norm
+        self.mbr_canonicalize = mbr_canonicalize
+        self.prob_avg, self.pack_lines, self.arabic_only = prob_avg, pack_lines, arabic_only
+        self.hybrid_beam, self.hybrid_frac, self.hybrid_rep_run = hybrid_beam, hybrid_frac, hybrid_rep_run
+        self.hybrid_redecoded = 0
         self.rerankers = [m.eval() for m in rerankers or []]
         if self.rerankers and not mbr:
             raise ValueError("reranking needs mbr=True (it reranks the beam's final hypotheses)")
         self.rerank_weight, self.rerank_sweep = rerank_weight, rerank_sweep or []
         self.sweep_outputs: dict[float, list[str]] = {}
         self.max_len = max_len
+        self.raw_batch_tokens = batch_tokens
         self.batch_tokens = batch_tokens // max(1, beam * len(models))
         latin = [i for i, ch in enumerate(self.tgt.itos) if i >= len(SPECIALS) and T.has_latin(ch)]
         self.banned = torch.tensor(latin, device=device) if arabic_only and latin else None
@@ -146,58 +175,123 @@ class Transliterator:
         text = self.tgt.decode(ids, unknown)
         return T.strip_latin(text) if self.arabic_only else text
 
+    def _encode_batch(self, texts: list[str], batch: list[int]) -> torch.Tensor:
+        ids = [self.vocab.encode(texts[i]) for i in batch]
+        src = np.full((len(batch), max(map(len, ids)) + 1), PAD, dtype=np.int64)
+        for row, x in enumerate(ids):
+            src[row, :len(x)] = x
+            src[row, len(x)] = EOS
+        return torch.from_numpy(src).to(self.device)
+
+    @staticmethod
+    def _iter_batches(texts: list[str], indices: list[int], token_budget: int):
+        batch: list[int] = []
+        for idx in sorted(indices, key=lambda i: len(texts[i])):
+            if batch and (len(batch) + 1) * (len(texts[idx]) + 1) > token_budget:
+                yield batch
+                batch = []
+            batch.append(idx)
+        if batch:
+            yield batch
+
     @torch.no_grad()
     def pieces(self, texts: list[str]) -> list[str]:
-        outputs = [""] * len(texts)
-        sweep = {w: [""] * len(texts) for w in self.rerank_sweep}
-        self.nbest = [([], []) for _ in texts] if self.keep_nbest else []
+        norm_texts = [T.nfc(t) for t in texts]
+        unique_texts: list[str] = []
+        index_of: dict[str, int] = {}
+        backref: list[int] = []
+        for t in norm_texts:
+            uid = index_of.get(t)
+            if uid is None:
+                uid = len(unique_texts)
+                index_of[t] = uid
+                unique_texts.append(t)
+            backref.append(uid)
 
-        def run(batch: list[int]) -> None:
-            ids = [self.vocab.encode(texts[i]) for i in batch]
-            src = np.full((len(batch), max(map(len, ids)) + 1), PAD, dtype=np.int64)
-            for row, x in enumerate(ids):
-                src[row, :len(x)] = x
-                src[row, len(x)] = EOS
-            src = torch.from_numpy(src).to(self.device)
+        n_uniq = len(unique_texts)
+        u_outputs = [""] * n_uniq
+        u_sweep = {w: [""] * n_uniq for w in self.rerank_sweep}
+        u_nbest: list[tuple[list[str], list[float]]] = [([], []) for _ in range(n_uniq)] if self.keep_nbest else []
+        u_lengths: list[list[int]] = [[] for _ in range(n_uniq)] if self.keep_nbest else []
+
+        def run_beam(batch: list[int]) -> None:
+            src = self._encode_batch(unique_texts, batch)
             with torch.autocast("cuda", dtype=amp_dtype(), enabled=self.device.startswith("cuda")):
                 if self.mbr:
-                    hyps, scores, _ = beam_nbest(self.models, src, beam=self.beam, weights=self.weights,
-                                                 banned=self.banned, prob_avg=self.prob_avg)
-                    rerank = None
+                    hyps, scores, lengths = beam_nbest(self.models, src, beam=self.beam, weights=self.weights,
+                                                       banned=self.banned, prob_avg=self.prob_avg)
                     if self.rerankers:
                         rerank = sum(score_targets(m, src, hyps, reverse=True) for m in self.rerankers)
                         rerank = (rerank / len(self.rerankers)).masked_fill(scores.isinf(), 0.0)
                         sweep_scores = {w: (scores + w * rerank).tolist() for w in self.rerank_sweep}
                         scores = scores + self.rerank_weight * rerank
-                    scores = scores.tolist()
+                    if self.mbr_length_norm and self.alpha > 0.0:
+                        norm = ((5.0 + lengths.float()) / 6.0) ** self.alpha
+                        mbr_scores = (scores / norm).tolist()
+                        if self.rerankers:
+                            sweep_scores = {
+                                w: ((torch.tensor(s, device=lengths.device) / norm).tolist())
+                                for w, s in sweep_scores.items()
+                            }
+                    else:
+                        mbr_scores = scores.tolist()
+                    raw_scores = scores.tolist()
+                    raw_lengths = lengths.tolist()
                 elif self.beam == 1 and len(self.models) == 1 and isinstance(self.models[0], ConformerSeq2Seq):
                     hyps = self.models[0].greedy(src, banned=self.banned).cpu().tolist()
                 else:
                     hyps = beam_search(self.models, src, beam=self.beam, alpha=self.alpha, weights=self.weights,
                                        banned=self.banned, prob_avg=self.prob_avg)
             for row, i in enumerate(batch):
-                unknown = self.vocab.unknown_chars(texts[i])
+                unknown = self.vocab.unknown_chars(unique_texts[i])
                 if self.mbr:
                     candidates = [self._decode(h, unknown) for h in hyps[row * self.beam:(row + 1) * self.beam]]
-                    outputs[i] = mbr_choice(candidates, scores[row], temp=self.mbr_temp)
+                    u_outputs[i] = mbr_choice(candidates, mbr_scores[row], temp=self.mbr_temp,
+                                              canonicalize=self.mbr_canonicalize)
                     if self.keep_nbest:
-                        self.nbest[i] = (candidates, scores[row])
+                        u_nbest[i] = (candidates, raw_scores[row])
+                        u_lengths[i] = raw_lengths[row]
                     if self.rerankers:
                         for w in self.rerank_sweep:
-                            sweep[w][i] = mbr_choice(candidates, sweep_scores[w][row], temp=self.mbr_temp)
+                            u_sweep[w][i] = mbr_choice(candidates, sweep_scores[w][row], temp=self.mbr_temp,
+                                                       canonicalize=self.mbr_canonicalize)
                 else:
-                    outputs[i] = self._decode(hyps[row], unknown)
+                    u_outputs[i] = self._decode(hyps[row], unknown)
 
-        batch: list[int] = []
-        for i in np.argsort([len(t) for t in texts], kind="stable"):
-            if batch and (len(batch) + 1) * (len(texts[i]) + 1) > self.batch_tokens:
-                run(batch)
-                batch = []
-            batch.append(int(i))
-        if batch:
-            run(batch)
-        self._sweep_pieces = sweep
-        return outputs
+        if self.hybrid_beam and self.beam > 1 and not self.keep_nbest and not self.rerankers and n_uniq > 0:
+            greedy_budget = self.raw_batch_tokens // max(1, len(self.models))
+            stats: list[dict] = [{} for _ in range(n_uniq)]
+            for batch in self._iter_batches(unique_texts, list(range(n_uniq)), greedy_budget):
+                src = self._encode_batch(unique_texts, batch)
+                with torch.autocast("cuda", dtype=amp_dtype(), enabled=self.device.startswith("cuda")):
+                    g_hyps, g_stats = greedy_with_stats(self.models, src, weights=self.weights,
+                                                        banned=self.banned, prob_avg=self.prob_avg)
+                for row, i in enumerate(batch):
+                    u_outputs[i] = self._decode(g_hyps[row], self.vocab.unknown_chars(unique_texts[i]))
+                    stats[i] = g_stats[row]
+            must_beam = {i for i, st in enumerate(stats)
+                         if st["hit_limit"] or st["max_run"] >= self.hybrid_rep_run}
+            target_k = int(math.ceil(n_uniq * max(0.0, min(1.0, self.hybrid_frac))))
+            if len(must_beam) < target_k:
+                remaining = [i for i in range(n_uniq) if i not in must_beam]
+                remaining.sort(
+                    key=lambda i: (stats[i]["disagree"] / max(1, len(unique_texts[i])), stats[i]["avg_nll"]),
+                    reverse=True,
+                )
+                must_beam.update(remaining[:target_k - len(must_beam)])
+            flagged = sorted(must_beam)
+            self.hybrid_redecoded = len(flagged)
+            for batch in self._iter_batches(unique_texts, flagged, self.batch_tokens):
+                run_beam(batch)
+        else:
+            self.hybrid_redecoded = 0
+            for batch in self._iter_batches(unique_texts, list(range(n_uniq)), self.batch_tokens):
+                run_beam(batch)
+
+        self.nbest = [u_nbest[u] for u in backref] if self.keep_nbest else []
+        self.nbest_lengths = [u_lengths[u] for u in backref] if self.keep_nbest else []
+        self._sweep_pieces = {w: [u_sweep[w][u] for u in backref] for w in self.rerank_sweep}
+        return [u_outputs[u] for u in backref]
 
     def records(self, records: list[str]) -> list[str]:
         """Transliterates multi-line records, keeping line breaks, blank lines and edge whitespace."""
