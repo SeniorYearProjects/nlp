@@ -1,0 +1,12 @@
+16:45:07 HELDOUT big_ebr_ebr2 2.2602% (165s)
+16:47:47 HELDOUT big2_ebr_ebr2 2.2631% (160s)
+16:47:47 BEST 2.2602|big_ebr_ebr2|1 1 1|/home/ubuntu/big_best.pt /home/ubuntu/backup_ebr/phase2/best.pt runs_ebr2/phase2/best.pt
+16:59:46 TESTREADY r2_test
+19:05:54 HELDOUT ebr3 2.3754% (48s)
+19:15:20 HELDOUT r4_big2x_ebr3x 2.2425% (566s)
+19:16:16 HELDOUT bigebr 2.3184% (55s)
+19:25:40 HELDOUT r4_big2x_ebr2x_bigebr 2.2248% (564s)
+19:38:57 HELDOUT r4_all6 2.2240% (797s)
+19:38:57 BEST 2.2240|r4_all6|1 1 1 1 1 1|/home/ubuntu/big_best.pt /home/ubuntu/big2_best.pt /home/ubuntu/backup_ebr/phase2/best.pt runs_ebr2/phase2/best.pt runs_ebr3/phase2/best.pt /home/ubuntu/backup_bigebr/phase2/best.pt
+20:45:36 TESTREADY r4_test
+20:46:04 rdrop phase2

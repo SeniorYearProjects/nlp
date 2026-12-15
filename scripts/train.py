@@ -173,6 +173,8 @@ def main() -> None:
     parser.add_argument("--warmup", type=int, default=4000)
     parser.add_argument("--max-steps", type=int, default=120_000)
     parser.add_argument("--clip", type=float, default=1.0)
+    parser.add_argument("--rdrop", type=float, default=0.0,
+                        help="R-Drop: weight of the symmetric KL between two dropout passes of each batch (e.g. 5)")
     parser.add_argument("--log-every", type=int, default=100)
     parser.add_argument("--eval-every", type=int, default=2000)
     parser.add_argument("--save-every-min", type=float, default=20.0)
@@ -301,6 +303,8 @@ def main() -> None:
         for src, dec_in, dec_out in batches:
             micro += 1
             src, dec_in, dec_out = (t.to(device, non_blocking=True) for t in (src, dec_in, dec_out))
+            if args.rdrop > 0:
+                src, dec_in, dec_out = (torch.cat([t, t]) for t in (src, dec_in, dec_out))
             sync = not distributed or micro % args.accum == 0
             with (contextlib.nullcontext() if sync else model.no_sync()):
                 with torch.autocast("cuda", dtype=amp_dtype(), enabled=device.startswith("cuda")):
@@ -315,6 +319,12 @@ def main() -> None:
                     ctc = F.ctc_loss(ctc_logits.float().log_softmax(-1).transpose(0, 1), dec_out[targets],
                                      2 * src.ne(PAD).sum(1), targets.sum(1), blank=PAD, zero_infinity=True)
                     loss = (1 - args.ctc_weight) * loss + args.ctc_weight * ctc
+                if args.rdrop > 0:
+                    lp1, lp2 = logits.float().log_softmax(-1).chunk(2)
+                    kl = 0.5 * (F.kl_div(lp1, lp2, log_target=True, reduction="none")
+                                + F.kl_div(lp2, lp1, log_target=True, reduction="none")).sum(-1)
+                    mask = dec_out.chunk(2)[0].ne(PAD)
+                    loss = loss + args.rdrop * kl[mask].mean()
                 scaler.scale(loss / args.accum).backward()
             n_tokens = (dec_out != PAD).sum()
             loss_sum += loss.detach() * n_tokens
