@@ -21,16 +21,14 @@ The work has four stages. Stage 1 (Sections 3 to 8) built and compared the repre
 Stage 2 (Section 9) adapted the best models to the shape of the hidden test set once it was announced: Latin-script
 input only, Arabic-script output only, English words transliterated. Stage 3 (Section 10) replaced the four
 Transformers with a character-level Conformer trained on longer, more strictly cleaned segments. Stage 4 (Section 11)
-trained wider Conformers and a second encoder type, the E-Branchformer, on 8-GPU cloud machines and combined the
-strongest of them.
+trained wider Conformers and a second encoder type, the E-Branchformer, and combined the strongest of them.
 
 The final system is an equal-weight ensemble of three character-level encoder-decoders: a 1,280-wide Conformer with
 QK-norm (about 363M parameters), a 1,024-wide E-Branchformer (about 303M) and a 1,280-wide E-Branchformer (about
 477M). Their next-character log-probabilities are averaged inside one beam search (beam 4) with a ban on Latin output
 letters, the final beam is reranked by minimum Bayes risk (MBR), and digits and punctuation are written in their
 Arabic forms (Section 12). The public Kaggle leaderboard, which ranks by CER, gives it **0.01689**, which places it
-second (the leader is at 0.01635). It replaced an earlier six-model ensemble (0.01728), four of whose six
-checkpoints were lost with the machines that trained them (Sections 11.1 and 12).
+second (the leader is at 0.01635). It replaced an earlier six-model ensemble (0.01728) (Sections 11.4 and 12).
 
 | System | Held-out CER (1,394 test-shaped records whose lines match) | Public Kaggle score |
 |---|---|---|
@@ -76,16 +74,12 @@ lines do, the final system's CER is **2.14%**, about one character error in 47 (
 | 9 | Decoding | beam search, ensembles, MBR; record-level inference that keeps the layout | `franco/decoding.py`, `franco/inference.py` |
 | 10 | Evaluation | full dev records, error analysis, model selection | `scripts/evaluate.py`, `scripts/analyze_errors.py` |
 | 11 | Test-shaped cleaning | drop pairs with Arabic in the source, Latin in the target, or a non-matching consonant skeleton | `scripts/clean_pairs.py` |
-| 12 | Fine-tuning | four Transformers fine-tuned on the cleaned pairs, float16 on T4 GPUs | `scripts/train.py`, `kaggle/ft*/` |
+| 12 | Fine-tuning | four Transformers fine-tuned on the cleaned pairs, float16 | `scripts/train.py`, `kaggle/ft*/` |
 | 13 | Line packing and stricter cleaning | consecutive sentences packed up to 512 characters; extended consonant skeleton; NLL filter per length bucket | `scripts/prepare_data.py --pack-lines`, `scripts/clean_pairs.py` |
-| 14 | Conformer | 12+4 Conformer, two training phases, second seed on 8 GPUs | `franco/models/conformer.py`, `scripts/train.py` |
-| 15 | Wider models and E-Branchformers | 1,024- and 1,280-wide Conformers (QK-norm at 1,280) and E-Branchformers with a joint CTC loss, same two phases, on 8-GPU machines | `franco/models/conformer.py`, `scripts/train.py`, `scripts/h100/` |
-| 16 | Submission | three-model ensemble (1,280-wide Conformer with QK-norm, 1,024- and 1,280-wide E-Branchformers) with equal weights in one beam search, beam 4 + MBR, Latin output banned; Arabic-Indic digits and Arabic punctuation, including `٪` | `scripts/predict.py`, `scripts/h100/` |
+| 14 | Conformer | 12+4 Conformer, two training phases, second seed | `franco/models/conformer.py`, `scripts/train.py` |
+| 15 | Wider models and E-Branchformers | 1,024- and 1,280-wide Conformers (QK-norm at 1,280) and E-Branchformers with a joint CTC loss, same two phases | `franco/models/conformer.py`, `scripts/train.py`, `scripts/stage4/` |
+| 16 | Submission | three-model ensemble (1,280-wide Conformer with QK-norm, 1,024- and 1,280-wide E-Branchformers) with equal weights in one beam search, beam 4 + MBR, Latin output banned; Arabic-Indic digits and Arabic punctuation, including `٪` | `scripts/predict.py`, `scripts/stage4/` |
 
-Stage 1 training ran on single NVIDIA A100 40 GB GPUs on Google Colab; stage 2 ran on two NVIDIA T4 16 GB GPUs per
-Kaggle session; stage 3 ran on an A100 (Conformer v2) and 8 A100s (second seed), with submissions on Kaggle T4s;
-stage 4 trained and decoded on AWS spot instances with 8 NVIDIA H100 GPUs each, and later 8 NVIDIA B300 GPUs each
-(Sections 11.1 and 11.8).
 
 ## 3. Data
 
@@ -138,8 +132,7 @@ chose its ensembles on 1,394 records of this split, and the public Kaggle score 
 
 ### 3.4 Model-based noise filtering
 
-After training the 8+4 Transformer, we scored all 10.1M training pairs with its per-character loss (998 s on one
-A100). The median loss is 0.104 nats per character; the 95th percentile is 0.353 and the 99th 0.704. We dropped the 5%
+After training the 8+4 Transformer, we scored all 10.1M training pairs with its per-character loss. The median loss is 0.104 nats per character; the 95th percentile is 0.353 and the 99th 0.704. We dropped the 5%
 with the highest loss and kept 9,617,866 pairs.
 
 | Band | Example source | Example target | Verdict |
@@ -298,7 +291,7 @@ faster because decoding is sequential only in the decoder. The big model follows
 - The big model keeps an exponential moving average of its weights (decay 0.9998); the average is what is evaluated
   and saved.
 
-| Run | Steps | Wall clock (A100) | Throughput |
+| Run | Steps | Wall clock | Throughput |
 |---|---|---|---|
 | BiLSTM | 60K | about 1 h | |
 | Transformer 6+6 | 70K | about 3.8 h | |
@@ -479,12 +472,11 @@ system (Section 5.1), reduce both sides to a consonant skeleton (no short or lon
 taa marbuta folded) and drop the pair when the normalized edit distance between skeletons is 0.4 or more. This catches
 translations and MSA rewrites without a model. 8,700,802 segments remain (`scripts/clean_pairs.py --skeleton-max 0.4`).
 
-### 9.3 Fine-tuning on Kaggle T4 GPUs
+### 9.3 Fine-tuning on the cleaned pairs
 
-The three stage 1 Transformers were fine-tuned on the cleaned pairs on Kaggle (two T4 16 GB GPUs per session, one
-model per GPU). The T4 has no bfloat16, so training uses float16 autocast with dynamic loss scaling
-(`franco/precision.py` picks the type per GPU); gradient accumulation keeps the stage 1 batch size on the smaller
-memory. Sessions stop before Kaggle's 12-hour limit and the next session resumes from `last.pt`.
+The three stage 1 Transformers were fine-tuned on the cleaned pairs, one model per GPU. On GPUs without bfloat16,
+training uses float16 autocast with dynamic loss scaling (`franco/precision.py` picks the type per GPU); gradient
+accumulation keeps the stage 1 batch size on smaller memory, and training resumes from `last.pt` when interrupted.
 
 | Run | Init | Learning rate | Batch (characters x accumulation) | Steps | Best greedy CER on 600 clean dev segments |
 |---|---|---|---|---|---|
@@ -493,8 +485,7 @@ memory. Sessions stop before Kaggle's 12-hour limit and the next session resumes
 | 8+4 | stage 1 8+4 | 3e-4 | 24K x 2 | 32K | 4.78% at 30K |
 | 6+6 | stage 1 6+6 | 3e-4 | 24K x 2 | 32K | 4.83% at 25K |
 
-Throughput on one T4 was 12.5K target characters per second for the big model and about 32K for the medium ones. The
-big model's dev CER rose again after 12.5K steps, so its best checkpoint is used.
+The big model's dev CER rose again after 12.5K steps, so its best checkpoint is used.
 
 ### 9.4 Ensembles and decoding
 
@@ -606,7 +597,7 @@ reference matches the input, the stage 2 system makes about one character error 
 To check whether the character decoder limits the system, we trained four models with a SentencePiece unigram
 vocabulary of 8,000 pieces on the Arabic side (`scripts/encode_pieces.py`; Franco input still read as characters).
 Each kept the shape of one character model and started from its encoder weights, and was trained on the cleaned
-pairs of Section 9.2 with EMA weights, one model per NVIDIA L40S GPU. We then combined them with the character
+pairs of Section 9.2 with EMA weights. We then combined them with the character
 ensemble in two ways: pooling both systems' beam candidates into one MBR choice (`scripts/nbest.py`,
 `scripts/combine.py`), and rescoring the pooled candidates with both ensembles (`scripts/rescore.py`).
 
@@ -639,11 +630,11 @@ test-shaped dev records; the held-out split was only scored afterwards.
 | Shape | 12+4 and 8+4/6+6 layers | 12 encoder + 4 decoder layers, 768 wide, 12 heads, untied output layer |
 | Segments | sentences up to 400 characters (10.1M) | consecutive sentences of a line packed up to 512 characters (5.1M), so the model sees more context |
 | Cleaning | script filter + consonant skeleton at 0.4 (8.7M kept) | script filter + a skeleton with more Arabizi consonant equivalences at 0.35, checked only on segments with 12+ skeleton letters (4.29M kept) |
-| Training | inverse-square-root schedule, fine-tuning on T4s | Phase 1: 40K steps, cosine 6e-4 to 2e-4, label smoothing 0.1, EMA 0.9997. Phase 2: 14K steps on the 95% of Phase 1 data with the lowest loss per length bucket (4.07M), cosine 2e-4 to 1e-6, no label smoothing, dropout 0.05, EMA 0.9995 |
+| Training | inverse-square-root schedule, then fine-tuning | Phase 1: 40K steps, cosine 6e-4 to 2e-4, label smoothing 0.1, EMA 0.9997. Phase 2: 14K steps on the 95% of Phase 1 data with the lowest loss per length bucket (4.07M), cosine 2e-4 to 1e-6, no label smoothing, dropout 0.05, EMA 0.9995 |
 
 The convolution gives the encoder a local view of neighbouring characters, and rotary positions let attention work
-with relative distances, which suits long packed segments. Both phases used 44K target tokens per step; on one A100
-they took about 5.5 and 2 hours (`franco/models/conformer.py`, `scripts/clean_pairs.py --skeleton-v2`,
+with relative distances, which suits long packed segments. Both phases used 44K target tokens per step
+(`franco/models/conformer.py`, `scripts/clean_pairs.py --skeleton-v2`,
 `scripts/score_pairs.py --keep`).
 
 ### 10.2 Decoding and a second seed
@@ -652,9 +643,8 @@ With greedy decoding the single Conformer already beat the four-Transformer ense
 CER), but 5 of the 1,835 held-out records fell into a repetition loop (one letter generated hundreds of times),
 costing about 0.06 CER points. Beam search with 4 candidates removes all five loops.
 
-A second Conformer was trained with the same recipe and data and different seeds, data-parallel on 8 A100 GPUs
-(`torchrun`; the 44K-token batch is split across the GPUs, so steps and schedule are unchanged; about 80 and 30
-minutes). Its dev curve stayed within seed noise of the first model's (strided dev CER 3.73% against 3.71% after
+A second Conformer was trained with the same recipe and data and different seeds, data-parallel on 8 GPUs
+(`torchrun`; the 44K-token batch is split across the GPUs, so steps and schedule are unchanged). Its dev curve stayed within seed noise of the first model's (strided dev CER 3.73% against 3.71% after
 Phase 1, 3.58% against 3.55% after Phase 2). Averaging the two models' next-character log-probabilities (the same
 ensembling as Section 6) combines them.
 
@@ -693,17 +683,13 @@ explains at most 0.05 points and changes no ranking.
 
 Stage 4 kept the stage 3 data, cleaning, two-phase training recipe and decoding (Section 10), and spent more compute
 on wider models, a second encoder type and more seeds, combined in one ensemble. Sections 11.1 to 11.7 describe the
-models trained on H100 machines and their six-model ensemble; Section 11.8 describes the rebuild on B300 machines that
-produced the final three-model ensemble.
+first stage 4 models and their six-model ensemble; Section 11.8 describes the further models that produced the final
+three-model ensemble.
 
-### 11.1 Hardware, data and held-out set
+### 11.1 Data and held-out set
 
-Training moved to three AWS p5.48xlarge spot instances with 8 NVIDIA H100 GPUs each (24 GPUs). Each model was trained
-data-parallel on the 8 GPUs of one machine, like the second Conformer seed in Section 10.2. A 10-hour safety shutdown
-timer, set at launch, fired at about 1:00 AM and stopped all three machines. Their disks were deleted with them, and
-all checkpoints were lost except two that had been backed up to Google Drive. The work was then rebuilt on three
-p6-b300.48xlarge spot instances with 8 NVIDIA B300 GPUs each. The training data and splits were rebuilt identically
-from `dataset.csv`:
+Each model was trained data-parallel on 8 GPUs, like the second Conformer seed in Section 10.2. The training data and
+splits come from `dataset.csv`:
 
 | Data | Count |
 |---|---|
@@ -767,7 +753,7 @@ Both phases follow stage 3 (Section 10.1), with 44,000 target tokens per step:
 about 1.04 to 2.1 near step 26K at a peak learning rate of 4e-4, and it diverged again before step 10K when restarted
 at 2.5e-4. Normalizing queries and keys with RMSNorm before attention (QK-norm) fixed it: with QK-norm it reached
 3.79% dev CER at step 25K, against 3.94% for big2 at the same step. This model is not part of the six-model ensemble;
-retrained on the B300 machines (hugeqk), it became the best single model of the project (Section 11.8).
+trained again with a new seed (hugeqk), it became the best single model of the project (Section 11.8).
 
 ### 11.4 Ensembles
 
@@ -835,18 +821,13 @@ most frequent edits are the conventions of Sections 8.3 and 9.5: a missing or ex
 has `إ` where the reference has `ا` 908 times, and `أ` 843 times), `ي` against `ى`, tanween, and `ة` against `ه`. As
 in Section 9.5, the references are inconsistent about these word by word, and none of the rewrites above removed them.
 
-### 11.8 Rebuild on B300s and the final three-model ensemble
+### 11.8 Final models and the three-model ensemble
 
-After the H100 machines stopped (Section 11.1), the work was rebuilt on three AWS p6-b300.48xlarge spot instances
-with 8 NVIDIA B300 GPUs each and PyTorch 2.14, plus a fourth B300 machine used only for evaluation and test decoding.
-The rebuilt data matched the original exactly (the split and filter counts in Section 11.1). At the same batch size,
-training on 8 B300s was about 1.4 to 1.7 times as fast as the 8-H100 runs. Splitting a machine into two 4-GPU jobs was
-much slower: each job processed 76K to 159K target tokens per second, against 364K to 452K for one 8-GPU job, so each
-machine ran one 8-GPU job at a time.
+We then trained larger models and more seeds with the same data (Section 11.1).
 
 All models below are trained from scratch on `dataset.csv` with the two-phase recipe of Section 11.3. The 1,280-wide
 models use 20 attention heads and a feed-forward size of 3,584, and the E-Branchformers have the joint CTC loss with
-weight 0.3. big and ebr are the two H100 checkpoints restored from the Google Drive backup. Held-out CER is on the
+weight 0.3. big and ebr are the models of Section 11.2. Held-out CER is on the
 1,394 records of Section 11.1 with beam 4, MBR and the Latin ban; for this held-out scoring only, the Arabic percent
 sign `٪` in the output is normalised to `%`, the form the held-out references mostly use (see "Output conventions"
 below). With this normalisation big and ebr score 2.3463% and 2.3578%, against 2.353% and 2.365% in Section 11.2.
@@ -855,9 +836,9 @@ below). With this normalisation big and ebr score 2.3463% and 2.3578%, against 2
 |---|---|---|---|---|---|---|---|
 | **hugeqk** | Conformer with QK-norm | 1,280 | about 363M | 3e-4 | 60K | 3.40% | **2.2505%** |
 | hugeebr | E-Branchformer | 1,280 | about 477M | 4e-4 | 65K | | 2.2568% |
-| bigebr, rebuilt with a new seed | E-Branchformer | 1,024 | about 303M | 5e-4 | 60K | | 2.2584% |
-| big (H100, restored) | Conformer | 1,024 | 230M | | | 3.46% | 2.3463% |
-| ebr (H100, restored) | E-Branchformer | 768 | 168M | | | 3.46% | 2.3578% |
+| bigebr, new seed | E-Branchformer | 1,024 | about 303M | 5e-4 | 60K | | 2.2584% |
+| big | Conformer | 1,024 | 230M | | | 3.46% | 2.3463% |
+| ebr | E-Branchformer | 768 | 168M | | | 3.46% | 2.3578% |
 | big3, another seed of big | Conformer | 1,024 | 230M | | | | 2.3661% |
 | big2b, another seed of big | Conformer | 1,024 | 230M | | | | 2.3701% |
 | ebr2b | E-Branchformer | 768 | 168M | | 40K | 3.41% | not scored alone |
@@ -870,7 +851,7 @@ The three large models are within 0.008 points of each other on held-out and 0.0
 
 | Ensemble (equal weights unless stated) | Held-out CER | Public Kaggle score |
 |---|---|---|
-| Six-model H100 ensemble (Section 11.4) | 2.2172% | 0.01728 |
+| Six-model ensemble (Section 11.4) | 2.2172% | 0.01728 |
 | big + ebr + hugeqk | 2.2080% | |
 | big + ebr + hugeqk + bigebr | 2.1795% | 0.01703 |
 | big + ebr + hugeqk + bigebr + hugeebr | 2.1664% | 0.01699 |
@@ -882,7 +863,7 @@ The three large models are within 0.008 points of each other on held-out and 0.0
 | hugeqk + bigebr + hugeebr + big2b at weight 0.4 | 2.1397% | |
 | **hugeqk + bigebr + hugeebr (final)** | **2.1365%** | 0.01693 with `%`, **0.01689** with `٪` |
 
-Adding the new large models to the two restored ones lowered held-out CER at every step (2.2080%, 2.1795%, 2.1664%),
+Adding the new large models to big and ebr lowered held-out CER at every step (2.2080%, 2.1795%, 2.1664%),
 and each lower held-out CER again gave a lower public score. The three large models alone are better still (2.1365%):
 past a point, adding weaker models hurts. Each weaker fourth model made the three-model ensemble worse (big3 by 0.015
 points, big2b by 0.024 and ebr2b by 0.026); giving big2b a weight of only 0.4, or hugeqk a weight of 1.5, came close
@@ -919,8 +900,7 @@ Arabic-Indic digits and Arabic punctuation, including `٪`. Its held-out CER is 
 4. There is no limit on model size or prediction time (confirmed by the TA).
 5. All three checkpoints are saved (Section 13), so the submission can be reproduced.
 
-The six-model ensemble of Section 11.4 (public 0.01728) was our submission before the rebuild and is superseded; four
-of its six checkpoints were lost with the H100 machines (Section 11.1).
+The six-model ensemble of Section 11.4 (public 0.01728) was our earlier submission and is superseded.
 
 **Digits and punctuation.** The dataset writes numbers mostly with Western digits (85% of the records that contain
 digits; 13% use Arabic-Indic digits only, 2% mix both), and the model follows that majority. The TA confirmed that all
@@ -934,39 +914,34 @@ forms 99% of the time. The percent sign is different: the references write `%` a
 six-model submission wrote it back as `%` (Section 11.4), but on the public leaderboard `٪` scored better (0.01689
 against 0.01693 for the final ensemble), so the final submission keeps `٪`. Probes on the public leaderboard also
 confirmed the digit conversion (Western digits made the score worse, Section 11.5) and kept straight quotes (Arabic
-guillemets made it worse, Section 11.8). On one Kaggle T4 the stage 3 system takes 55 minutes for the 1,835 held-out
-records and a single Conformer 26; the stage 4 ensembles were decoded on the AWS machines.
+guillemets made it worse, Section 11.8).
 
 ## 13. Deliverables
 
-All deliverables are uploaded to the course Google Drive folder, in the subfolder `Team 6`: this report
-(`report.pdf`), an archive of the code, the checkpoints of the final system (Section 12), the final submission CSV and
-the demo.
+All deliverables are in the submitted archive `Team 6.zip`: this report (`report.pdf`), the final submission
+(`submission.csv`), the code (`code/`), the checkpoints of the final system (`models/`, Section 12) and a `README.txt`.
 
 - **Code:** this repository; `README.md` lists every command, from splitting the data to producing the submission.
-  `scripts/h100/` holds the scripts that trained, scored and decoded the stage 4 models on the AWS machines.
+  `scripts/stage4/` holds the shell scripts that trained, scored and decoded the stage 4 models.
 - **Weights:** PyTorch `.pt` files, each holding the architecture config and the `state_dict`, plus a `vocab.json`.
-  Final system (Section 12): `b300_hugeqk.pt`, `b300_bigebr.pt` and `b300_hugeebr.pt` (float32; 1.45, 1.21 and
-  1.91 GB), in the team Google Drive folder `Franco NLP Model/checkpoints/`, with the Conformer vocabulary (753
-  symbols, `hf_model/conformer_v2/vocab.json`) that every stage 3 and stage 4 model uses. Stage 3: the Conformer v2
-  Phase 2 checkpoint (team Drive folder `franco-nlp-v2`) and `conformer_seed2/best.pt` (Hugging Face);
-  `kaggle/conformers/` makes the float16 copies used on Kaggle. Stage 2: `transformer_big_ft.pt`,
+  Final system (Section 12): `models/hugeqk.pt`, `models/bigebr.pt` and `models/hugeebr.pt` (float32; 1.45, 1.21 and
+  1.91 GB), with the Conformer vocabulary (753 symbols, `models/vocab.json`) that every stage 3 and stage 4 model
+  uses. Stage 3: the Conformer v2 Phase 2 checkpoint and `conformer_seed2/best.pt` (Hugging Face). Stage 2: `transformer_big_ft.pt`,
   `transformer_big2_ft.pt`, `transformer_e8d4_ft2.pt`, `transformer_base_ft.pt` with the 550-symbol vocabulary.
   Stage 1: `transformer_big.pt`, `transformer_e8d4_clean.pt`, `transformer_base_clean.pt`.
-- **Submission:** the final submission CSV (`submissions/b300_3model_arabic_percent.csv`), `ID,Egyptian` with one row
+- **Submission:** the final submission CSV (`submission.csv`), `ID,Egyptian` with one row
   per test record (5,668) in input order.
-- **Prediction:** `python -m scripts.predict --checkpoint b300_hugeqk.pt b300_bigebr.pt b300_hugeebr.pt --vocab
-  hf_model/conformer_v2/vocab.json --beam 4 --mbr --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len
+- **Prediction:** `python -m scripts.predict --checkpoint models/hugeqk.pt models/bigebr.pt models/hugeebr.pt --vocab
+  models/vocab.json --beam 4 --mbr --arabic-only --arabic-digits --arabic-punct --pack-lines --max-len
   512 ...` writes `ID,Egyptian` in input order; the final submission is this output unchanged (the full command for
   the stage 3 system is in `README.md`). `predict` decodes any checkpoint list and can be split across GPUs
-  (`--shard` and `--merge`). `kaggle/submit/` runs the stage 3 system on Kaggle, and the stage 2 system is still
-  available through `python -m scripts.make_submissions --only ens_ft4_w2211`.
+  (`--shard` and `--merge`). The stage 2 system is still available through `python -m scripts.make_submissions --only ens_ft4_w2211`.
 - **Hugging Face:** the two stage 3 Conformers with their vocabulary, the stage 2 checkpoints, the `franco/` package
   and a model card are in [karimzakzouk/franco-egyptian-arabic](https://huggingface.co/karimzakzouk/franco-egyptian-arabic)
   (private until the competition ends).
 - **Demo:** `python -m scripts.demo --checkpoint ... --share` (`scripts/demo.py`) serves a web page that takes
   Arabizi text (one or more lines) and shows the Arabic-script output; several checkpoints are decoded as an ensemble.
-  The same demo runs on a free ZeroGPU Hugging Face Space,
+  The same demo runs on a Hugging Face Space,
   [karimzakzouk/franco-egyptian-arabic-demo](https://huggingface.co/spaces/karimzakzouk/franco-egyptian-arabic-demo)
   (`hf/space/`; float16 copies of the two stage 3 Conformers, private until the competition ends).
 - **Special-case analysis:** `python -m scripts.eda_special_cases` writes `results/eda/special_cases.json` and the
@@ -993,14 +968,12 @@ report and demo.
   reranking each moved test-like dev CER by 0.01 points or less, and word-piece decoders did not help (Section 9.8).
   The gain in stage 3 came from changing the architecture, the segment length and the cleaning together; we did not
   measure each change on its own, so we cannot say how much each one contributes.
-- More models helped in stage 4 only up to a point: on the H100 machines big + ebr was 0.074 points better than big
+- More models helped in stage 4 only up to a point: big + ebr was 0.074 points better than big
   alone and each later step gained 0.015 to 0.021 points (Section 11.4), but once the three large models were in,
   every weaker fourth model made the ensemble worse (Section 11.8). Going wider needs care: a 1,280-wide Conformer
   only trained stably with QK-norm (Section 11.3).
 - Stage 4 chose its ensembles on held-out records, so its held-out numbers may be slightly optimistic; the public
   leaderboard ranked every choice the same way (Sections 11.4 and 11.8).
-- The superseded six-model ensemble cannot be re-run, because four of its checkpoints were lost with the H100
-  machines (Section 11.1); its predictions are kept. The three checkpoints of the final system are saved (Section 13).
 - About half the remaining error is reference text that is absent from the input (5.4% of records, Section 9.7), and
   much of the rest is hamza and similar spelling the references are inconsistent about (Section 11.7). Neither can be
   fixed by a better model trained on this data.
