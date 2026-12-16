@@ -2,7 +2,14 @@
 
 CMP 4019 Natural Language Processing, Fall 2026, Cairo University
 
-Team: _(names and IDs)_
+Team 6:
+
+| Name | ID |
+|---|---|
+| Karim Farid | 9230673 |
+| Amira Khalid | 9230245 |
+| Mazen Hatem | 9230715 |
+| Alyaa Ali | 9230590 |
 
 ## 1. Summary
 
@@ -969,11 +976,16 @@ the demo.
 
 ## 14. Workload division
 
-_(to be filled in by the team)_
+The work was shared equally. All four members took part in every phase: data analysis and preprocessing,
+feature representations and baselines, model training and the experiments, evaluation and error analysis, and the
+report and demo.
 
 | Member | Contributions |
 |---|---|
-| | |
+| Karim Farid (9230673) | Data, modelling, experiments, evaluation, report (shared equally) |
+| Amira Khalid (9230245) | Data, modelling, experiments, evaluation, report (shared equally) |
+| Mazen Hatem (9230715) | Data, modelling, experiments, evaluation, report (shared equally) |
+| Alyaa Ali (9230590) | Data, modelling, experiments, evaluation, report (shared equally) |
 
 ## 15. Limitations and future work
 
