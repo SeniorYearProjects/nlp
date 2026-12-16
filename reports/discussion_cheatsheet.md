@@ -1,88 +1,93 @@
 # Discussion cheat sheet
 
-**One sentence:** we convert Franco (`ana 3ayez a2ol`) into Egyptian Arabic script (`أنا عايز أقول`) with two
-character-level Conformers trained from scratch on the course data and averaged together.
+**In 30 seconds.** We turn Franco (`ana 3ayez a2ol`) into Egyptian Arabic script (`أنا عايز أقول`). Our model is a
+character-level encoder-decoder: it reads the Franco text letter by letter and writes the Arabic letter by letter.
+Everything is trained from scratch on the course's `dataset.csv`, with no pretrained models and no outside data. The
+final system is three strong models that vote: at every step they average their guesses for the next Arabic letter.
 
-## Numbers to remember
+## Key numbers
 
 | What | Number |
 |---|---|
-| Final CER on our held-out split (never used for any decision) | **6.00%** |
-| Same, on the records whose Arabic matches the Franco | **3.11%** (about 1 wrong character in 32) |
-| Our previous system (four Transformers), same two numbers | 6.40% and 3.47% |
-| Records whose Arabic has extra text the Franco does not have | 5.4%, and they cause about **half** of all errors |
-| Simplest working baseline (rules + word dictionary) | 14.31% CER on dev |
-| Held-out records duplicated in training | 0 (overlap explains at most 0.05 CER points) |
-| Data | 542,947 records |
+| Final system: CER on our 1,394 held-out records (never trained on) | **2.1365%**, about 1 wrong character in 47 |
+| Public Kaggle score (CER, lower is better) | **0.01689**, second on the public leaderboard (first: 0.01635) |
+| Best single model (1,280-wide Conformer with QK-norm) | **2.2505%** |
+| The three final models | Conformer 1,280 wide (about 363M parameters); E-Branchformers 1,024 and 1,280 wide (about 303M and 477M) |
+| Earlier systems: six-model ensemble; two Conformers (stage 3) | 2.2172%, Kaggle 0.01728; 2.4185%, Kaggle 0.01817 |
+| Baseline: rules + word dictionary | 14.31% CER on all dev records (our stage 1 character models: 8.66%) |
+| Data | 542,947 records; 4.29M training segments after cleaning |
 
-## The pipeline in seven steps
+## The pipeline, step by step
 
-1. **Look at the data** (EDA): find every kind of special case, count it, decide a rule (report Section 3.5).
-2. **Clean:** pair lines and sentences; leave out records whose lines do not match (11.3%), pairs with Arabic in the
-   Franco or English in the Arabic, and pairs where the Arabic was rewritten in formal Arabic.
-3. **Represent:** one character vocabulary for both scripts. Characters beat words because Franco has no fixed spelling.
-4. **Stages 1 and 2:** BiLSTM, then Transformers, fine-tuned on test-shaped pairs (6.40%).
-5. **Stage 3:** a Conformer: a Transformer with a small convolution in the encoder and relative positions, trained on
-   whole lines (up to 512 characters) and stricter cleaning. Then a second copy with another seed.
-6. **Decode:** beam search 4, average the two models, ban Latin letters, MBR picks the safest of the beam's answers.
-7. **Submit** on Kaggle (`reports/test_day_checklist.md`).
+1. **Characters, not words.** Franco has no fixed spelling (`3ayez`, `3ayz` and `3aiz` are all `عايز`), so many word
+   forms are rare or never seen in training. A model that reads letters handles any spelling and uses the whole
+   sentence as context. A word dictionary got 14.31% CER on dev; character models already got 8.66% in stage 1.
+2. **Data cleaning.** Pair Franco and Arabic line by line, and leave out records whose lines do not match (their Arabic
+   has text the Franco never had). Drop pairs with Arabic letters in the Franco or Latin letters in the Arabic, and
+   pairs whose Arabic is a translation or a formal (MSA) rewrite, found by comparing consonant skeletons. Pack
+   consecutive sentences up to 512 characters so the model sees more context.
+3. **Encoder-decoder with attention.** The encoder turns each Franco character into a vector that knows its context.
+   The decoder writes one Arabic character at a time and uses attention to look at the input characters it needs.
+4. **Conformer** = attention (each character can look at the whole sentence) + a small local convolution (each
+   character looks closely at its neighbours, useful for letter groups like `sh`, `kh` and `3'`).
+5. **E-Branchformer** = attention and convolution as two branches side by side, merged in every layer. In training, an
+   extra CTC loss helps the encoder line up input and output characters.
+6. **QK-norm** (normalising the attention queries and keys) made the widest Conformer (1,280) train stably; without it,
+   its training diverged twice.
+7. **Two-phase training.** Phase 1 on all cleaned pairs. Phase 2 removes the 5% of pairs with the highest loss (the
+   pairs most likely to be noise) and continues with a smaller learning rate and no label smoothing.
+8. **Ensemble + beam search + MBR.** The three models average their next-letter probabilities inside one beam search
+   that keeps the 4 best partial outputs, with Latin letters banned. MBR then picks, from the final 4, the output that
+   agrees most with the others.
+9. **Output conventions.** Digits become `٠` to `٩`; `,` becomes `،`, `?` becomes `؟`, `;` becomes `؛` and `%` becomes
+   `٪`, as in the test answers. Quotes stay `"`.
 
-## Likely questions
+<div style="break-before: page"></div>
 
-**What did the EDA find, and how does it connect to the MI course?** A human transliterator decides each odd case by
-judgment. Our model is an agent that follows rules: some we set (what goes into training, Latin letters banned in the
-output), the rest it learns from the data. So we found 17 kinds of special case, measured each, and gave each one
-rule: keep, normalize, or leave out. Example: numbers written as words (`4 ayam` to `أربعة أيام`) are 1.0% of the data,
-so we add no rule and the model writes digits like the majority does.
+## Likely TA questions
 
-**Why is the CER 6.0% if the model is at 3.1%?** In 5.4% of records the person who wrote the Franco skipped a title or
-a paragraph, but the Arabic reference has it. No system can write text that is not in its input. Example: record
-488554 has 1.0% CER on the part it was given and 30% on the full reference.
+**Why no pretrained model (AraBERT, mT5, ...)?** Not allowed by the course rules, and the TA confirmed it. Every model
+is trained from scratch on `dataset.csv`, with no outside data.
 
-**What is a Conformer, and why is it better?** It is a Transformer whose encoder layers also have a small convolution,
-so each character directly sees its neighbours, and whose attention uses relative positions (RoPE). We also fed it
-whole lines instead of single sentences, so it has more context to choose between spellings. One Conformer (127M
-parameters) beat our four Transformers together (333M).
+**Why an ensemble, and why these three?** Different models make different mistakes, and averaging cancels some of
+them: best single model 2.2505%, the three together 2.1365%. But only strong models help: adding any weaker fourth
+model made it worse (for example 2.1516% with another 1,024-wide Conformer), and so did unequal weights. The three
+strongest models with equal weights won.
 
-**Why two Conformers?** Same recipe, different random seeds: they make different mistakes, and averaging fixes some.
-Alone each is at 6.15% (greedy); together with beam search 6.00%.
+**How did you avoid overfitting?** The held-out records were never trained on (the split is by record ID). We checked
+for copies: no held-out or Kaggle test record appears whole in the training data. And the held-out ranking matched
+Kaggle: every system with a lower held-out CER also got a lower public score.
 
-**Why beam search and not greedy?** Greedy picks the single best next character. On 5 held-out records it got stuck
-repeating one letter hundreds of times. Beam search keeps 4 candidates and removes all five loops.
+**Why is Kaggle (0.01689) lower than held-out (2.1365%)?** They are different records. Only differences within one set
+are comparable, and both sets rank our systems in the same order.
 
-**Is there leakage?** The split is by record ID, so no record is in two splits. The dataset is not de-duplicated, so
-we checked: no held-out record is also in training, only 0.12% of held-out lines appear in training, and removing the
-records with any overlap changes the CER by at most 0.05 points.
+**Where do the remaining errors come from?** Mostly spellings the references themselves are inconsistent about: hamza
+on alef (`أ` or `إ` against `ا`), final `ي` against `ى` (ya against alef maqsura), `ة` against `ه` (ta marbuta against
+ha), and tanween (`ً`). Rewriting these after decoding made CER worse, because the references follow no single rule.
 
-**You threw away 11.3% of the data?** Only for training, and only the records whose lines do not match. If we trained on
-them, the model would learn to invent text. They are still in our evaluation, so our numbers are honest.
+**Why `٢٠٢١` and `٪` when the training data mostly writes `2021` and `%`?** The TA said the numbers in the test answers
+are Arabic, and Kaggle probes showed the same for punctuation: `٪` improved our score from 0.01693 to 0.01689. We
+convert after decoding, one character for one, so no retraining is needed. Arabic quotes `« »` made the score much
+worse (0.01802), so quotes stay `"`.
 
-**Why characters and not words or word pieces?** Franco spelling is free (`3ayez`, `3ayz`, `3aiz`), so most word forms
-are rare. The word dictionary got 14.31%; character models reach 8.66% on the same dev. We also tried word-piece
-(SentencePiece, 8,000 pieces) decoders: 6.81% alone, and no gain when combined with the character models.
+**What about English words?** The task says transliterate, not translate. Latin letters are banned in the output and
+pairs with Latin letters in the Arabic were removed from training, so `el meeting` becomes `الميتنج`.
 
-**Why are your numbers written as `٢٠٢١` and not `2021`?** The TA confirmed every number in the test answers uses
-Arabic digits. The data mostly uses `2021`, so the model writes that, and we swap each digit for its Arabic twin after
-decoding (one-to-one, no retraining). Against answers written that way, the swap takes us from 6.52% to 5.91%.
-We do the same for `,` `?` `;` `%` (to `،` `؟` `؛` `٪`), which barely matters: the model already writes those 99% of
-the time.
+**Why beam search and MBR?** Greedy decoding takes the single best letter each time, and on 5 held-out records it got
+stuck repeating a letter; beam search keeps 4 candidates and removed those loops. MBR (minimum Bayes risk) picks the
+candidate with the smallest expected edit distance to the others, which targets CER directly.
 
-**What about English words?** The task says transliterate, not translate. We removed training pairs that keep Latin
-letters in the Arabic and banned Latin letters at every decoding step, so `el meeting` becomes `الميتنج`.
+**Where are the 3 feature representations and 2+ models the project PDF asks for?** Report Section 4: one-hot
+characters, learned character embeddings, character + n-gram and character + word embeddings on the same BiLSTM, plus
+character level against word level. Section 5: rule baselines, a BiLSTM with attention and Transformers; later
+Conformers and E-Branchformers (Sections 10 and 11).
 
-**What is MBR?** MBR (minimum Bayes risk) takes the beam's candidate answers and picks the one most similar to all the
-others, which targets the character error rate directly.
+**What did not work?** Beam 8, checkpoint averaging, right-to-left reranking, word-piece outputs, CTC rescoring, word
+voting, rewriting hamza and other spellings after decoding, and adding weaker models to the ensemble.
 
-**How do you know you did not overfit the dev set?** We kept a separate held-out split and scored it only after
-choosing on dev. It ranks the systems in the same order as dev.
+**What happened to the first cloud machines?** A safety timer shut down the 8-GPU H100 machines and their disks were
+deleted, with most checkpoints. We rebuilt on 8-GPU B300 machines with identical data and trained the larger models
+that form the final system. Its three checkpoints are saved on the team Google Drive (`Franco NLP Model/checkpoints/`).
 
-**Pretrained models or extra data?** None. Everything is trained from scratch on `dataset.csv`.
-
-**What did not work?** Beam 8 (no better than 4), averaging checkpoints ("soups"), right-to-left reranking, word-piece
-models, rewriting hamza or digits after decoding (all worse), adding the BiLSTM to the ensemble.
-
-**What would you do with more time?** More Conformer seeds would help a little. Beyond that only better data would
-help much: about half the error is missing text in the references, and much of the rest is hamza and similar
-spelling where the references disagree with themselves.
-
-**Can we see it working?** The Hugging Face demo (link in the report, private until the competition ends).
+**Can we see it working?** `python -m scripts.demo --checkpoint ...` serves a web page for any checkpoints; the
+Hugging Face demo (link in the report, private until the competition ends) runs the two stage 3 Conformers.
